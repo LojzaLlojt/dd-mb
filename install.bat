@@ -66,23 +66,24 @@ echo.
 :: winget is the Windows Package Manager, built into Windows 10 (1709+) and
 :: Windows 11. It is the recommended method for silent software installs.
 winget --version >nul 2>&1
-if not errorlevel 1 (
-  echo Using winget to install Node.js LTS...
-  winget install --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
-  if errorlevel 1 (
-    echo winget install failed. See manual install instructions below.
-    goto ManualNodeInstall
-  )
-  echo.
-  echo Node.js installed via winget.
-  echo.
-  echo IMPORTANT: You must close this window and open a NEW Command Prompt so
-  echo that the updated PATH (added by the Node.js installer) takes effect.
-  echo Then run install.bat again.
-  echo.
-  pause
-  exit /b 0
-)
+if errorlevel 1 goto ManualNodeInstall
+
+echo Using winget to install Node.js LTS...
+winget install --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
+if errorlevel 1 goto WingetFailed
+
+echo.
+echo Node.js installed via winget.
+echo.
+echo IMPORTANT: You must close this window and open a NEW Command Prompt so
+echo that the updated PATH (added by the Node.js installer) takes effect.
+echo Then run install.bat again.
+echo.
+pause
+exit /b 0
+
+:WingetFailed
+echo winget install failed. See manual install instructions below.
 
 :: winget is not available (older Windows versions)
 :ManualNodeInstall
