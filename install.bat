@@ -47,13 +47,15 @@ if errorlevel 1 goto TryInstallNode
 for /f "tokens=*" %%v in ('node -e "process.stdout.write(process.versions.node)"') do set NODE_VER=%%v
 for /f "tokens=1 delims=." %%m in ("!NODE_VER!") do set NODE_MAJOR=%%m
 
-if !NODE_MAJOR! GEQ %NODE_MIN% (
-  echo Node.js !NODE_VER! found. OK.
-  set NODE_OK=1
-  goto NodeReady
-)
+if !NODE_MAJOR! GEQ %NODE_MIN% goto NodeVersionOK
 
 echo Node.js !NODE_VER! found but version %NODE_MIN%+ is required.
+goto TryInstallNode
+
+:NodeVersionOK
+echo Node.js !NODE_VER! found. OK.
+set NODE_OK=1
+goto NodeReady
 
 :: -- Auto-install Node.js -------------------------------------------------------
 :TryInstallNode
