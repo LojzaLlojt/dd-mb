@@ -81,23 +81,23 @@ function BurgerMenu({ lang, changeLang, theme, changeTheme, onLogout, onReset })
                 className="w-full text-left px-4 py-3 text-sm text-amber-400 hover:bg-gray-800 flex items-center gap-3"
               >
                 <RotateCcw className="w-4 h-4" />
-                Reset assignments
+                {t(lang, 'roster_reset_assignments')}
               </button>
             ) : (
               <div className="px-4 py-2 space-y-2">
-                <p className="text-xs text-amber-400">Clear all person assignments?</p>
+                <p className="text-xs text-amber-400">{t(lang, 'roster_reset_confirm')}</p>
                 <div className="flex gap-2">
                   <button
                     onClick={() => { onReset(); close() }}
                     className="flex-1 py-1.5 rounded text-xs bg-red-800 hover:bg-red-700 text-white font-semibold"
                   >
-                    Reset
+                    {t(lang, 'roster_reset_btn')}
                   </button>
                   <button
                     onClick={() => setConfirmReset(false)}
                     className="flex-1 py-1.5 rounded text-xs bg-gray-700 hover:bg-gray-600 text-gray-300"
                   >
-                    Cancel
+                    {t(lang, 'roster_cancel')}
                   </button>
                 </div>
               </div>
@@ -121,7 +121,7 @@ function BurgerMenu({ lang, changeLang, theme, changeTheme, onLogout, onReset })
 }
 
 // ─── Single roster row ────────────────────────────────────────────────────────
-function RosterRow({ circulation, usedNames, onSaved }) {
+function RosterRow({ lang, circulation, usedNames, onSaved }) {
   const [value, setValue] = useState(circulation.person || '')
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -188,7 +188,7 @@ function RosterRow({ circulation, usedNames, onSaved }) {
           onFocus={openSuggestions}
           onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
           onKeyDown={e => { if (e.key === 'Enter') apply() }}
-          placeholder="Assign person…"
+          placeholder={t(lang, 'roster_assign_placeholder')}
           className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500 min-w-[160px]"
         />
         {showSuggestions && suggestions.length > 0 && (
@@ -218,7 +218,7 @@ function RosterRow({ circulation, usedNames, onSaved }) {
               : 'bg-blue-700 hover:bg-blue-600 text-white disabled:opacity-50'
           }`}
         >
-          {saved ? <Check className="w-3.5 h-3.5 inline" /> : saving ? '…' : 'Apply'}
+          {saved ? <Check className="w-3.5 h-3.5 inline" /> : saving ? '…' : t(lang, 'roster_apply')}
         </button>
       </td>
     </tr>
@@ -293,12 +293,12 @@ export default function Rosters() {
 
       <div className="max-w-5xl mx-auto px-4 py-6">
         {loading ? (
-          <p className="text-gray-500 text-sm">Loading…</p>
+          <p className="text-gray-500 text-sm">{t(l, 'roster_loading')}</p>
         ) : circulations.length === 0 ? (
           <div className="text-center py-16 text-gray-500">
             <Users className="w-12 h-12 mx-auto mb-3 opacity-30" />
-            <p className="text-lg">No rosters imported.</p>
-            <p className="text-sm mt-1 text-gray-600">Import circulations from the Admin portal first.</p>
+            <p className="text-lg">{t(l, 'roster_no_import')}</p>
+            <p className="text-sm mt-1 text-gray-600">{t(l, 'roster_no_import_hint')}</p>
           </div>
         ) : (
           <>
@@ -307,7 +307,7 @@ export default function Rosters() {
                 type="text"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Search by name, person, or train…"
+                placeholder={t(l, 'roster_search_placeholder')}
                 className="w-full max-w-sm bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-gray-500"
               />
             </div>
@@ -315,9 +315,9 @@ export default function Rosters() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-gray-900 text-left text-xs text-gray-500 uppercase tracking-wide">
-                    <th className="px-3 py-2">Roster</th>
-                    <th className="px-3 py-2">Trains</th>
-                    <th className="px-3 py-2">Person</th>
+                    <th className="px-3 py-2">{t(l, 'roster_col_roster')}</th>
+                    <th className="px-3 py-2">{t(l, 'roster_col_trains')}</th>
+                    <th className="px-3 py-2">{t(l, 'roster_col_person')}</th>
                     <th className="px-3 py-2"></th>
                   </tr>
                 </thead>
@@ -325,6 +325,7 @@ export default function Rosters() {
                   {filtered.map(c => (
                     <RosterRow
                       key={c.id}
+                      lang={l}
                       circulation={c}
                       usedNames={usedNames}
                       onSaved={handleSaved}
@@ -333,7 +334,7 @@ export default function Rosters() {
                 </tbody>
               </table>
               {filtered.length === 0 && (
-                <p className="text-center text-gray-500 text-sm py-8">No results for "{search}"</p>
+                <p className="text-center text-gray-500 text-sm py-8">{t(l, 'roster_no_results').replace('{q}', search)}</p>
               )}
             </div>
           </>
