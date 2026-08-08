@@ -1,0 +1,63 @@
+# Dependencies
+node_modules/
+src/backend/node_modules/
+src/frontend/node_modules/
+
+# Built frontend
+dist/
+
+# Runtime state & logs
+src/backend/layout_state.json
+e2e_test_state.json
+mb-dd-server.log
+
+# Test artifacts
+playwright-report/
+test-results/
+
+# OS metadata
+.DS_Store
+
+# Dev/AI planning files
+prompt_v2.md
+prompt_v3.md
+ToDo
+
+# Dependencies
+node_modules/
+src/backend/node_modules/
+src/frontend/node_modules/
+
+# Built frontend
+dist/
+
+# Runtime state & logs
+src/backend/layout_state.json
+e2e_test_state.json
+mb-dd-server.log
+
+# Test artifacts
+playwright-report/
+test-results/
+
+# OS metadata
+.DS_Store
+
+# Dev/AI planning files
+prompt_v2.md
+prompt_v3.md
+ToDo
+
+# Live layout configs (keep only template/example files)
+template/station-config_live.json
+template/station-config_old.json
+
+# Sounds — ignore all uploaded sounds, keep only bundled Default Alert files
+sounds/*
+!sounds/Default Alert[0-9]*.mp3
+
+# Template - used by author to save content for events
+template/
+
+# Timetables - contents are for events only
+timetables/*

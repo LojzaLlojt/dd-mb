@@ -1,0 +1,1622 @@
+/**
+ * MB-DD Integration Tests — Dispatch flow
+ *
+ * Tests run against a real in-process server instance on port 4099.
+ * All state is reset between suites via the test layout.
+ *
+ * Run: node --test src/backend/test/dispatch.test.js
+ * (from repo root)
+ */
+
+'use strict'
+
+const { test, before, after, describe } = require('node:test')
+const assert = require('node:assert/strict')
+const { io: ioc } = require('socket.io-client')
+const http = require('http')
+const path = require('path')
+const fs = require('fs')
+
+// ─── Bring up server ──────────────────────────────────────────────────────────
+const TEST_PORT = 4099
+const BASE_URL = `http://localhost:${TEST_PORT}`
+
+// Use a dedicated test state file so tests never touch production data
+const TEST_STATE_FILE = path.join(__dirname, 'test_state.json')
+process.env.PORT = TEST_PORT
+process.env.ADMIN_PASSWORD = 'testpass'
+process.env.STATE_FILE = TEST_STATE_FILE
+
+// Remove any leftover test state file before requiring the server
+if (fs.existsSync(TEST_STATE_FILE)) fs.unlinkSync(TEST_STATE_FILE)
+
+const { server, state } = require('../server')
+
+// ─── Test layout ──────────────────────────────────────────────────────────────
+// Three stations: sta → stb → stc (linear, lowercase IDs to match resolveNeighborId normalization)
+// Password = normalizeStationId(name) = name.toLowerCase().replace(/[^a-z0-9]/g,'')
+// 'StatA' → 'stata', 'StatB' → 'statb', 'StatC' → 'statc'
+const PASSWORDS = { sta: 'stata', stb: 'statb', stc: 'statc' }
+
+const TEST_LAYOUT = {
+  id: 'test',
+  stations: {
+    sta: {
+      name: 'StatA',
+      left: [],
+      right: ['stb'],
+      trains: [
+        { id: 'train:tp1', trainId: 'TP1', prevStation: '', nextStation: 'stb', platform: '1' },
+      ],
+    },
+    stb: {
+      name: 'StatB',
+      left: ['sta'],
+      right: ['stc'],
+      trains: [
+        { id: 'train:tp1', trainId: 'TP1', prevStation: 'sta', nextStation: 'stc', platform: '1' },
+      ],
+    },
+    stc: {
+      name: 'StatC',
+      left: ['stb'],
+      right: [],
+      trains: [
+        { id: 'train:tp1', trainId: 'TP1', prevStation: 'stb', nextStation: '', platform: '1' },
+      ],
+    },
+  },
+  infoBoxes: {},
+}
+
+// Four-station layout: sta → stb → stc → std
+const PASSWORDS_4 = { sta: 'stata', stb: 'statb', stc: 'statc', std: 'statd' }
+const TEST_LAYOUT_4 = {
+  id: 'test4',
+  stations: {
+    sta: { name: 'StatA', left: [], right: ['stb'], trains: [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: '', nextStation: 'stb', platform: '1' },
+    ]},
+    stb: { name: 'StatB', left: ['sta'], right: ['stc'], trains: [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: 'sta', nextStation: 'stc', platform: '1' },
+    ]},
+    stc: { name: 'StatC', left: ['stb'], right: ['std'], trains: [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: 'stb', nextStation: 'std', platform: '1' },
+    ]},
+    std: { name: 'StatD', left: ['stc'], right: [], trains: [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: 'stc', nextStation: '', platform: '1' },
+    ]},
+  },
+  infoBoxes: {},
+}
+
+function injectTestLayout4() {
+  state.layout = JSON.parse(JSON.stringify(TEST_LAYOUT_4))
+  state.trainStates = {}
+  state.routeBlocks = {}
+  state.stationConfig = {}
+  state.sessions = {}
+  for (const [sid, st] of Object.entries(state.layout.stations)) {
+    state.routeBlocks[sid] = {}
+    for (const nb of [...(st.left || []), ...(st.right || [])]) {
+      state.routeBlocks[sid][nb] = []
+    }
+  }
+}
+
+async function connectStation4(stationId) {
+  const loginRes = await httpPost('/api/login', { stationId, password: PASSWORDS_4[stationId] })
+  if (!loginRes.token) throw new Error(`Login failed for ${stationId}: ${JSON.stringify(loginRes)}`)
+  const token = loginRes.token
+  const sock = ioc(BASE_URL, { forceNew: true, transports: ['websocket'] })
+  await new Promise((resolve, reject) => {
+    sock.on('connect', resolve)
+    sock.on('connect_error', reject)
+    setTimeout(() => reject(new Error('connect timeout')), 3000)
+  })
+  await new Promise(resolve => {
+    sock.once('layout:full', resolve)
+    sock.emit('client:join', { token, stationId })
+    setTimeout(resolve, 500)
+  })
+  return { sock, token }
+}
+
+
+// Five-station layout: sta → stb → stc → std → ste
+const PASSWORDS_5 = { sta: 'stata', stb: 'statb', stc: 'statc', std: 'statd', ste: 'state' }
+const TEST_LAYOUT_5 = {
+  id: 'test5',
+  stations: {
+    sta: { name: 'StatA', left: [], right: ['stb'], trains: [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: '', nextStation: 'stb', platform: '1' },
+    ]},
+    stb: { name: 'StatB', left: ['sta'], right: ['stc'], trains: [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: 'sta', nextStation: 'stc', platform: '1' },
+    ]},
+    stc: { name: 'StatC', left: ['stb'], right: ['std'], trains: [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: 'stb', nextStation: 'std', platform: '1' },
+    ]},
+    std: { name: 'StatD', left: ['stc'], right: ['ste'], trains: [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: 'stc', nextStation: 'ste', platform: '1' },
+    ]},
+    ste: { name: 'StatE', left: ['std'], right: [], trains: [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: 'std', nextStation: '', platform: '1' },
+    ]},
+  },
+  infoBoxes: {},
+}
+
+function injectTestLayout5() {
+  state.layout = JSON.parse(JSON.stringify(TEST_LAYOUT_5))
+  state.trainStates = {}
+  state.routeBlocks = {}
+  state.stationConfig = {}
+  state.sessions = {}
+  for (const [sid, st] of Object.entries(state.layout.stations)) {
+    state.routeBlocks[sid] = {}
+    for (const nb of [...(st.left || []), ...(st.right || [])]) {
+      state.routeBlocks[sid][nb] = []
+    }
+  }
+}
+
+async function connectStation5(stationId) {
+  const loginRes = await httpPost('/api/login', { stationId, password: PASSWORDS_5[stationId] })
+  if (!loginRes.token) throw new Error(`Login failed for ${stationId}: ${JSON.stringify(loginRes)}`)
+  const token = loginRes.token
+  const sock = ioc(BASE_URL, { forceNew: true, transports: ['websocket'] })
+  await new Promise((resolve, reject) => {
+    sock.on('connect', resolve)
+    sock.on('connect_error', reject)
+    setTimeout(() => reject(new Error('connect timeout')), 3000)
+  })
+  await new Promise(resolve => {
+    sock.once('layout:full', resolve)
+    sock.emit('client:join', { token, stationId })
+    setTimeout(resolve, 500)
+  })
+  return { sock, token }
+}
+
+
+/** Set up fresh test layout directly in state */
+function injectTestLayout() {
+  state.layout = JSON.parse(JSON.stringify(TEST_LAYOUT))
+  state.trainStates = {}
+  state.routeBlocks = {}
+  state.stationConfig = {}
+  state.sessions = {}
+  for (const [sid, st] of Object.entries(state.layout.stations)) {
+    state.routeBlocks[sid] = {}
+    for (const nb of [...(st.left || []), ...(st.right || [])]) {
+      state.routeBlocks[sid][nb] = []
+    }
+  }
+}
+
+/** HTTP POST helper */
+function httpPost(path_, body) {
+  return new Promise((resolve, reject) => {
+    const bodyStr = JSON.stringify(body)
+    const req = http.request({
+      hostname: 'localhost', port: TEST_PORT, path: path_, method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(bodyStr) },
+    }, res => {
+      let data = ''
+      res.on('data', d => data += d)
+      res.on('end', () => { try { resolve(JSON.parse(data)) } catch { resolve({ raw: data }) } })
+    })
+    req.on('error', reject)
+    req.write(bodyStr)
+    req.end()
+  })
+}
+
+/** Create authenticated socket for a station */
+async function connectStation(stationId) {
+  // login — password = normalizeStationId(stationName), see PASSWORDS map
+  const loginRes = await httpPost('/api/login', { stationId, password: PASSWORDS[stationId] })
+  if (!loginRes.token) throw new Error(`Login failed for ${stationId}: ${JSON.stringify(loginRes)}`)
+  const token = loginRes.token
+
+  const sock = ioc(BASE_URL, { forceNew: true, transports: ['websocket'] })
+  await new Promise((resolve, reject) => {
+    sock.on('connect', resolve)
+    sock.on('connect_error', reject)
+    setTimeout(() => reject(new Error('connect timeout')), 3000)
+  })
+
+  // Join the station room and receive full state
+  await new Promise(resolve => {
+    sock.once('layout:full', resolve)
+    sock.emit('client:join', { token, stationId })
+    setTimeout(resolve, 500)
+  })
+
+  return { sock, token }
+}
+
+/** Wait for a specific socket event */
+function waitFor(sock, event, ms = 2500) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`Timeout: ${event}`)), ms)
+    sock.once(event, d => { clearTimeout(t); resolve(d) })
+  })
+}
+
+/** Wait for train:updated matching predicate */
+function waitForTS(sock, trainKey, pred, ms = 2500) {
+  return new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`Timeout waiting for trainState ${trainKey}`)), ms)
+    function h({ trainId, trainState }) {
+      if (trainId === trainKey && pred(trainState)) {
+        clearTimeout(t); sock.off('train:updated', h); resolve(trainState)
+      }
+    }
+    sock.on('train:updated', h)
+  })
+}
+
+// ─── Server lifecycle ─────────────────────────────────────────────────────────
+
+before(async () => {
+  await new Promise(resolve => server.listen(TEST_PORT, resolve))
+  // inject initial layout so login works (needs station IDs in state.layout)
+  injectTestLayout()
+})
+
+after(async () => {
+  await new Promise(resolve => server.close(resolve))
+  // Clean up test state file so it never accumulates
+  if (fs.existsSync(TEST_STATE_FILE)) fs.unlinkSync(TEST_STATE_FILE)
+})
+
+// ─── Tests ────────────────────────────────────────────────────────────────────
+
+describe('1. Add train to layout', async () => {
+  test('Station A can add train TP1 and it becomes active', async () => {
+    injectTestLayout()
+    const { sock, token } = await connectStation('sta')
+    try {
+      const tsP = waitForTS(sock, 'train:tp1', ts => ts?.active === true)
+      sock.emit('train:add', { token, stationId: 'sta', trainKey: 'train:tp1' })
+      const ts = await tsP
+      assert.equal(ts.status, 'arrived')
+      assert.equal(ts.stationId, 'sta')
+      assert.equal(ts.active, true)
+    } finally { sock.disconnect() }
+  })
+})
+
+describe('2. Offer and accept', async () => {
+  test('A offers to B, B gets notification and accepts', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      const offered = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered')
+      assert.equal(offered.offeredTo, 'stb')
+
+      const notif = await waitFor(sB, 'train:incomingOffer')
+      assert.equal(notif.trainKey, 'train:tp1')
+
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const accepted = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+      assert.equal(accepted.acceptedBy, 'stb')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+describe('3. Departure confirmation', async () => {
+  test('A departs after B accepts', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      const ts = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+      assert.equal(ts.status, 'departed')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+describe('4. Arrival confirmation', async () => {
+  test('B confirms arrival after A departs', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const ts = await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb' && ts?.status === 'arrived')
+      assert.equal(ts.stationId, 'stb')
+      assert.equal(ts.status, 'arrived')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+describe('5. Offer rejection', async () => {
+  test('B rejects offer, train returns to arrived at A with reason', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+
+      sB.emit('train:reject', { token: tB, stationId: 'stb', trainKey: 'train:tp1', reason: 'Track busy' })
+      const ts = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'arrived')
+      assert.equal(ts.status, 'arrived')
+      assert.equal(ts.rejectionReason, 'Track busy')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+describe('6. Pass-through A→B→C', async () => {
+  test('B accepts from A, re-offers to C; A can still depart; full chain completes', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+
+      // A→B offer & accept
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+
+      // B→C pass-through offer
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sC, 'train:incomingOffer')
+
+      // State: offered, offeredFrom=stb → A can depart
+      const ts1 = state.trainStates['train:tp1']
+      assert.equal(ts1.status, 'offered')
+      assert.equal(ts1.offeredFrom, 'stb')
+
+      // A departs
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+
+      // C accepts (train is en-route A→B, so status remains 'departed'; acceptedBy is set)
+      sC.emit('train:accept', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.acceptedBy === 'stc')
+
+      // B arrives
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb')
+
+      // B departs to C
+      sB.emit('train:departureConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'departed')
+
+      // C confirms arrival
+      sC.emit('train:arrivalConfirmed', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      const atC = await waitForTS(sC, 'train:tp1', ts => ts?.stationId === 'stc' && ts?.status === 'arrived')
+      assert.equal(atC.stationId, 'stc')
+      assert.equal(atC.status, 'arrived')
+    } finally { sA.disconnect(); sB.disconnect(); sC.disconnect() }
+  })
+})
+
+describe('7. Full journey A→B→C with terminus', async () => {
+  test('Train travels full route and is marked done at terminus C', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+
+      // A→B
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb' && ts?.status === 'arrived')
+
+      // B→C
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sC, 'train:incomingOffer')
+      sC.emit('train:accept', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'accepted')
+      sB.emit('train:departureConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'departed')
+      sC.emit('train:arrivalConfirmed', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sC, 'train:tp1', ts => ts?.stationId === 'stc' && ts?.status === 'arrived')
+
+      // C terminus → departure = done
+      sC.emit('train:departureConfirmed', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      const done = await waitForTS(sC, 'train:tp1', ts => ts?.done === true)
+      assert.equal(done.done, true)
+      assert.equal(done.status, 'done')
+
+      // All route blocks at C should be cleared
+      for (const entries of Object.values(state.routeBlocks['stc'] || {})) {
+        assert.equal(entries.length, 0, 'Route blocks at C should be empty after terminus')
+      }
+    } finally { sA.disconnect(); sB.disconnect(); sC.disconnect() }
+  })
+})
+
+describe('8. Cancel acceptance', async () => {
+  test('B cancels acceptance, train returns to arrived at A', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+
+      sB.emit('train:cancelAccept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const ts = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'arrived')
+      assert.equal(ts.status, 'arrived')
+      assert.equal(ts.acceptedBy, null)
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('B accepts offer from A, forwards to C, then retracts — train returns to accepted at B', async () => {
+    // Scenario: A→B→C. B accepts from A (pass-through), offers to C, then retracts offer to C.
+    // Expected: train goes back to status='accepted' with acceptedBy=B; A→B block preserved.
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      // A offers → B accepts (pass-through)
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+
+      // B offers to C (pass-through forward) - register listener before emitting
+      const cIncomingP = waitFor(sC, 'train:incomingOffer')
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered' && ts?.offeredTo === 'stc')
+      await cIncomingP
+
+      // B retracts the forward offer to C
+      sB.emit('train:cancelAccept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const ts = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+
+      // Train should be back to 'accepted' at B (not 'arrived' at A)
+      assert.equal(ts.status, 'accepted')
+      assert.equal(ts.acceptedBy, 'stb')
+      assert.equal(ts.stationId, 'sta')
+      assert.equal(ts.offeredTo, null)
+      assert.equal(ts.offeredFrom, null)
+
+      // A→B inbound block should still be present (status accepted)
+      const aToB = (state.routeBlocks.sta?.stb || []).find(e => e.trainId === 'TP1')
+      assert.ok(aToB, 'A→B route block entry should exist')
+      assert.equal(aToB.status, 'accepted')
+
+      // B→C block should be cleared
+      const bToC = (state.routeBlocks.stb?.stc || []).find(e => e.trainId === 'TP1')
+      assert.equal(bToC, undefined, 'B→C route block should be cleared after retract')
+    } finally { sA.disconnect(); sB.disconnect(); sC.disconnect() }
+  })
+
+  test('simplified driver: receive incoming, confirm arrival, offer to next, retract', async () => {
+    // Scenario: sta offers tp1 to stb (simplified). Driver confirms arrival at stb.
+    // Driver offers to stc, then retracts. Train should return to arrived at stb.
+    injectTestLayout()
+    state.layout.stations.stb.hiddenSimplified = true
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      // sta offers → stb auto-accepts
+      const incomingP = waitFor(sB, 'train:incomingOffer')
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+      await incomingP
+
+      // stb driver confirms arrival
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'arrived' && ts?.stationId === 'stb')
+
+      // stb driver offers to stc
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'offered' && ts?.offeredTo === 'stc')
+
+      // stb driver retracts
+      sB.emit('train:cancelAccept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const ts = await waitForTS(sB, 'train:tp1', ts => ts?.status === 'arrived' && ts?.stationId === 'stb')
+
+      assert.equal(ts.status, 'arrived')
+      assert.equal(ts.stationId, 'stb')
+      assert.equal(ts.offeredTo, null)
+      assert.equal(ts.acceptedBy, null)
+
+      // stb→stc block should be cleared
+      const bToC = (state.routeBlocks.stb?.stc || []).find(e => e.trainId === 'TP1')
+      assert.equal(bToC, undefined, 'stb→stc block should be cleared after retract')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+describe('9. Retract (recall after departure)', async () => {
+  test('A retracts departed train, it returns to arrived at A', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+
+      sA.emit('train:retract', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      const ts = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'arrived' && ts?.stationId === 'sta')
+      assert.equal(ts.status, 'arrived')
+      assert.equal(ts.stationId, 'sta')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+describe('10. Route block lifecycle', async () => {
+  test('Block A→B transitions: offered → accepted → departed → cleared', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered')
+      assert.equal((state.routeBlocks['sta']['stb'] || []).find(e => e.trainId === 'TP1')?.status, 'offered')
+
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+      assert.equal((state.routeBlocks['sta']['stb'] || []).find(e => e.trainId === 'TP1')?.status, 'accepted')
+
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+      assert.equal((state.routeBlocks['sta']['stb'] || []).find(e => e.trainId === 'TP1')?.status, 'departed')
+
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb')
+      assert.equal((state.routeBlocks['sta']['stb'] || []).find(e => e.trainId === 'TP1'), undefined,
+        'Block should be cleared after arrival')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+describe('11. 3-hop pass-through A→B→C→D (multi-hop chain)', async () => {
+  test('A offers→B, B offers→C, C offers→D; A departs; B,C,D each confirm arrival and departure', async () => {
+    injectTestLayout4()
+    const { sock: sA, token: tA } = await connectStation4('sta')
+    const { sock: sB, token: tB } = await connectStation4('stb')
+    const { sock: sC, token: tC } = await connectStation4('stc')
+    const { sock: sD, token: tD } = await connectStation4('std')
+    try {
+      // Add train at A
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+
+      // A offers to B
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+
+      // B accepts from A, then offers to C (pass-through)
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sC, 'train:incomingOffer')
+
+      // C accepts from B, then offers to D (2nd-level pass-through)
+      sC.emit('train:accept', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.acceptedBy === 'stc')
+      sC.emit('train:offer', { token: tC, stationId: 'stc', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sD, 'train:incomingOffer')
+
+      // D accepts
+      sD.emit('train:accept', { token: tD, stationId: 'std', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.acceptedBy === 'std')
+
+      // Verify route block status: stc→std should be 'accepted', std→stc also 'accepted'
+      assert.equal(
+        (state.routeBlocks['stc']?.['std'] || []).find(e => e.trainId === 'TP1')?.status,
+        'accepted', 'stc→std block should be accepted after D accepts'
+      )
+      assert.equal(
+        (state.routeBlocks['std']?.['stc'] || []).find(e => e.trainId === 'TP1')?.status,
+        'accepted', 'std→stc block should be accepted (symmetric)'
+      )
+
+      // A confirms departure
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+
+      // B confirms arrival (this was the core bug — should no longer fail)
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const tsAtB = await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb')
+      assert.equal(tsAtB.stationId, 'stb', 'Train should be at B after B arrival')
+      assert.equal(tsAtB.status, 'accepted', 'Train should be accepted at B (C accepted forward)')
+
+      // B departs
+      sB.emit('train:departureConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed' && ts?.lastStation === 'stb')
+
+      // C confirms arrival
+      sC.emit('train:arrivalConfirmed', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      const tsAtC = await waitForTS(sC, 'train:tp1', ts => ts?.stationId === 'stc')
+      assert.equal(tsAtC.stationId, 'stc', 'Train should be at C after C arrival')
+      assert.equal(tsAtC.status, 'accepted', 'Train should be accepted at C (D accepted forward)')
+
+      // C departs
+      sC.emit('train:departureConfirmed', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed' && ts?.lastStation === 'stc')
+
+      // D confirms arrival (terminus)
+      sD.emit('train:arrivalConfirmed', { token: tD, stationId: 'std', trainKey: 'train:tp1' })
+      const tsAtD = await waitForTS(sD, 'train:tp1', ts => ts?.stationId === 'std')
+      assert.equal(tsAtD.stationId, 'std', 'Train should be at D (terminus)')
+      assert.equal(tsAtD.status, 'arrived', 'Train should be arrived at terminus D')
+    } finally { sA.disconnect(); sB.disconnect(); sC.disconnect(); sD.disconnect() }
+  })
+})
+
+describe('12. Premature arrival — B arrives before A departs (inbound block still accepted)', async () => {
+  // Regression: if B confirms arrival while A→B block is still 'accepted' (not yet 'departed'),
+  // the arrivalConfirmed handler must NOT confuse the inbound block with a forward-accepted block.
+  test('B premature arrival gives correct acceptedBy (stc not sta)', async () => {
+    injectTestLayout4()
+    const { sock: sA, token: tA } = await connectStation4('sta')
+    const { sock: sB, token: tB } = await connectStation4('stb')
+    const { sock: sC, token: tC } = await connectStation4('stc')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+
+      // A offers to B, B accepts, B offers to C, C accepts — A has NOT departed yet
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sC, 'train:incomingOffer')
+      sC.emit('train:accept', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.acceptedBy === 'stc')
+
+      // B confirms arrival BEFORE A departs — inbound block sta→stb is still 'accepted'
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const tsAtB = await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb')
+      assert.equal(tsAtB.stationId, 'stb', 'Train should be at B')
+      assert.equal(tsAtB.status, 'accepted', 'Train at B should be accepted (C is forward-accepted)')
+      assert.equal(tsAtB.acceptedBy, 'stc', 'acceptedBy must be stc, not sta (inbound block must be excluded)')
+    } finally { sA.disconnect(); sB.disconnect(); sC.disconnect() }
+  })
+})
+
+describe('13. Downstream intermediate can offer after upstream arrival (5-station chain)', async () => {
+  // Regression: A→B→C→D→E setup. After B (VP) confirms arrival, D (Uhrice) must still be able
+  // to offer to E. Previously D lost canOffer because acceptedBy shifted to C after B's arrival.
+  test('D can offer to E after B arrival even though acceptedBy=C', async () => {
+    injectTestLayout5()
+    const { sock: sA, token: tA } = await connectStation5('sta')
+    const { sock: sB, token: tB } = await connectStation5('stb')
+    const { sock: sC, token: tC } = await connectStation5('stc')
+    const { sock: sD, token: tD } = await connectStation5('std')
+    const { sock: sE, token: tE } = await connectStation5('ste')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+
+      // A→B→C→D chain (all accept as pass-through before anyone departs)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sC, 'train:incomingOffer')
+      sC.emit('train:accept', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.acceptedBy === 'stc')
+      sC.emit('train:offer', { token: tC, stationId: 'stc', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sD, 'train:incomingOffer')
+      sD.emit('train:accept', { token: tD, stationId: 'std', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.acceptedBy === 'std')
+
+      // A departs, B confirms arrival
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const tsAtB = await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb')
+      assert.equal(tsAtB.stationId, 'stb', 'Train at B after arrival')
+      assert.equal(tsAtB.acceptedBy, 'stc', 'acceptedBy=stc after B arrival')
+
+      // D (now downstream intermediate, fwd2 slot is free) should be able to offer to E
+      sD.emit('train:offer', { token: tD, stationId: 'std', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sE, 'train:incomingOffer')
+      const ts = state.trainStates['train:tp1']
+      assert.ok(ts.fwd2BlockKey, 'fwd2BlockKey should be set after D offers to E')
+
+      // E accepts
+      sE.emit('train:accept', { token: tE, stationId: 'ste', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts2 => ts2?.acceptedBy === 'ste')
+      assert.equal(state.trainStates['train:tp1'].acceptedBy, 'ste', 'acceptedBy=ste after E accepts')
+    } finally { sA.disconnect(); sB.disconnect(); sC.disconnect(); sD.disconnect(); sE.disconnect() }
+  })
+})
+
+// ─── 6-station layout for heavy load test ─────────────────────────────────────
+// sta → stb → stc → std → ste → stf
+const PASSWORDS_6 = { sta: 'stata', stb: 'statb', stc: 'statc', std: 'statd', ste: 'state', stf: 'statf' }
+
+const TRAIN_IDS_6 = ['t1', 't2', 't3', 't4']
+const stations6 = ['sta', 'stb', 'stc', 'std', 'ste', 'stf']
+
+function makeTrainEntry(id, prev, next) {
+  return { id: `train:${id}`, trainId: id.toUpperCase(), prevStation: prev, nextStation: next, platform: '1' }
+}
+
+const TEST_LAYOUT_6 = {
+  id: 'test6',
+  stations: {
+    sta: { name: 'StatA', left: [], right: ['stb'], trains: TRAIN_IDS_6.map(id => makeTrainEntry(id, '', 'stb')) },
+    stb: { name: 'StatB', left: ['sta'], right: ['stc'], trains: TRAIN_IDS_6.map(id => makeTrainEntry(id, 'sta', 'stc')) },
+    stc: { name: 'StatC', left: ['stb'], right: ['std'], trains: TRAIN_IDS_6.map(id => makeTrainEntry(id, 'stb', 'std')) },
+    std: { name: 'StatD', left: ['stc'], right: ['ste'], trains: TRAIN_IDS_6.map(id => makeTrainEntry(id, 'stc', 'ste')) },
+    ste: { name: 'StatE', left: ['std'], right: ['stf'], trains: TRAIN_IDS_6.map(id => makeTrainEntry(id, 'std', 'stf')) },
+    stf: { name: 'StatF', left: ['ste'], right: [], trains: TRAIN_IDS_6.map(id => makeTrainEntry(id, 'ste', '')) },
+  },
+  infoBoxes: {},
+}
+
+function injectTestLayout6() {
+  state.layout = JSON.parse(JSON.stringify(TEST_LAYOUT_6))
+  state.trainStates = {}
+  state.routeBlocks = {}
+  state.stationConfig = {}
+  state.sessions = {}
+  for (const [sid, st] of Object.entries(state.layout.stations)) {
+    state.routeBlocks[sid] = {}
+    for (const nb of [...(st.left || []), ...(st.right || [])]) {
+      state.routeBlocks[sid][nb] = []
+    }
+  }
+}
+
+async function connectStation6(stationId) {
+  const loginRes = await httpPost('/api/login', { stationId, password: PASSWORDS_6[stationId] })
+  if (!loginRes.token) throw new Error(`Login failed for ${stationId}: ${JSON.stringify(loginRes)}`)
+  const sock = ioc(BASE_URL, { forceNew: true, transports: ['websocket'] })
+  await new Promise((resolve, reject) => {
+    sock.on('connect', resolve)
+    sock.on('connect_error', reject)
+    setTimeout(() => reject(new Error('connect timeout')), 5000)
+  })
+  await new Promise(resolve => {
+    sock.once('layout:full', resolve)
+    sock.emit('client:join', { token: loginRes.token, stationId })
+    setTimeout(resolve, 500)
+  })
+  return { sock, token: loginRes.token }
+}
+
+describe('14. Heavy load — 4 trains × 6 stations concurrently with extra observers', async () => {
+  /**
+   * Simulates a real busy modular layout session:
+   *   - 6 stations all connected simultaneously (sta→stb→stc→std→ste→stf)
+   *   - 2 extra observer sockets per station (18 total WebSocket connections)
+   *   - 4 trains all propagated in parallel through all 6 stations
+   *   - Concurrent offer/accept bursts (no deliberate ordering between trains)
+   *   - Verifies: correct final state per train, no orphaned route blocks
+   */
+  test('4 trains complete full 6-station journey with 2 extra observers per station', async () => {
+    injectTestLayout6()
+
+    // Connect all 6 dispatcher sockets
+    const stationConns = {}
+    for (const sid of stations6) {
+      stationConns[sid] = await connectStation6(sid)
+    }
+
+    // Extra observer sockets (2 per station = 12 extra connections)
+    const observers = []
+    for (const sid of stations6) {
+      for (let i = 0; i < 2; i++) {
+        const obs = ioc(BASE_URL, { forceNew: true, transports: ['websocket'] })
+        await new Promise((resolve, reject) => {
+          obs.on('connect', resolve)
+          obs.on('connect_error', reject)
+          setTimeout(() => reject(new Error('observer connect timeout')), 5000)
+        })
+        await new Promise(resolve => {
+          obs.once('layout:full', resolve)
+          obs.emit('client:join', { token: stationConns[sid].token, stationId: sid })
+          setTimeout(resolve, 300)
+        })
+        observers.push(obs)
+      }
+    }
+
+    const { sock: sA, token: tA } = stationConns.sta
+    const { sock: sB, token: tB } = stationConns.stb
+    const { sock: sC, token: tC } = stationConns.stc
+    const { sock: sD, token: tD } = stationConns.std
+    const { sock: sE, token: tE } = stationConns.ste
+    const { sock: sF, token: tF } = stationConns.stf
+
+    try {
+      // ── 1. Add all 4 trains concurrently ─────────────────────────────────
+      await Promise.all(TRAIN_IDS_6.map(id => {
+        sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: `train:${id}` })
+        return waitForTS(sA, `train:${id}`, ts => ts?.active, 5000)
+      }))
+
+      // ── 2. A offers all → B accepts all ──────────────────────────────────
+      TRAIN_IDS_6.forEach(id => {
+        sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: `train:${id}`, blockSlot: 0 })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sB, `train:${id}`, ts => ts?.status === 'offered', 5000)
+      ))
+      TRAIN_IDS_6.forEach(id => {
+        sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sA, `train:${id}`, ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb', 5000)
+      ))
+
+      // ── 3. B offers all → C accepts all ──────────────────────────────────
+      TRAIN_IDS_6.forEach(id => {
+        sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: `train:${id}`, blockSlot: 0 })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sC, `train:${id}`, ts => ts?.status === 'offered', 5000)
+      ))
+      TRAIN_IDS_6.forEach(id => {
+        sC.emit('train:accept', { token: tC, stationId: 'stc', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sA, `train:${id}`, ts => ts?.acceptedBy === 'stc', 5000)
+      ))
+
+      // ── 4. A departs all, B arrives all ──────────────────────────────────
+      TRAIN_IDS_6.forEach(id => {
+        sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sA, `train:${id}`, ts => ts?.status === 'departed', 5000)
+      ))
+      TRAIN_IDS_6.forEach(id => {
+        sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sB, `train:${id}`, ts => ts?.stationId === 'stb', 5000)
+      ))
+
+      // ── 5. C offers all → D accepts all, B departs, C arrives & departs ──
+      TRAIN_IDS_6.forEach(id => {
+        sB.emit('train:departureConfirmed', { token: tB, stationId: 'stb', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sB, `train:${id}`, ts => ts?.status === 'departed', 5000)
+      ))
+
+      TRAIN_IDS_6.forEach(id => {
+        sC.emit('train:offer', { token: tC, stationId: 'stc', trainKey: `train:${id}`, blockSlot: 0 })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sD, `train:${id}`, ts => ts?.status === 'offered', 5000)
+      ))
+      TRAIN_IDS_6.forEach(id => {
+        sD.emit('train:accept', { token: tD, stationId: 'std', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sC, `train:${id}`, ts => ts?.acceptedBy === 'std', 5000)
+      ))
+
+      TRAIN_IDS_6.forEach(id => {
+        sC.emit('train:arrivalConfirmed', { token: tC, stationId: 'stc', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sC, `train:${id}`, ts => ts?.stationId === 'stc', 5000)
+      ))
+      TRAIN_IDS_6.forEach(id => {
+        sC.emit('train:departureConfirmed', { token: tC, stationId: 'stc', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sC, `train:${id}`, ts => ts?.status === 'departed', 5000)
+      ))
+
+      // D arrives
+      TRAIN_IDS_6.forEach(id => {
+        sD.emit('train:arrivalConfirmed', { token: tD, stationId: 'std', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sD, `train:${id}`, ts => ts?.stationId === 'std', 5000)
+      ))
+
+      // ── 6. D offers all → E accepts all, D departs, E arrives ────────────
+      TRAIN_IDS_6.forEach(id => {
+        sD.emit('train:offer', { token: tD, stationId: 'std', trainKey: `train:${id}`, blockSlot: 0 })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sE, `train:${id}`, ts => ts?.status === 'offered', 5000)
+      ))
+      TRAIN_IDS_6.forEach(id => {
+        sE.emit('train:accept', { token: tE, stationId: 'ste', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sD, `train:${id}`, ts => ts?.acceptedBy === 'ste', 5000)
+      ))
+      TRAIN_IDS_6.forEach(id => {
+        sD.emit('train:departureConfirmed', { token: tD, stationId: 'std', trainKey: `train:${id}` })
+      })
+      TRAIN_IDS_6.forEach(id => {
+        sE.emit('train:arrivalConfirmed', { token: tE, stationId: 'ste', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sE, `train:${id}`, ts => ts?.stationId === 'ste', 5000)
+      ))
+
+      // ── 7. E offers all → F accepts (terminus), E departs, F arrives ──────
+      TRAIN_IDS_6.forEach(id => {
+        sE.emit('train:offer', { token: tE, stationId: 'ste', trainKey: `train:${id}`, blockSlot: 0 })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sF, `train:${id}`, ts => ts?.status === 'offered', 5000)
+      ))
+      TRAIN_IDS_6.forEach(id => {
+        sF.emit('train:accept', { token: tF, stationId: 'stf', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sE, `train:${id}`, ts => ts?.acceptedBy === 'stf', 5000)
+      ))
+      TRAIN_IDS_6.forEach(id => {
+        sE.emit('train:departureConfirmed', { token: tE, stationId: 'ste', trainKey: `train:${id}` })
+      })
+      TRAIN_IDS_6.forEach(id => {
+        sF.emit('train:arrivalConfirmed', { token: tF, stationId: 'stf', trainKey: `train:${id}` })
+      })
+      await Promise.all(TRAIN_IDS_6.map(id =>
+        waitForTS(sF, `train:${id}`, ts => ts?.stationId === 'stf' && ts?.status === 'arrived', 5000)
+      ))
+
+      // ── Assertions ────────────────────────────────────────────────────────
+      for (const id of TRAIN_IDS_6) {
+        const ts = state.trainStates[`train:${id}`]
+        assert.equal(ts.stationId, 'stf', `${id}: must be at stf (terminus)`)
+        assert.equal(ts.status, 'arrived', `${id}: status must be arrived`)
+        assert.equal(ts.offeredTo, null, `${id}: no pending offer`)
+        assert.equal(ts.acceptedBy, null, `${id}: no pending acceptance`)
+        assert.ok(!ts.fwdBlockKey, `${id}: fwdBlockKey must be cleared`)
+        assert.ok(!ts.fwd2BlockKey, `${id}: fwd2BlockKey must be cleared`)
+      }
+
+      // All route blocks must be empty after all trains complete
+      for (const sid of stations6) {
+        const blocks = state.routeBlocks[sid] || {}
+        for (const [neighbor, entries] of Object.entries(blocks)) {
+          assert.equal(entries.length, 0,
+            `Route block ${sid}↔${neighbor} must be empty (found ${entries.length} lingering entries)`)
+        }
+      }
+
+    } finally {
+      for (const { sock } of Object.values(stationConns)) sock.disconnect()
+      for (const obs of observers) obs.disconnect()
+    }
+  })
+})
+
+// ─── Test 15: pass-through cancel-accept clears blocks, keeps other trains ────
+
+describe('15. Pass-through reject at B clears blocks, keeps other train intact', async () => {
+  test('A→B→C: B accepts from A, B re-offers to C, C rejects; blocks for TP1 cleared; TP2 at A→B unaffected', async () => {
+    // Layout: sta → stb → stc, two trains:
+    //   TP1: full pass-through train (tested)
+    //   TP2: second train that A offers to B and B accepts (must remain intact)
+    injectTestLayout()
+    // Add a second train to the layout so we can verify isolation
+    state.layout.stations.sta.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: 'stb', platform: '2' })
+    state.layout.stations.stb.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: 'sta', nextStation: 'stc', platform: '2' })
+    state.layout.stations.stc.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: 'stb', nextStation: '', platform: '2' })
+    // Ensure route block slots exist for stb
+    state.routeBlocks.stb.sta = state.routeBlocks.stb.sta || []
+    state.routeBlocks.stb.stc = state.routeBlocks.stb.stc || []
+    state.routeBlocks.sta.stb = state.routeBlocks.sta.stb || []
+    state.routeBlocks.stc.stb = state.routeBlocks.stc.stb || []
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      // ── Set up TP2: A adds, offers to B, B accepts (stays accepted) ──────
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp2' })
+      await waitForTS(sA, 'train:tp2', ts => ts?.active, 5000)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp2', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer', 5000)
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp2' })
+      await waitForTS(sA, 'train:tp2', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb', 5000)
+      // TP2 block sta→stb is now 'accepted'
+      const tp2BlockBefore = (state.routeBlocks.sta.stb || []).find(e => e.trainId === 'TP2')
+      assert.ok(tp2BlockBefore, 'TP2 block sta→stb must exist as accepted')
+      assert.equal(tp2BlockBefore.status, 'accepted', 'TP2 block must be accepted')
+
+      // ── TP1: A adds, A→B offer, B accepts ────────────────────────────────
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer', 5000)
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb', 5000)
+
+      // ── TP1: B→C pass-through offer ───────────────────────────────────────
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sC, 'train:incomingOffer', 5000)
+
+      // Verify fwdBlock is set for TP1
+      const tsAfterFwd = state.trainStates['train:tp1']
+      assert.ok(tsAfterFwd.fwdBlockKey, 'fwdBlockKey must be set after B→C offer')
+      assert.equal(tsAfterFwd.status, 'offered', 'TP1 must be offered')
+      assert.equal(tsAfterFwd.offeredTo, 'stc', 'TP1 must be offered to stc')
+
+      // ── C rejects TP1 ────────────────────────────────────────────────────
+      sC.emit('train:reject', { token: tC, stationId: 'stc', trainKey: 'train:tp1', reason: 'Track full' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'accepted', 5000)
+
+      // ── Assertions on TP1 after rejection ────────────────────────────────
+      const ts1 = state.trainStates['train:tp1']
+      assert.equal(ts1.status, 'accepted', 'TP1 must be back to accepted at B')
+      assert.equal(ts1.acceptedBy, 'stb', 'TP1 acceptedBy must be stb')
+      assert.equal(ts1.offeredTo, null, 'TP1 offeredTo must be null')
+      assert.equal(ts1.fwdBlockKey, null, 'TP1 fwdBlockKey must be cleared after rejection')
+      assert.ok(!ts1.fwd2BlockKey, 'TP1 fwd2BlockKey must be null/undefined after rejection')
+
+      // fwdBlock stb→stc for TP1 must be cleared
+      const tp1FwdBlock = (state.routeBlocks.stb.stc || []).find(e => e.trainId === 'TP1')
+      assert.ok(!tp1FwdBlock, 'TP1 block stb→stc must be cleared after rejection')
+
+      // inbound block sta→stb for TP1 must still be 'accepted'
+      const tp1InboundBlock = (state.routeBlocks.sta.stb || []).find(e => e.trainId === 'TP1')
+      assert.ok(tp1InboundBlock, 'TP1 inbound block sta→stb must still exist')
+      assert.equal(tp1InboundBlock.status, 'accepted', 'TP1 inbound block must be accepted')
+
+      // ── TP2 block must be completely untouched ────────────────────────────
+      const tp2BlockAfter = (state.routeBlocks.sta.stb || []).find(e => e.trainId === 'TP2')
+      assert.ok(tp2BlockAfter, 'TP2 block sta→stb must still exist after TP1 rejection')
+      assert.equal(tp2BlockAfter.status, 'accepted', 'TP2 block must still be accepted')
+      const tp2ts = state.trainStates['train:tp2']
+      assert.equal(tp2ts.status, 'accepted', 'TP2 trainState must be unaffected')
+      assert.equal(tp2ts.acceptedBy, 'stb', 'TP2 acceptedBy must still be stb')
+
+      // stb→stc must have NO TP2 entry (TP2 was never offered forward)
+      const tp2FwdBlock = (state.routeBlocks.stb.stc || []).find(e => e.trainId === 'TP2')
+      assert.ok(!tp2FwdBlock, 'TP2 must have no block stb→stc')
+
+    } finally { sA.disconnect(); sB.disconnect(); sC.disconnect() }
+  })
+})
+
+// ─── Test 16: multi-block layout — two slots, simultaneous offers ─────────────
+
+describe('16. Multi-block: two trains offered simultaneously on separate slots', async () => {
+  test('A→B two-slot layout: TP1 on slot 0, TP2 on slot 1 simultaneously; both complete independently', async () => {
+    // Layout: sta → stb, with blockSlots sta.stb=2 (two parallel block slots)
+    // Allow event loop to settle after prior heavy-load test
+    await new Promise(r => setTimeout(r, 300))
+    injectTestLayout()
+    // Add TP2 train to the layout
+    state.layout.stations.sta.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: 'stb', platform: '2' })
+    state.layout.stations.stb.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: 'sta', nextStation: 'stc', platform: '2' })
+    // Configure 2 block slots between sta and stb
+    state.layout.stations.sta.blockSlots = { stb: 2 }
+    state.layout.stations.stb.blockSlots = { sta: 2 }
+    // Initialize both slot route blocks (slot 0 = 'stb', slot 1 = 'stb|1')
+    state.routeBlocks.sta.stb = []
+    state.routeBlocks.sta['stb|1'] = []
+    state.routeBlocks.stb.sta = []
+    state.routeBlocks.stb['sta|1'] = []
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      // ── Activate both trains at A ─────────────────────────────────────────
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp2' })
+      await waitForTS(sA, 'train:tp2', ts => ts?.active, 5000)
+
+      // ── Offer TP1 on slot 0, TP2 on slot 1 simultaneously ────────────────
+      // Register listeners BEFORE emitting to avoid missing concurrent train:updated events
+      const pOffer1 = waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered', 5000)
+      const pOffer2 = waitForTS(sA, 'train:tp2', ts => ts?.status === 'offered', 5000)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp2', blockSlot: 1 })
+      await pOffer1
+      await pOffer2
+
+      // Verify each train uses a distinct block key
+      const ts1offered = state.trainStates['train:tp1']
+      const ts2offered = state.trainStates['train:tp2']
+      assert.ok(ts1offered.blockKey, 'TP1 must have a blockKey')
+      assert.ok(ts2offered.blockKey, 'TP2 must have a blockKey')
+      assert.notEqual(ts1offered.blockKey, ts2offered.blockKey, 'TP1 and TP2 must use different block keys (different slots)')
+
+      // Both blocks in route blocks: slot 0 (stb) and slot 1 (stb|1)
+      const slot0 = state.routeBlocks.sta.stb || []
+      const slot1 = state.routeBlocks.sta['stb|1'] || []
+      assert.equal(slot0.length, 1, 'Slot 0 must have exactly 1 entry')
+      assert.equal(slot1.length, 1, 'Slot 1 must have exactly 1 entry')
+      assert.equal(slot0[0].status, 'offered', 'Slot 0 entry must be offered')
+      assert.equal(slot1[0].status, 'offered', 'Slot 1 entry must be offered')
+      // Slot 0 and slot 1 must hold different trains
+      assert.notEqual(slot0[0].trainId, slot1[0].trainId, 'Slot 0 and slot 1 must hold different train IDs')
+
+      // ── B accepts both ────────────────────────────────────────────────────
+      const pAccept1 = waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb', 5000)
+      const pAccept2 = waitForTS(sA, 'train:tp2', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb', 5000)
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp2' })
+      await pAccept1
+      await pAccept2
+
+      // Both slot blocks must now be 'accepted'
+      const slot0a = (state.routeBlocks.sta.stb || []).concat(state.routeBlocks.sta['stb|1'] || [])
+      const acceptedEntries = slot0a.filter(e => e.status === 'accepted')
+      assert.equal(acceptedEntries.length, 2, 'Both block slots must be accepted')
+
+      // ── A departs both, B confirms arrival for both ───────────────────────
+      const pDepart1 = waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed', 5000)
+      const pDepart2 = waitForTS(sA, 'train:tp2', ts => ts?.status === 'departed', 5000)
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp2' })
+      await pDepart1
+      await pDepart2
+
+      const pArrive1 = waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb' && ts?.status === 'arrived', 5000)
+      const pArrive2 = waitForTS(sB, 'train:tp2', ts => ts?.stationId === 'stb' && ts?.status === 'arrived', 5000)
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp2' })
+      await pArrive1
+      await pArrive2
+
+      // ── Final assertions ──────────────────────────────────────────────────
+      const ts1final = state.trainStates['train:tp1']
+      const ts2final = state.trainStates['train:tp2']
+      assert.equal(ts1final.stationId, 'stb', 'TP1 must be at stb')
+      assert.equal(ts1final.status, 'arrived', 'TP1 status must be arrived')
+      assert.equal(ts2final.stationId, 'stb', 'TP2 must be at stb')
+      assert.equal(ts2final.status, 'arrived', 'TP2 status must be arrived')
+
+      // All block slots must be empty
+      const allBlocks = [
+        ...(state.routeBlocks.sta.stb || []),
+        ...(state.routeBlocks.sta['stb|1'] || []),
+      ]
+      assert.equal(allBlocks.length, 0, `All block slots must be empty after both trains arrived (found ${allBlocks.length} entries)`)
+
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+// ─── Test 17: Auto-collapse state machine ─────────────────────────────────────
+//
+// The frontend Dashboard collapses train rows based on trainState fields.
+// This test verifies that the server emits the correct trainState values at each
+// lifecycle step so the frontend auto-collapse logic can make the right decisions.
+//
+// Collapse rules (from Dashboard.jsx):
+//   departedFromHere : status==='departed' && stationId===myStation   → collapse at origin
+//   movedAway        : stationId!==myStation && lastStation===myStation
+//                      && (arrived|accepted|offered)                   → collapse at origin
+//   arrivedHere      : stationId===myStation && active && !done        → expand at dest
+//   shouldCollapseDone: done===true                                    → collapse everywhere
+
+describe('17. Auto-collapse state machine: trainState signals collapse/expand correctly', async () => {
+  test('A→B→C: verify trainState fields driving collapse at each step', async () => {
+    await new Promise(r => setTimeout(r, 300))  // settle after test 16
+    injectTestLayout()
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      // ── Step 1: Train added at A — should be EXPANDED at A ───────────────
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+
+      let ts = state.trainStates['train:tp1']
+      // departedFromHere = false (status='arrived', not 'departed')
+      // arrivedHere at sta = ts.stationId==='sta' && ts.active && !ts.done
+      assert.equal(ts.stationId, 'sta', 'step1: stationId=sta')
+      assert.equal(ts.active, true, 'step1: active=true')
+      assert.equal(ts.status, 'arrived', 'step1: status=arrived → expanded at A')
+      assert.ok(!ts.done, 'step1: not done')
+
+      // ── Step 2: A offers to B ─────────────────────────────────────────────
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitForTS(sA, 'train:tp1', ts2 => ts2?.status === 'offered', 5000)
+
+      ts = state.trainStates['train:tp1']
+      // Still at A, offered state — still EXPANDED at A (dispatcher can cancel)
+      assert.equal(ts.stationId, 'sta', 'step2: stationId=sta')
+      assert.equal(ts.status, 'offered', 'step2: status=offered → expanded at A')
+
+      // ── Step 3: B accepts — A should see 'accepted', trigger EXPAND at B ──
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts2 => ts2?.status === 'accepted', 5000)
+
+      ts = state.trainStates['train:tp1']
+      // departedFromHere at A = false (status='accepted'), movedAway at A = false (stationId='sta')
+      assert.equal(ts.stationId, 'sta', 'step3: stationId=sta (not yet departed)')
+      assert.equal(ts.status, 'accepted', 'step3: status=accepted → expanded at A')
+      assert.equal(ts.acceptedBy, 'stb', 'step3: acceptedBy=stb')
+
+      // ── Step 4: A confirms departure — departedFromHere at A = true → COLLAPSE A ──
+      const pDeparted = waitForTS(sA, 'train:tp1', ts2 => ts2?.status === 'departed', 5000)
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await pDeparted
+
+      ts = state.trainStates['train:tp1']
+      // departedFromHere at A: status==='departed' && stationId==='sta' → TRUE → collapse A
+      assert.equal(ts.status, 'departed', 'step4: status=departed → departedFromHere=true at A → COLLAPSE A')
+      assert.equal(ts.stationId, 'sta', 'step4: stationId=sta (still logically at A)')
+      // At B: status='departed' && acceptedBy='stb' → un-collapse B (show arrival btn)
+      assert.equal(ts.acceptedBy, 'stb', 'step4: acceptedBy=stb → B shows arrival btn (expanded)')
+
+      // ── Step 5: B confirms arrival — movedAway at A = true → KEEP COLLAPSED A; EXPAND B ──
+      const pArrived = waitForTS(sB, 'train:tp1', ts2 => ts2?.stationId === 'stb' && ts2?.status === 'arrived', 5000)
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await pArrived
+
+      ts = state.trainStates['train:tp1']
+      // movedAway at A: stationId!=='sta' && lastStation==='sta' && status==='arrived' → TRUE → collapse A
+      assert.equal(ts.stationId, 'stb', 'step5: stationId=stb → movedAway=true at A → COLLAPSE A')
+      assert.equal(ts.lastStation, 'sta', 'step5: lastStation=sta → movedAway confirmed')
+      assert.equal(ts.status, 'arrived', 'step5: status=arrived')
+      assert.equal(ts.active, true, 'step5: active=true → arrivedHere=true at B → EXPAND B')
+
+      // ── Step 6: B offers to C, C accepts, B departs — departedFromHere at B ──
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sC, 'train:incomingOffer', 5000)
+      sC.emit('train:accept', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts2 => ts2?.status === 'accepted', 5000)
+      sB.emit('train:departureConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts2 => ts2?.status === 'departed', 5000)
+
+      ts = state.trainStates['train:tp1']
+      assert.equal(ts.status, 'departed', 'step6: status=departed → departedFromHere=true at B → COLLAPSE B')
+      assert.equal(ts.stationId, 'stb', 'step6: stationId=stb')
+
+      // ── Step 7: C confirms arrival — arrives at terminus ──────────────────
+      sC.emit('train:arrivalConfirmed', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sC, 'train:tp1', ts2 => ts2?.stationId === 'stc' && ts2?.status === 'arrived', 5000)
+
+      ts = state.trainStates['train:tp1']
+      assert.equal(ts.stationId, 'stc', 'step7: arrived at C')
+      assert.equal(ts.lastStation, 'stb', 'step7: lastStation=stb → movedAway=true at B → COLLAPSE B')
+      assert.equal(ts.status, 'arrived', 'step7: status=arrived → EXPAND C')
+
+      // ── Step 8: C confirms departure (terminus → done) → COLLAPSE everywhere ──
+      sC.emit('train:departureConfirmed', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sC, 'train:tp1', ts2 => ts2?.done, 5000)
+
+      ts = state.trainStates['train:tp1']
+      assert.equal(ts.done, true, 'step8: done=true → shouldCollapseDone=true everywhere → COLLAPSE all')
+      assert.equal(ts.status, 'done', 'step8: status=done')
+
+    } finally { sA.disconnect(); sB.disconnect(); sC.disconnect() }
+  })
+})
+
+// ─── Test 18: Extra train A→B→A round-trip then remove ───────────────────────
+//
+// Extra trains are ad-hoc — no fixed timetable entry. Key differences from regular trains:
+//   - Created via 'train:addExtra'; trainKey = normalizeTrainKey(trainId)+'_extra_'+stationId
+//   - Destination specified at offer time via destStationId (not fixed in layout)
+//   - On offer: server injects a copy into dest station's trains array
+//   - On reject: server removes the injected copy from dest station
+//   - On remove: server deletes trainState AND removes from ALL station train arrays; emits train:deleted
+
+describe('18. Extra train: A→B→A round-trip then remove', async () => {
+  test('Extra train MX1 added at A, offered to B, accepted, departed, arrived; then B→A, accepted, arrived; removed — fully cleaned up', async () => {
+    await new Promise(r => setTimeout(r, 300))
+    injectTestLayout()
+
+    const EXTRA_ID = 'MX1'
+    const EXTRA_KEY = 'MX1_extra_sta'
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      // ── Step 1: Add extra train at A ──────────────────────────────────────
+      sA.emit('train:addExtra', { token: tA, stationId: 'sta', trainData: { trainId: EXTRA_ID } })
+      await waitForTS(sA, EXTRA_KEY, ts => ts?.active, 5000)
+
+      let ts = state.trainStates[EXTRA_KEY]
+      assert.ok(ts, 'extra train state must exist')
+      assert.equal(ts.stationId, 'sta', 'step1: stationId=sta')
+      assert.equal(ts.status, 'arrived', 'step1: status=arrived')
+      assert.equal(ts.isExtra, true, 'step1: isExtra=true')
+      assert.ok(state.layout.stations.sta.trains.find(t => t.id === EXTRA_KEY), 'step1: train in sta.trains')
+
+      // ── Step 2: A offers extra train to B (destStationId required) ────────
+      const pOffer = waitFor(sB, 'train:incomingOffer', 5000)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: EXTRA_KEY, destStationId: 'stb', blockSlot: 0 })
+      await waitForTS(sA, EXTRA_KEY, ts2 => ts2?.status === 'offered', 5000)
+      await pOffer  // B receives incomingOffer
+
+      ts = state.trainStates[EXTRA_KEY]
+      assert.equal(ts.status, 'offered', 'step2: status=offered')
+      assert.equal(ts.offeredTo, 'stb', 'step2: offeredTo=stb')
+      // Extra train copy must now be in B's train list
+      assert.ok(state.layout.stations.stb.trains.find(t => t.id === EXTRA_KEY), 'step2: train injected into stb.trains')
+
+      // ── Step 3: B accepts ─────────────────────────────────────────────────
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: EXTRA_KEY })
+      await waitForTS(sA, EXTRA_KEY, ts2 => ts2?.status === 'accepted', 5000)
+
+      ts = state.trainStates[EXTRA_KEY]
+      assert.equal(ts.status, 'accepted', 'step3: status=accepted')
+      assert.equal(ts.acceptedBy, 'stb', 'step3: acceptedBy=stb')
+
+      // ── Step 4: A confirms departure ──────────────────────────────────────
+      const pDep = waitForTS(sA, EXTRA_KEY, ts2 => ts2?.status === 'departed', 5000)
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: EXTRA_KEY })
+      await pDep
+
+      ts = state.trainStates[EXTRA_KEY]
+      assert.equal(ts.status, 'departed', 'step4: status=departed')
+      assert.equal(ts.stationId, 'sta', 'step4: stationId still sta before arrival')
+
+      // ── Step 5: B confirms arrival ────────────────────────────────────────
+      const pArr = waitForTS(sB, EXTRA_KEY, ts2 => ts2?.stationId === 'stb' && ts2?.status === 'arrived', 5000)
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: EXTRA_KEY })
+      await pArr
+
+      ts = state.trainStates[EXTRA_KEY]
+      assert.equal(ts.stationId, 'stb', 'step5: stationId=stb')
+      assert.equal(ts.lastStation, 'sta', 'step5: lastStation=sta')
+      assert.equal(ts.status, 'arrived', 'step5: status=arrived at B')
+      assert.equal(ts.active, true, 'step5: active=true at B')
+      // Inbound block sta→stb must be cleared after arrival
+      const inboundAfterArr = (state.routeBlocks.sta.stb || []).find(e => e.trainId === EXTRA_ID)
+      assert.ok(!inboundAfterArr, 'step5: inbound block sta→stb cleared after arrival')
+
+      // ── Step 6: B offers extra train BACK to A (round-trip) ──────────────
+      const pOfferBack = waitFor(sA, 'train:incomingOffer', 5000)
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: EXTRA_KEY, destStationId: 'sta', blockSlot: 0 })
+      await waitForTS(sB, EXTRA_KEY, ts2 => ts2?.status === 'offered', 5000)
+      await pOfferBack
+
+      ts = state.trainStates[EXTRA_KEY]
+      assert.equal(ts.status, 'offered', 'step6: status=offered (B→A)')
+      assert.equal(ts.offeredTo, 'sta', 'step6: offeredTo=sta')
+
+      // ── Step 7: A accepts the return offer ───────────────────────────────
+      sA.emit('train:accept', { token: tA, stationId: 'sta', trainKey: EXTRA_KEY })
+      await waitForTS(sB, EXTRA_KEY, ts2 => ts2?.status === 'accepted', 5000)
+
+      ts = state.trainStates[EXTRA_KEY]
+      assert.equal(ts.status, 'accepted', 'step7: status=accepted (return)')
+      assert.equal(ts.acceptedBy, 'sta', 'step7: acceptedBy=sta')
+
+      // ── Step 8: B confirms departure ─────────────────────────────────────
+      sB.emit('train:departureConfirmed', { token: tB, stationId: 'stb', trainKey: EXTRA_KEY })
+      await waitForTS(sB, EXTRA_KEY, ts2 => ts2?.status === 'departed', 5000)
+
+      ts = state.trainStates[EXTRA_KEY]
+      assert.equal(ts.status, 'departed', 'step8: status=departed from B')
+
+      // ── Step 9: A confirms arrival (back home) ────────────────────────────
+      const pArrHome = waitForTS(sA, EXTRA_KEY, ts2 => ts2?.stationId === 'sta' && ts2?.status === 'arrived', 5000)
+      sA.emit('train:arrivalConfirmed', { token: tA, stationId: 'sta', trainKey: EXTRA_KEY })
+      await pArrHome
+
+      ts = state.trainStates[EXTRA_KEY]
+      assert.equal(ts.stationId, 'sta', 'step9: stationId=sta (back at A)')
+      assert.equal(ts.lastStation, 'stb', 'step9: lastStation=stb')
+      assert.equal(ts.status, 'arrived', 'step9: status=arrived at A')
+
+      // ── Step 10: Remove extra train — must clean up all stations ──────────
+      const pDeleted = waitFor(sA, 'train:deleted', 5000)
+      sA.emit('train:remove', { token: tA, stationId: 'sta', trainKey: EXTRA_KEY })
+      await pDeleted
+
+      // trainState must be gone
+      assert.ok(!state.trainStates[EXTRA_KEY], 'step10: trainState deleted')
+      // Train must be removed from ALL station train arrays
+      for (const [sid, station] of Object.entries(state.layout.stations)) {
+        const still = (station.trains || []).find(t => t.id === EXTRA_KEY)
+        assert.ok(!still, `step10: extra train removed from ${sid}.trains`)
+      }
+      // All route blocks must be empty for this train
+      const allBlockEntries = Object.values(state.routeBlocks)
+        .flatMap(blocks => Object.values(blocks).flat())
+        .filter(e => e.trainId === EXTRA_ID)
+      assert.equal(allBlockEntries.length, 0, 'step10: no route block entries remain for MX1')
+
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+
+
+describe('19. Simplified hidden stations', async () => {
+  test('hiddenSimplified station auto-rejects incoming offer when block is busy', async () => {
+    injectTestLayout()
+    state.layout.stations.stb.hiddenSimplified = true
+    state.layout.stations.sta.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: 'stb', platform: '2' })
+    state.layout.stations.stb.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: 'sta', nextStation: 'stc', platform: '2' })
+    state.layout.stations.stc.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: 'stb', nextStation: '', platform: '2' })
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      // Offer tp1 — auto-accepted (block free), stb receives incomingOffer
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+
+      // tp1 is now accepted/en-route — block is busy. Offer tp2 → should auto-reject
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp2' })
+      await waitForTS(sA, 'train:tp2', ts => ts?.active)
+      const rejectedP = waitFor(sA, 'train:rejected')
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp2', blockSlot: 0 })
+      const ts = await waitForTS(sA, 'train:tp2', state => state?.status === 'arrived' && state?.rejectedBy === 'stb')
+      const rejected = await rejectedP
+      assert.equal(ts.rejectionReason, 'other')
+      assert.equal(rejected.byStation, 'stb')
+      assert.equal(rejected.reason, 'other')
+      assert.equal((state.routeBlocks.sta.stb || []).find(e => e.trainId === 'TP2'), undefined)
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('hiddenSimplified station auto-accepts incoming offer when block is free', async () => {
+    injectTestLayout()
+    state.layout.stations.stb.hiddenSimplified = true
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      const incomingP = waitFor(sB, 'train:incomingOffer')
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      // Train must be auto-accepted (no manual accept needed)
+      const ts = await waitForTS(sA, 'train:tp1', state => state?.status === 'accepted' && state?.acceptedBy === 'stb')
+      const incoming = await incomingP
+      assert.equal(ts.acceptedBy, 'stb')
+      assert.equal(incoming.trainKey, 'train:tp1')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('hiddenSimplified station: departed trains do NOT trigger auto-expire timer', async () => {
+    injectTestLayout()
+    state.layout.stations.stb.hiddenSimplified = true
+    const originalSetTimeout = global.setTimeout
+    const timeouts = []
+    global.setTimeout = function (fn, delay, ...args) {
+      timeouts.push(delay)
+      return originalSetTimeout(fn, delay, ...args)
+    }
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      // Wait for auto-accept
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      const departed = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+      assert.equal(departed.status, 'departed')
+      assert.equal(timeouts.some(delay => delay == 180000), false)
+    } finally {
+      global.setTimeout = originalSetTimeout
+      sA.disconnect(); sB.disconnect()
+    }
+  })
+
+  test('hiddenSimplified station bumps sitting non-terminus train when new offer arrives', async () => {
+    // Scenario: stb has tp1 sitting (added by driver, not in transit outbound).
+    // sta offers tp2 to stb → tp1 should be bumped (non-permanently), tp2 auto-accepted.
+    injectTestLayout()
+    state.layout.stations.stb.hiddenSimplified = true
+    state.layout.stations.sta.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: 'stb', platform: '2' })
+    state.layout.stations.stb.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: 'sta', nextStation: 'stc', platform: '2' })
+    state.layout.stations.stc.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: 'stb', nextStation: '', platform: '2' })
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      // Add tp1 at stb directly (simulating driver added it, it's sitting)
+      sB.emit('train:add', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.active && ts?.stationId === 'stb')
+
+      // sta offers tp2 to stb — block free (tp1 is sitting, not in transit)
+      const incomingP = waitFor(sB, 'train:incomingOffer')
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp2' })
+      await waitForTS(sA, 'train:tp2', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp2', blockSlot: 0 })
+
+      // tp2 should be auto-accepted by stb
+      const ts2 = await waitForTS(sA, 'train:tp2', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+      assert.equal(ts2.acceptedBy, 'stb')
+      const incoming = await incomingP
+      assert.equal(incoming.trainKey, 'train:tp2')
+
+      // tp1 should be bumped non-permanently (active=false, done=false)
+      const tp1 = state.trainStates['train:tp1']
+      assert.equal(tp1.active, false)
+      assert.equal(tp1.done, false)
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('hiddenSimplified station bumps sitting terminus train permanently when new offer arrives', async () => {
+    // Scenario: stb has a terminus train sitting (nextStation=null). sta offers tp1 →
+    // terminus should be bumped permanently, tp1 auto-accepted.
+    injectTestLayout()
+    state.layout.stations.stb.hiddenSimplified = true
+    // Add a terminus train at stb (prevStation=sta, no nextStation)
+    state.layout.stations.stb.trains.push({ id: 'train:term', trainId: 'TERM', prevStation: 'sta', nextStation: '', platform: '2' })
+    state.trainStates['train:term'] = {
+      trainId: 'TERM', stationId: 'stb', status: 'arrived',
+      active: true, done: false, offeredTo: null, offeredFrom: null, acceptedBy: null,
+    }
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      // sta offers tp1 to stb — block free (term sitting, not in transit)
+      const incomingP = waitFor(sB, 'train:incomingOffer')
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+
+      // tp1 auto-accepted by stb
+      const ts1 = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+      assert.equal(ts1.acceptedBy, 'stb')
+      await incomingP
+
+      // Terminus train should be bumped permanently
+      const term = state.trainStates['train:term']
+      assert.equal(term.active, false)
+      assert.equal(term.done, true)
+      assert.equal(term.status, 'done')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})

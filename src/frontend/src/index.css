@@ -1,0 +1,347 @@
+@import "tailwindcss";
+
+* { box-sizing: border-box; }
+
+body {
+  @apply bg-gray-950 text-gray-100;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { @apply bg-gray-900; }
+::-webkit-scrollbar-thumb { @apply bg-gray-600 rounded; }
+::-webkit-scrollbar-thumb:hover { @apply bg-gray-500; }
+
+/* Fixed header table */
+.train-table-wrapper {
+  overflow-y: auto;
+  height: 100%;
+}
+.train-table-wrapper thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: rgb(17 24 39); /* gray-900 */
+}
+
+/* Touch-friendly buttons */
+.btn-touch {
+  @apply min-w-[36px] min-h-[36px] flex items-center justify-center rounded font-semibold text-sm transition-all duration-150 active:scale-95;
+}
+
+/* Row highlight states */
+/* Row color CSS variables — can be overridden per dispatcher via JS */
+:root {
+  --row-in-station-bg:        rgba(124, 45, 18, 0.4);   /* orange-900/40 */
+  --row-in-station-hover:     rgba(154, 52, 18, 0.5);
+  --row-active-bg:            rgba(113, 63, 18, 0.4);   /* yellow-900/40 */
+  --row-active-hover:         rgba(133, 77, 14, 0.55);
+  --row-offered-in-bg:        rgba(20, 83, 45, 0.5);    /* green-900/50 */
+  --row-offered-in-hover:     rgba(22, 101, 52, 0.6);
+  --row-accepted-inbound-bg:  rgba(20, 83, 45, 0.4);    /* same hue as offered-in, slightly less alpha */
+  --row-accepted-inbound-hover: rgba(22, 101, 52, 0.55);
+}
+
+.row-active {
+  background-color: var(--row-active-bg) !important;
+  @apply border-l-2 border-yellow-500 font-semibold;
+}
+.row-accepted-inbound {
+  background-color: var(--row-accepted-inbound-bg) !important;
+  @apply border-l-2 border-lime-500 font-semibold;
+}
+.row-in-station {
+  background-color: var(--row-in-station-bg) !important;
+  @apply border-l-2 border-orange-400 font-semibold;
+}
+.row-offered-in {
+  background-color: var(--row-offered-in-bg) !important;
+  @apply border-l-2 border-green-500 font-semibold animate-pulse;
+}
+.row-done {
+  @apply opacity-60;
+}
+.row-upcoming {
+  @apply opacity-70;
+}
+
+/* Train sheet table */
+.train-table-wrapper tbody tr {
+  @apply border-b border-gray-800/60;
+}
+.train-table-wrapper tbody tr:hover {
+  @apply bg-gray-800/30;
+}
+.train-table-wrapper tbody tr.row-active:hover {
+  background-color: var(--row-active-hover) !important;
+}
+.train-table-wrapper tbody tr.row-accepted-inbound:hover {
+  background-color: var(--row-accepted-inbound-hover) !important;
+}
+.train-table-wrapper tbody tr.row-in-station:hover {
+  background-color: var(--row-in-station-hover) !important;
+}
+.train-table-wrapper tbody tr.row-offered-in:hover {
+  background-color: var(--row-offered-in-hover) !important;
+}
+
+/* ── Light theme (high contrast / daylight readable) ─────────────────── */
+
+/* Override row color CSS vars for light theme so !important rules use light colors */
+[data-theme="light"] {
+  --row-in-station-bg:            #ffedd5;  /* orange-100 */
+  --row-in-station-hover:         #fed7aa;  /* orange-200 */
+  --row-active-bg:                #fef08a;  /* yellow-200 */
+  --row-active-hover:             #fde047;  /* yellow-300 */
+  --row-offered-in-bg:            #dcfce7;  /* green-100 */
+  --row-offered-in-hover:         #bbf7d0;  /* green-200 */
+  --row-accepted-inbound-bg:      #d1fae5;  /* emerald-100 */
+  --row-accepted-inbound-hover:   #a7f3d0;  /* emerald-200 */
+}
+
+[data-theme="light"] body {
+  background-color: #e8edf2;
+  color: #0d1117;
+}
+
+/* ── Background remaps ─────────────────────────────────────────────── */
+[data-theme="light"] .bg-gray-950  { background-color: #e8edf2; }
+[data-theme="light"] .bg-gray-900  { background-color: #ffffff; }
+[data-theme="light"] .bg-gray-800  { background-color: #e8edf2; }
+[data-theme="light"] .bg-gray-700  { background-color: #d1d9e0; }
+/* gray-600/500: medium blue-gray — selected toggle buttons get dark text (~7:1 contrast) */
+[data-theme="light"] .bg-gray-600  { background-color: #94a3b8; }
+[data-theme="light"] .bg-gray-500  { background-color: #94a3b8; }
+
+/* ── Hover background remaps ─────────────────────────────────────────── */
+[data-theme="light"] .hover\:bg-gray-900:hover { background-color: #f8fafc; }
+[data-theme="light"] .hover\:bg-gray-800:hover { background-color: #d1d9e0; }
+[data-theme="light"] .hover\:bg-gray-700:hover { background-color: #b8c4cf; }
+[data-theme="light"] .hover\:bg-gray-600:hover { background-color: #64748b; }
+/* Message hover buttons (hover:bg-white/10 used on dark bg in dark mode) */
+[data-theme="light"] .hover\:bg-white\/10:hover { background-color: rgba(0,0,0,0.08); }
+
+/* ── Disabled state remaps ───────────────────────────────────────────── */
+/* Tailwind variant classes are separate selectors — must be overridden individually */
+[data-theme="light"] .disabled\:bg-gray-700:disabled { background-color: #d1d9e0; }
+[data-theme="light"] .disabled\:bg-gray-800:disabled { background-color: #e8edf2; }
+[data-theme="light"] .disabled\:text-gray-500:disabled { color: #94a3b8; }
+[data-theme="light"] .disabled\:text-gray-600:disabled { color: #94a3b8; }
+
+/* ── Driver view touch buttons ─────────────────────────────────────────── */
+[data-theme="light"] button.bg-green-800,
+[data-theme="light"] button.bg-green-700 { color: #ffffff; }
+[data-theme="light"] button.bg-yellow-800,
+[data-theme="light"] button.bg-amber-700 { color: #ffffff; }
+[data-theme="light"] button.bg-red-900\/60 { color: #991b1b; }
+[data-theme="light"] div.bg-green-950,
+[data-theme="light"] div.bg-yellow-950,
+[data-theme="light"] div.bg-red-950 { background-color: inherit; }
+
+/* ── Text remaps ──────────────────────────────────────────────────────── */
+[data-theme="light"] .text-gray-100 { color: #0d1117; }
+[data-theme="light"] .text-gray-200 { color: #1a2233; }
+[data-theme="light"] .text-gray-300 { color: #2d3a4a; }
+[data-theme="light"] .text-gray-400 { color: #4a5568; }
+[data-theme="light"] .text-gray-500 { color: #64748b; }
+[data-theme="light"] .text-gray-600 { color: #8a9ab0; }
+[data-theme="light"] .text-gray-700 { color: #8a9ab0; }
+/* text-gray-900 is on white buttons (confirm dialog) — leave black, it's correct */
+
+/* text-white: globally remapped to near-black for row content text (train ID, station
+   names, departure time shown as white on colored row backgrounds in dark mode).
+   Action buttons with dark colored backgrounds restore their own white text below. */
+[data-theme="light"] .text-white    { color: #0d1117; }
+
+/* ── Restore white text on dark-colored action buttons ───────────────── */
+/* Specificity (0,2,1) beats .text-white at (0,2,0) — element type selector wins */
+[data-theme="light"] button.bg-green-700,
+[data-theme="light"] button.bg-green-600,
+[data-theme="light"] button.bg-red-800,
+[data-theme="light"] button.bg-red-700,
+[data-theme="light"] button.bg-blue-700,
+[data-theme="light"] button.bg-blue-600,
+[data-theme="light"] button.bg-amber-700,
+[data-theme="light"] div.bg-blue-700,
+[data-theme="light"] div.bg-amber-700 {
+  color: #ffffff;
+}
+
+/* Status/action colors — shifted dark so they're readable on white/light bg */
+[data-theme="light"] .text-green-400  { color: #15803d; }
+[data-theme="light"] .text-green-300  { color: #166534; }
+[data-theme="light"] .text-red-200    { color: #991b1b; }
+[data-theme="light"] .text-red-300    { color: #991b1b; }
+[data-theme="light"] .text-red-400    { color: #b91c1c; }
+[data-theme="light"] .text-red-500    { color: #dc2626; }
+[data-theme="light"] .text-yellow-200 { color: #78350f; }
+[data-theme="light"] .text-yellow-300 { color: #78350f; }
+[data-theme="light"] .text-amber-300  { color: #92400e; }
+[data-theme="light"] .text-amber-400  { color: #b45309; }
+[data-theme="light"] .text-amber-500  { color: #92400e; }
+[data-theme="light"] .text-orange-400 { color: #c2410c; }
+[data-theme="light"] .text-blue-300   { color: #1d4ed8; }
+[data-theme="light"] .text-lime-500   { color: #3f6212; }
+/* Arrival (emerald) and pass-through (sky) buttons in active rows */
+[data-theme="light"] .text-emerald-400 { color: #065f46; }
+[data-theme="light"] .text-sky-400     { color: #0369a1; }
+
+/* ── Border remaps ────────────────────────────────────────────────────── */
+[data-theme="light"] .border-gray-800 { border-color: #b0bac6; }
+[data-theme="light"] .border-gray-700 { border-color: #8a9ab0; }
+[data-theme="light"] .border-gray-600 { border-color: #64748b; }
+[data-theme="light"] .border-gray-500 { border-color: #475569; }
+[data-theme="light"] .border-gray-400 { border-color: #334155; }
+
+/* ── Input / select color-scheme ──────────────────────────────────────── */
+[data-theme="light"] select,
+[data-theme="light"] input[type="text"],
+[data-theme="light"] input[type="password"],
+[data-theme="light"] input[type="number"],
+[data-theme="light"] textarea {
+  color-scheme: light;
+}
+
+/* ── Table header: white, strong bottom rule ─────────────────────────── */
+[data-theme="light"] .train-table-wrapper thead th {
+  background-color: #ffffff;
+  color: #0d1117;
+  border-bottom: 2px solid #8a9ab0;
+}
+
+/* ── Table rows: white bg, visible row lines ─────────────────────────── */
+[data-theme="light"] .train-table-wrapper tbody tr {
+  background-color: #ffffff;
+  border-color: #b0bac6;
+}
+[data-theme="light"] .train-table-wrapper tbody tr:hover {
+  background-color: #f0f4f8;
+}
+
+/* ── Scrollbar ────────────────────────────────────────────────────────── */
+[data-theme="light"] ::-webkit-scrollbar-track { background-color: #e8edf2; }
+[data-theme="light"] ::-webkit-scrollbar-thumb { background-color: #8a9ab0; border-radius: 3px; }
+[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background-color: #64748b; }
+
+/* ── Row highlight states: bold solid colors + thicker 4px left border ──
+   Use full tbody tr.class path so specificity (0,3,2) beats the generic
+   .train-table-wrapper tbody tr white-background rule at (0,2,2).        */
+[data-theme="light"] .train-table-wrapper tbody tr.row-active {
+  border-left-color: #a16207;  /* yellow-700 */
+  border-left-width: 4px;
+}
+[data-theme="light"] .train-table-wrapper tbody tr.row-in-station {
+  background-color: #ffedd5;   /* orange-100 — train in station */
+  border-left-color: #c2410c;  /* orange-700 */
+  border-left-width: 4px;
+}
+[data-theme="light"] .train-table-wrapper tbody tr.row-accepted-inbound {
+  border-left-color: #15803d;  /* green-700 */
+  border-left-width: 4px;
+}
+[data-theme="light"] .train-table-wrapper tbody tr.row-offered-in {
+  background-color: #dcfce7;   /* green-100 — incoming offer */
+  border-left-color: #15803d;  /* green-700 */
+  border-left-width: 4px;
+}
+[data-theme="light"] .train-table-wrapper tbody tr.row-active:hover {
+  background-color: var(--row-active-hover) !important;
+}
+[data-theme="light"] .train-table-wrapper tbody tr.row-in-station:hover {
+  background-color: var(--row-in-station-hover) !important;
+}
+[data-theme="light"] .train-table-wrapper tbody tr.row-accepted-inbound:hover {
+  background-color: var(--row-accepted-inbound-hover) !important;
+}
+[data-theme="light"] .train-table-wrapper tbody tr.row-offered-in:hover {
+  background-color: var(--row-offered-in-hover) !important;
+}
+
+/* ── Semitransparent dark buttons → visible on white ─────────────────── */
+/* Cancel / retract / remove buttons (bg-red-900/60 text-red-400) */
+[data-theme="light"] .bg-red-900\/60  { background-color: #fee2e2; }  /* red-100 */
+[data-theme="light"] .bg-red-900\/40  { background-color: #fef2f2; }  /* red-50 for rejection box */
+[data-theme="light"] .hover\:bg-red-800:hover { background-color: #fecaca; }  /* red-200 */
+/* Info button (bg-orange-900/60 text-orange-400) */
+[data-theme="light"] .bg-orange-900\/60 { background-color: #ffedd5; }  /* orange-100 */
+[data-theme="light"] .hover\:bg-orange-800:hover { background-color: #fed7aa; } /* orange-200 */
+/* Amber alert banner (bg-amber-950/60) */
+[data-theme="light"] .bg-amber-950\/60 { background-color: #fffbeb; border-color: #d97706; }
+
+/* ── Route block status boxes (semantic classes added in JSX) ─────────── */
+[data-theme="light"] .route-block-free {
+  background-color: #dcfce7;  /* green-100 */
+  border-color: #16a34a;      /* green-600 */
+  color: #14532d;             /* green-900 */
+}
+[data-theme="light"] .route-block-offered {
+  background-color: #fef9c3;  /* yellow-100 */
+  border-color: #ca8a04;      /* yellow-600 */
+  color: #713f12;             /* yellow-900 */
+}
+[data-theme="light"] .route-block-occupied {
+  background-color: #fee2e2;  /* red-100 */
+  border-color: #dc2626;      /* red-600 */
+  color: #7f1d1d;             /* red-900 */
+}
+
+/* ── Clock / status badges ────────────────────────────────────────────── */
+/* Clock running badge: bg-green-900 text-green-300 */
+[data-theme="light"] .bg-green-900 { background-color: #dcfce7; }  /* green-100 */
+/* text-green-300 inside the badge */
+[data-theme="light"] .text-green-300 { color: #166534; }           /* green-800 */
+
+/* ── Resize handle between panels ────────────────────────────────────── */
+[data-theme="light"] .bg-gray-800.hover\:bg-blue-700:hover { background-color: #1d4ed8; }
+
+/* ── Panel / card depth ─────────────────────────────────────────────── */
+/* Give white panels a subtle shadow so they don't dissolve into the bg */
+[data-theme="light"] .rounded-xl.border.border-gray-800,
+[data-theme="light"] .rounded-xl.border.border-gray-700 {
+  box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+}
+
+/* ── Admin portal: status/action colors not in base remaps ───────────── */
+
+/* bg-red-950 (import error box) — near-black → light red tint */
+[data-theme="light"] .bg-red-950  { background-color: #fef2f2; }   /* red-50 */
+
+/* border-red-800 (import error box border) */
+[data-theme="light"] .border-red-800 { border-color: #ef4444; }    /* red-500 */
+
+/* bg-red-800/60 (hover on delete-neighbor icon) — missing slash variant */
+[data-theme="light"] .hover\:bg-red-800\/60:hover { background-color: #fca5a5; } /* red-300 */
+
+/* bg-emerald-800/60 (add-neighbor icon button) */
+[data-theme="light"] .bg-emerald-800\/60 { background-color: #d1fae5; }           /* emerald-100 */
+/* hover:bg-emerald-700/80 */
+[data-theme="light"] .hover\:bg-emerald-700\/80:hover { background-color: #a7f3d0; } /* emerald-200 */
+
+/* bg-yellow-700 / hover:bg-yellow-600 (skip/advance button) — dark yellow needs white text */
+[data-theme="light"] .bg-yellow-700 { background-color: #a16207; }  /* yellow-700: stays dark → keep white text */
+[data-theme="light"] .hover\:bg-yellow-600:hover { background-color: #ca8a04; }
+
+/* Restore white text on dark yellow/emerald action buttons */
+[data-theme="light"] button.bg-yellow-700,
+[data-theme="light"] button.bg-amber-600 {
+  color: #ffffff;
+}
+
+/* bg-gray-800/50 (hover on accordion section headers, station rows) */
+[data-theme="light"] .hover\:bg-gray-800\/50:hover { background-color: rgba(0,0,0,0.06); }
+/* bg-gray-800/50 as static bg (station row header) */
+[data-theme="light"] .bg-gray-800\/50 { background-color: rgba(0,0,0,0.04); }
+/* bg-gray-950/50 (file item card background) */
+[data-theme="light"] .bg-gray-950\/50 { background-color: rgba(0,0,0,0.03); }
+
+/* hover:bg-gray-800 on station headers (stronger hover) */
+[data-theme="light"] .hover\:bg-gray-800:hover { background-color: rgba(0,0,0,0.08); }
+
+/* Unresolved neighbor input: dark amber border/text */
+[data-theme="light"] .border-amber-600 { border-color: #d97706; }  /* amber-600 — OK in light */
+[data-theme="light"] .text-amber-300   { color: #92400e; }          /* amber-800 for readability */
+
+/* disabled states in add-neighbor button */
+[data-theme="light"] .disabled\:bg-gray-800:disabled { background-color: #e8edf2; }
+[data-theme="light"] .disabled\:text-gray-600:disabled { color: #94a3b8; }
