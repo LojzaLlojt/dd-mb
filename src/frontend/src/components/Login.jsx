@@ -89,7 +89,12 @@ export default function Login() {
         <div className="flex rounded-lg overflow-hidden border border-gray-700 mb-6">
           <button
             className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'dispatcher' ? activeTab : inactiveTab}`}
-            onClick={() => { setMode('dispatcher'); setError(''); setPassword(stationId) }}
+            onClick={() => {
+              const s = stations.find(st => st.id === stationId)
+              setMode('dispatcher')
+              setError('')
+              setPassword(s?.hasCustomPassword ? '' : stationId)
+            }}
           >
             <Train className="inline w-4 h-4 mr-1" />
             {t(lang, 'login_select_station')}
@@ -120,7 +125,11 @@ export default function Login() {
                   <select
                     className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-gray-100 focus:outline-none focus:border-gray-400"
                     value={stationId}
-                    onChange={e => { setStationId(e.target.value); setPassword(e.target.value) }}
+                    onChange={e => {
+                      setStationId(e.target.value)
+                      const s = stations.find(st => st.id === e.target.value)
+                      setPassword(s?.hasCustomPassword ? '' : (e.target.value))
+                    }}
                     required
                   >
                     <option value="">— {t(lang, 'login_select_station')} —</option>

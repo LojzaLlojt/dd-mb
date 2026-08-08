@@ -63,6 +63,8 @@ let state = {
   // rosters: [ { id, person, notes, circulationIds: [string] } ]
   rosters: [],
   defaultAlertSound: 'Default Alert1.mp3',
+  rosterPassword: '',  // empty = use env ROSTER_PASSWORD fallback
+  adminPassword: '',   // empty = use env ADMIN_PASSWORD fallback
 }
 
 // ─── Persistence ──────────────────────────────────────────────────────────────
@@ -82,6 +84,8 @@ function saveState() {
       circulations: state.circulations,
       rosters: state.rosters,
       defaultAlertSound: state.defaultAlertSound,
+      rosterPassword: state.rosterPassword,
+      adminPassword: state.adminPassword,
     }
     fs.writeFileSync(STATE_FILE, JSON.stringify(toSave, null, 2))
   } catch (e) {
@@ -151,6 +155,8 @@ function loadState() {
       if (Array.isArray(data.circulations)) state.circulations = data.circulations
       if (Array.isArray(data.rosters)) state.rosters = data.rosters
       if (typeof data.defaultAlertSound === 'string' && data.defaultAlertSound) state.defaultAlertSound = data.defaultAlertSound
+      if (typeof data.rosterPassword === 'string') state.rosterPassword = data.rosterPassword
+      if (typeof data.adminPassword === 'string') state.adminPassword = data.adminPassword
       console.log('State loaded from disk.')
     }
   } catch (e) {
@@ -1486,12 +1492,14 @@ const api = express.Router()
 api.post('/login', (req, res) => {
   const { role, stationId, password } = req.body
   if (role === 'admin') {
-    if (password !== ADMIN_PASSWORD) return res.status(401).json({ error: 'Invalid credentials' })
+    const effectiveAdminPw = state.adminPassword || ADMIN_PASSWORD
+    if (password !== effectiveAdminPw) return res.status(401).json({ error: 'Invalid credentials' })
     const token = createSession('admin', null)
     return res.json({ token, role: 'admin', stationId: null })
   }
   if (role === 'roster') {
-    if (password !== ROSTER_PASSWORD) return res.status(401).json({ error: 'Invalid credentials' })
+    const effectiveRosterPw = state.rosterPassword || ROSTER_PASSWORD
+    if (password !== effectiveRosterPw) return res.status(401).json({ error: 'Invalid credentials' })
     const token = createSession('roster', null)
     return res.json({ token, role: 'roster', stationId: null })
   }
@@ -1499,7 +1507,8 @@ api.post('/login', (req, res) => {
   if (!state.layout) return res.status(400).json({ error: 'No layout imported' })
   const station = state.layout.stations[stationId]
   if (!station) return res.status(404).json({ error: 'Station not found' })
-  const expectedPw = normalizeStationId(station.name)
+  const customPw = state.stationConfig[stationId]?.password
+  const expectedPw = customPw || normalizeStationId(station.name)
   if (password !== expectedPw) return res.status(401).json({ error: 'Invalid credentials' })
   const token = createSession('dispatcher', stationId)
   return res.json({ token, role: 'dispatcher', stationId, stationName: station.name })
@@ -1516,7 +1525,11 @@ api.get('/timetables', (req, res) => {
 // Get station list for login dropdown
 api.get('/stations', (req, res) => {
   if (!state.layout) return res.json({ stations: [] })
-  const stations = Object.entries(state.layout.stations).map(([id, s]) => ({ id, name: s.name }))
+  const stations = Object.entries(state.layout.stations).map(([id, s]) => ({
+    id,
+    name: s.name,
+    hasCustomPassword: !!(state.stationConfig[id]?.password),
+  }))
   return res.json({ stations: stations.sort((a, b) => a.name.localeCompare(b.name)) })
 })
 
@@ -1686,6 +1699,31 @@ api.patch('/admin/default-alert-sound', requireAuth('admin'), (req, res) => {
   res.json({ ok: true, defaultAlertSound: state.defaultAlertSound })
 })
 
+// Admin: Set roster password (empty string = revert to env ROSTER_PASSWORD)
+api.patch('/admin/roster-password', requireAuth('admin'), (req, res) => {
+  const { password } = req.body
+  state.rosterPassword = typeof password === 'string' ? password.trim() : ''
+  saveState()
+  res.json({ ok: true })
+})
+
+// Admin: Set admin password (empty string = revert to env ADMIN_PASSWORD)
+api.patch('/admin/admin-password', requireAuth('admin'), (req, res) => {
+  const { password } = req.body
+  state.adminPassword = typeof password === 'string' ? password.trim() : ''
+  saveState()
+  res.json({ ok: true })
+})
+
+// Admin: Get current password settings
+api.get('/admin/passwords', requireAuth('admin'), (req, res) => {
+  const stations = {}
+  for (const id of Object.keys(state.layout?.stations || {})) {
+    stations[id] = !!(state.stationConfig[id]?.password)
+  }
+  res.json({ rosterPassword: state.rosterPassword, adminPassword: state.adminPassword, stations })
+})
+
 // Admin: Update station properties (left/right neighbors as arrays, phone, phoneFontSize, hiddenStation)
 api.patch('/admin/station/:stationId', requireAuth('admin'), (req, res) => {
   const { stationId } = req.params
@@ -1697,6 +1735,13 @@ api.patch('/admin/station/:stationId', requireAuth('admin'), (req, res) => {
   if (req.body.phoneFontSize !== undefined) st.phoneFontSize = req.body.phoneFontSize
   if (req.body.alertSound !== undefined) st.alertSound = typeof req.body.alertSound === 'string' ? req.body.alertSound : ''
   if (req.body.tracks !== undefined) st.tracks = typeof req.body.tracks === 'string' ? req.body.tracks : ''
+  if (req.body.password !== undefined) {
+    // empty string = clear custom password (revert to default)
+    const pw = typeof req.body.password === 'string' ? req.body.password.trim() : ''
+    if (!state.stationConfig[stationId]) state.stationConfig[stationId] = {}
+    if (pw) state.stationConfig[stationId].password = pw
+    else delete state.stationConfig[stationId].password
+  }
   if (req.body.hiddenStation !== undefined) st.hiddenStation = !!req.body.hiddenStation
   if (req.body.hiddenTimeout !== undefined) st.hiddenTimeout = Math.max(1, parseInt(req.body.hiddenTimeout) || 3)
   if (req.body.hiddenSimplified !== undefined) st.hiddenSimplified = !!req.body.hiddenSimplified

@@ -466,6 +466,13 @@ export default function AdminPanel() {
   const [timetableLibOpen, setTimetableLibOpen] = useState(false)
   const [configImportMsg, setConfigImportMsg] = useState('')
   const [addNeighborState] = useState({})
+  const [rosterPasswordInput, setRosterPasswordInput] = useState('')
+  const [rosterPasswordMsg, setRosterPasswordMsg] = useState('')
+  const [adminPasswordInput, setAdminPasswordInput] = useState('')
+  const [adminPasswordMsg, setAdminPasswordMsg] = useState('')
+  const [stationPasswordMap, setStationPasswordMap] = useState({}) // { stationId: hasCustomPassword }
+  const [stationPasswordInputs, setStationPasswordInputs] = useState({}) // { stationId: value }
+  const [stationPasswordMsgs, setStationPasswordMsgs] = useState({}) // { stationId: msg }
   const fileRef = useRef()
   const soundFileRef = useRef()
   const timetableFileRef = useRef()
@@ -524,6 +531,17 @@ export default function AdminPanel() {
     } catch {}
   }
 
+  async function loadPasswords() {
+    try {
+      const res = await fetch('/api/admin/passwords', { headers: authHeader() })
+      if (!res.ok) return
+      const data = await res.json()
+      setRosterPasswordInput(data.rosterPassword || '')
+      setAdminPasswordInput(data.adminPassword || '')
+      setStationPasswordMap(data.stations || {})
+    } catch {}
+  }
+
   async function loadTimetables() {
     try {
       const res = await fetch('/api/timetables')
@@ -538,6 +556,7 @@ export default function AdminPanel() {
     if (session?.token) {
       loadSounds()
       loadTimetables()
+      loadPasswords()
     }
   }, [session?.token])
 
@@ -663,6 +682,41 @@ export default function AdminPanel() {
   // ── Station edit ─────────────────────────────────────────────────────────────
   async function setStationAlertSound(stationId, alertSound) {
     await patchStation(stationId, { alertSound })
+  }
+
+  async function saveRosterPassword() {
+    setRosterPasswordMsg('')
+    const res = await fetch('/api/admin/roster-password', {
+      method: 'PATCH',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: rosterPasswordInput }),
+    })
+    setRosterPasswordMsg(res.ok ? '✓' : '✗')
+    setTimeout(() => setRosterPasswordMsg(''), 2000)
+  }
+
+  async function saveAdminPassword() {
+    setAdminPasswordMsg('')
+    const res = await fetch('/api/admin/admin-password', {
+      method: 'PATCH',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: adminPasswordInput }),
+    })
+    setAdminPasswordMsg(res.ok ? '✓' : '✗')
+    setTimeout(() => setAdminPasswordMsg(''), 2000)
+  }
+
+  async function saveStationPassword(stationId) {
+    const pw = stationPasswordInputs[stationId] ?? ''
+    const res = await fetch(`/api/admin/station/${stationId}`, {
+      method: 'PATCH',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw }),
+    })
+    const msg = res.ok ? '✓' : '✗'
+    setStationPasswordMsgs(prev => ({ ...prev, [stationId]: msg }))
+    if (res.ok) setStationPasswordMap(prev => ({ ...prev, [stationId]: !!pw }))
+    setTimeout(() => setStationPasswordMsgs(prev => { const n = { ...prev }; delete n[stationId]; return n }), 2000)
   }
 
   async function setDefaultAlert(sound) {
@@ -1064,6 +1118,30 @@ export default function AdminPanel() {
                         </div>
                       </div>
 
+                      {/* Dispatcher Password */}
+                      <div>
+                        <label className="block text-xs text-gray-500 mb-1">{t(lang, 'admin_station_password')}</label>
+                        <div className="flex gap-2 items-center">
+                          <input
+                            type="password"
+                            className="flex-1 bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-gray-100 focus:outline-none focus:border-gray-400"
+                            placeholder={stationPasswordMap[st.id] ? t(lang, 'admin_password_custom_set') : t(lang, 'admin_password_default')}
+                            value={stationPasswordInputs[st.id] ?? ''}
+                            onChange={e => setStationPasswordInputs(prev => ({ ...prev, [st.id]: e.target.value }))}
+                          />
+                          <button
+                            onClick={() => saveStationPassword(st.id)}
+                            className="btn-touch px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg"
+                          >
+                            {t(lang, 'admin_password_save')}
+                          </button>
+                          {stationPasswordMsgs[st.id] && (
+                            <span className={`text-sm ${stationPasswordMsgs[st.id] === '✓' ? 'text-green-400' : 'text-red-400'}`}>{stationPasswordMsgs[st.id]}</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-gray-600 mt-1">{t(lang, 'admin_station_password_hint')}</p>
+                      </div>
+
                       {/* Tracks */}
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">{t(lang, 'admin_station_tracks')}</label>
@@ -1173,6 +1251,55 @@ export default function AdminPanel() {
         )}
 
         {/* ── Info Boxes removed — load/unload shown directly in dispatcher info modal ── */}
+
+        {/* ── Passwords ──────────────────────────────────────────────────────── */}
+        <section className="bg-gray-900 rounded-xl border border-gray-800 p-4 space-y-4">
+          <h2 className="font-semibold text-gray-200">{t(lang, 'admin_passwords_title')}</h2>
+
+          {/* Admin password */}
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">{t(lang, 'admin_admin_password')}</label>
+            <div className="flex gap-2 items-center">
+              <input
+                type="password"
+                className="flex-1 bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-gray-100 focus:outline-none focus:border-gray-400"
+                placeholder={t(lang, 'admin_admin_password_placeholder')}
+                value={adminPasswordInput}
+                onChange={e => setAdminPasswordInput(e.target.value)}
+              />
+              <button
+                onClick={saveAdminPassword}
+                className="btn-touch px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg"
+              >
+                {t(lang, 'admin_password_save')}
+              </button>
+              {adminPasswordMsg && <span className={`text-sm ${adminPasswordMsg === '✓' ? 'text-green-400' : 'text-red-400'}`}>{adminPasswordMsg}</span>}
+            </div>
+            <p className="text-xs text-gray-600 mt-1">{t(lang, 'admin_admin_password_hint')}</p>
+          </div>
+
+          {/* Roster password */}
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">{t(lang, 'admin_roster_password')}</label>
+            <div className="flex gap-2 items-center">
+              <input
+                type="password"
+                className="flex-1 bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-gray-100 focus:outline-none focus:border-gray-400"
+                placeholder={t(lang, 'admin_roster_password_placeholder')}
+                value={rosterPasswordInput}
+                onChange={e => setRosterPasswordInput(e.target.value)}
+              />
+              <button
+                onClick={saveRosterPassword}
+                className="btn-touch px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg"
+              >
+                {t(lang, 'admin_password_save')}
+              </button>
+              {rosterPasswordMsg && <span className={`text-sm ${rosterPasswordMsg === '✓' ? 'text-green-400' : 'text-red-400'}`}>{rosterPasswordMsg}</span>}
+            </div>
+            <p className="text-xs text-gray-600 mt-1">{t(lang, 'admin_roster_password_hint')}</p>
+          </div>
+        </section>
 
         {!layout && (
           <div className="text-center text-gray-500 py-8">{t(lang, 'admin_no_layout')}</div>

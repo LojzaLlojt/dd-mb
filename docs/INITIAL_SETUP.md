@@ -87,6 +87,17 @@ It is good practice to export the full station configuration (block assignments,
 
 ---
 
+### Step 7 (Optional) — Passwords
+
+Custom passwords can be set for the admin portal, Rosters, and individual dispatcher stations:
+
+- **Admin portal** and **Rosters** passwords are configured at the bottom of the admin portal in the **Passwords** section.
+- **Dispatcher** passwords are set per station inside the individual station details in the **Station configuration** section.
+
+If no custom password is set, each role falls back to its default: the admin portal uses the `ADMIN_PASSWORD` environment variable (default: `admin123`), Rosters uses `ROSTER_PASSWORD` (default: `rosters`), and dispatcher stations use the normalised station name as the password.
+
+---
+
 ### Hidden Station Types
 
 Two special modes are available for stations that are not operated by a human dispatcher.
@@ -185,6 +196,17 @@ Chcete-li sledovat posádky v DD-MB, exportujte všechny oběhy z Grafikonu (**s
 ### Krok 6 (Volitelný) — Export počáteční konfigurace
 
 Je dobrým zvykem exportovat celou konfiguraci stanic (přiřazení bloků, zvuky, telefonní čísla atd.) ihned po nastavení, aby bylo možné ji rychle obnovit po úplném selhání nebo resetování. Použijte sekci **Export / import konfigurace** v administrátorském portálu k vytvoření a stažení zálohy. Po jakémkoliv budoucím resetu DD-MB obnoví reimport tohoto souboru většinu kroků 3.
+
+---
+
+### Krok 7 (Volitelný) — Hesla
+
+Vlastní hesla lze nastavit pro administrátorský portál, Turnusy a jednotlivé stanice výpravčích:
+
+- Hesla pro **administrátorský portál** a **Turnusy** se nastavují ve spodní části administrátorského portálu v sekci **Hesla**.
+- Heslo **výpravčího** se nastavuje pro každou stanici zvlášť v detailu stanice v sekci **Konfigurace stanic**.
+
+Pokud není vlastní heslo nastaveno, každá role používá výchozí hodnotu: administrátorský portál používá proměnnou prostředí `ADMIN_PASSWORD` (výchozí: `admin123`), Turnusy používají `ROSTER_PASSWORD` (výchozí: `rosters`) a stanice výpravčích používají normalizovaný název stanice jako heslo.
 
 ---
 
@@ -289,6 +311,17 @@ Je dobrou praxou exportovať celú konfiguráciu staníc (priradenie blokov, zvu
 
 ---
 
+### Krok 7 (Voliteľný) — Heslá
+
+Vlastné heslá je možné nastaviť pre administrátorský portál, Turnusy a jednotlivé stanice výpravcov:
+
+- Heslá pre **administrátorský portál** a **Turnusy** sa nastavujú v spodnej časti administrátorského portálu v sekcii **Heslá**.
+- Heslo **výpravcu** sa nastavuje pre každú stanicu zvlášť v detaile stanice v sekcii **Konfigurácia staníc**.
+
+Ak nie je vlastné heslo nastavené, každá rola používa predvolenú hodnotu: administrátorský portál používa premennú prostredia `ADMIN_PASSWORD` (predvolené: `admin123`), Turnusy používajú `ROSTER_PASSWORD` (predvolené: `rosters`) a stanice výpravcov používajú normalizovaný názov stanice ako heslo.
+
+---
+
 ### Typy skrytých staníc
 
 Pre stanice, ktoré nie sú obsluhované ľudským výpravcom, sú k dispozícii dva špeciálne režimy.
@@ -387,6 +420,17 @@ Aby śledzić obsady w DD-MB, wyeksportuj wszystkie obiegi z Grafikonu (**svg: G
 ### Krok 6 (Opcjonalny) — Eksport konfiguracji początkowej
 
 Dobrą praktyką jest wyeksportowanie pełnej konfiguracji stacji (przypisania bloków, dźwięki, numery telefonów itp.) natychmiast po konfiguracji, aby można ją było szybko przywrócić po awarii lub resetowaniu. Skorzystaj z sekcji **Eksport / import konfiguracji** w portalu administratora, aby utworzyć i pobrać kopię zapasową. Po każdym przyszłym resecie DD-MB ponowny import tego pliku pomija większość Kroku 3.
+
+---
+
+### Krok 7 (Opcjonalny) — Hasła
+
+Niestandardowe hasła można ustawić dla portalu administratora, Turnusów i poszczególnych stacji dyżurnych:
+
+- Hasła dla **portalu administratora** i **Turnusów** są konfigurowane w dolnej części portalu administratora w sekcji **Hasła**.
+- Hasło **dyżurnego** jest ustawiane osobno dla każdej stacji w szczegółach stacji w sekcji **Konfiguracja stacji**.
+
+Jeśli niestandardowe hasło nie jest ustawione, każda rola używa wartości domyślnej: portal administratora używa zmiennej środowiskowej `ADMIN_PASSWORD` (domyślne: `admin123`), Turnusy używają `ROSTER_PASSWORD` (domyślne: `rosters`), a stacje dyżurnych używają znormalizowanej nazwy stacji jako hasła.
 
 ---
 
@@ -491,6 +535,17 @@ Es empfiehlt sich, die vollständige Bahnhofskonfiguration (Blockzuweisungen, T�
 
 ---
 
+### Schritt 7 (Optional) — Passwörter
+
+Benutzerdefinierte Passwörter können für das Admin-Portal, Turnusse und einzelne Fahrdienstleiter-Bahnhöfe festgelegt werden:
+
+- Die Passwörter für **Admin-Portal** und **Turnusse** werden im unteren Bereich des Admin-Portals im Abschnitt **Passwörter** konfiguriert.
+- Das **Fahrdienstleiter**-Passwort wird pro Bahnhof in den Bahnhofsdetails im Abschnitt **Bahnhofskonfiguration** festgelegt.
+
+Ist kein benutzerdefiniertes Passwort gesetzt, verwendet jede Rolle ihren Standardwert: Das Admin-Portal nutzt die Umgebungsvariable `ADMIN_PASSWORD` (Standard: `admin123`), Turnusse nutzen `ROSTER_PASSWORD` (Standard: `rosters`), und Fahrdienstleiter-Bahnhöfe verwenden den normalisierten Bahnhofsnamen als Passwort.
+
+---
+
 ### Typen versteckter Bahnhöfe
 
 Für Bahnhöfe ohne menschlichen Fahrdienstleiter stehen zwei Spezialmodi zur Verfügung.
@@ -589,6 +644,17 @@ Ha a személyzeti turnusokat a DD-MB-ben szeretnéd nyomon követni, exportáld 
 ### 6. lépés (Opcionális) — Kezdeti konfiguráció exportálása
 
 Jó gyakorlat a teljes állomáskonfiguráció (blokkhozzárendelések, hangok, telefonszámok stb.) azonnali exportálása a beállítás után, hogy teljes meghibásodás vagy visszaállítás esetén gyorsan helyreállítható legyen. Használd az adminisztrátori portál **Export / import konfiguráció** részét a biztonsági mentés létrehozásához és letöltéséhez. A DD-MB bármilyen jövőbeli visszaállítása után a fájl újraimportálása kihagyja a 3. lépés nagy részét.
+
+---
+
+### 7. lépés (Opcionális) — Jelszavak
+
+Egyéni jelszavak állíthatók be az adminisztrátori portálhoz, a Turnusokhoz és az egyes forgalomirányító állomásokhoz:
+
+- Az **adminisztrátori portál** és a **Turnusok** jelszavait az adminisztrátori portál alján, a **Jelszavak** részben lehet beállítani.
+- A **forgalomirányító** jelszava állomásonként külön-külön az **Állomáskonfiguráció** részben, az egyes állomások részleteinél adható meg.
+
+Ha nincs egyéni jelszó beállítva, minden szerepkör az alapértelmezett értéket használja: az adminisztrátori portál az `ADMIN_PASSWORD` környezeti változót használja (alapértelmezett: `admin123`), a Turnusok az `ROSTER_PASSWORD` értéket (alapértelmezett: `rosters`), a forgalomirányító állomások pedig a normalizált állomásnevet használják jelszóként.
 
 ---
 
