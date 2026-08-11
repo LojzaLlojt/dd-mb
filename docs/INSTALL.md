@@ -20,6 +20,12 @@
 - **Node.js v20 or later** (npm is bundled with Node.js – no separate installation needed)
 - Windows 10/11, macOS 10.15+, or Linux
 - A modern web browser (Chrome, Firefox, Edge, Safari)
+- An internet connection is required during installation so the system can download all necessary modules. Offline installations are not supported.
+
+### Download
+
+- Download latest release from "Releases" part on Github or clone repository.
+- Extract zip to any folder where DD-MB should be started from.
 
 ### Installation
 
@@ -83,6 +89,12 @@ To change the rosters password set the `ROSTER_PASSWORD` environment variable be
 - **Node.js v20 nebo novější** (npm je součástí Node.js – není třeba instalovat zvlášť)
 - Windows 10/11, macOS 10.15+ nebo Linux
 - Moderní webový prohlížeč (Chrome, Firefox, Edge, Safari)
+- Během instalace je vyžadováno připojení k internetu, aby systém mohl stáhnout všechny potřebné moduly. Offline instalace nejsou podporovány.
+
+### Stažení
+
+- Stáhněte nejnovější vydání ze sekce „Releases" na GitHubu nebo naklonujte repozitář.
+- Rozbalte ZIP do libovolné složky, ze které má být DD-MB spouštěno.
 
 ### Instalace
 
@@ -146,6 +158,12 @@ Pro změnu hesla turnusů nastavte proměnnou prostředí `ROSTER_PASSWORD` pře
 - **Node.js v20 alebo novší** (npm je súčasťou Node.js – nie je potrebná samostatná inštalácia)
 - Windows 10/11, macOS 10.15+ alebo Linux
 - Moderný webový prehliadač (Chrome, Firefox, Edge, Safari)
+- Počas inštalácie je potrebné pripojenie na internet, aby systém mohol stiahnuť všetky potrebné moduly. Offline inštalácie nie sú podporované.
+
+### Stiahnutie
+
+- Stiahnite najnovšie vydanie zo sekcie „Releases" na GitHube alebo naklonujte repozitár.
+- Rozbaľte ZIP do ľubovoľného priečinka, z ktorého má byť DD-MB spúšťané.
 
 ### Inštalácia
 
@@ -209,6 +227,12 @@ Na zmenu hesla turnusov nastavte premennú prostredia `ROSTER_PASSWORD` pred spu
 - **Node.js v20 lub nowszy** (npm jest dołączony do Node.js – nie wymaga oddzielnej instalacji)
 - Windows 10/11, macOS 10.15+ lub Linux
 - Nowoczesna przeglądarka internetowa (Chrome, Firefox, Edge, Safari)
+- Podczas instalacji wymagane jest połączenie z internetem, aby system mógł pobrać wszystkie niezbędne moduły. Instalacje offline nie są obsługiwane.
+
+### Pobieranie
+
+- Pobierz najnowsze wydanie z sekcji „Releases" na GitHubie lub sklonuj repozytorium.
+- Wypakuj ZIP do dowolnego folderu, z którego ma być uruchamiane DD-MB.
 
 ### Instalacja
 
@@ -272,6 +296,12 @@ Aby zmienić hasło do turnusów, ustaw zmienną środowiskową `ROSTER_PASSWORD
 - **Node.js v20 oder neuer** (npm ist in Node.js enthalten – keine separate Installation erforderlich)
 - Windows 10/11, macOS 10.15+ oder Linux
 - Ein moderner Webbrowser (Chrome, Firefox, Edge, Safari)
+- Während der Installation ist eine Internetverbindung erforderlich, damit das System alle notwendigen Module herunterladen kann. Offline-Installationen werden nicht unterstützt.
+
+### Download
+
+- Laden Sie das neueste Release aus dem Bereich „Releases" auf GitHub herunter oder klonen Sie das Repository.
+- Entpacken Sie die ZIP-Datei in einen beliebigen Ordner, von dem aus DD-MB gestartet werden soll.
 
 ### Installation
 
@@ -335,6 +365,12 @@ Um das Turnus-Passwort zu ändern, setzen Sie die Umgebungsvariable `ROSTER_PASS
 - **Node.js v20 vagy újabb** (az npm bele van építve a Node.js csomagba – nincs szükség különálló telepítésre)
 - Windows 10/11, macOS 10.15+ vagy Linux
 - Modern webböngésző (Chrome, Firefox, Edge, Safari)
+- A telepítés során internetkapcsolat szükséges, hogy a rendszer le tudja tölteni az összes szükséges modult. Offline telepítés nem támogatott.
+
+### Letöltés
+
+- Töltse le a legújabb kiadást a GitHub „Releases" részéből, vagy klónozza a repozitóriumot.
+- Csomagolja ki a ZIP fájlt bármely mappába, ahonnan a DD-MB-t indítani szeretné.
 
 ### Telepítés
 

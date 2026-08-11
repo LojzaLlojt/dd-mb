@@ -2346,13 +2346,16 @@ io.on('connection', (socket) => {
     // Downstream pass-through: this station accepted earlier in the chain but is no longer the immediate
     // acceptedBy (a closer intermediate has since been promoted). Valid when the fwd2 slot is free
     // (an intermediate arrived, clearing that slot) and this station still has an inbound accepted block.
+    // After upstream arrivals, ts.stationId shifts to the arrived station, so the block is no longer
+    // keyed by ts.stationId — also check ts.fwdBlockKey and ts.blockKey (promoted block chain keys).
     const isDownstreamPassThrough = !isNormal && !isPassThrough &&
       (ts.status === 'accepted' || ts.status === 'departed') &&
       ts.stationId !== stationId &&
       ts.acceptedBy !== stationId &&   // not the direct next hop — isPassThrough covers that
       !ts.fwd2BlockKey &&
       Object.entries(state.routeBlocks[stationId] || {}).some(([key, entries]) =>
-        (key === ts.stationId || key.startsWith(`${ts.stationId}|`)) &&
+        (key === ts.stationId || key.startsWith(`${ts.stationId}|`) ||
+         key === ts.fwdBlockKey || key === ts.blockKey) &&
         Array.isArray(entries) && entries.some(e => e.trainId === ts.trainId && e.status === 'accepted')
       )
 
@@ -2528,8 +2531,10 @@ io.on('connection', (socket) => {
     const station = state.layout?.stations[fromId]
     const train = station?.trains.find(t => t.id === trainKey)
 
-    // If origin is an AUTO-hidden station: treat as "departed from hidden station" — dispatcher confirms arrival manually
-    if (isHiddenStation(fromId) && !isSimplifiedStation(fromId)) {
+    // If origin is an AUTO-hidden station: treat as "departed from hidden station" — dispatcher confirms arrival manually.
+    // Only applies for the FIRST accept (B accepting directly from hidden A). When a downstream station
+    // (C) accepts B's pass-through offer, passThroughFrom=B ≠ fromId=A, so the normal path is used.
+    if (isHiddenStation(fromId) && !isSimplifiedStation(fromId) && (!passThroughFrom || passThroughFrom === fromId)) {
       ts.status = 'departed'
       ts.offeredTo = null
       ts.offeredFrom = null
@@ -2794,7 +2799,7 @@ io.on('connection', (socket) => {
     const isPassThroughIntermediary = ts.status === 'accepted' && ts.offeredFrom === stationId && ts.stationId !== stationId
     // C cancelling after it accepted a forwarded pass-through offer (A→B→C, C withdraws)
     // ts.offeredFrom = B, ts.stationId = A, ts.acceptedBy = C
-    const isForwardAcceptCancel = isAccepted && !!ts.offeredFrom && ts.stationId !== stationId && !isOriginRecall
+    const isForwardAcceptCancel = isAccepted && !!ts.offeredFrom && ts.offeredFrom !== ts.stationId && ts.stationId !== stationId && !isOriginRecall
 
     if (!isAccepted && !isPassThrough && !isOriginRecall && !isOriginWithdraw && !isPassThroughIntermediary) return
 

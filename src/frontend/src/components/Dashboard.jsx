@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react'
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
 import { t } from '../i18n'
 import { resolveNeighborId } from '../utils'
@@ -113,7 +113,6 @@ function RouteBlock({ side, neighbor, neighborId, blockState, stationId, station
   const free = queue.length === 0
   const hasOffered = !free && queue.every(e => e.status === 'offered')
   const canAlert = !free && neighborId
-  const arrow = side === 'left' ? '\u2190' : '\u2192'
   const baseClass = free
     ? 'route-block-free border-green-700 bg-green-950/50 text-green-400'
     : hasOffered
@@ -133,18 +132,21 @@ function RouteBlock({ side, neighbor, neighborId, blockState, stationId, station
       style={{ fontSize: `${fontSize}px`, height: `${blockSize}px`, lineHeight: `${blockSize}px` }}
       className={`flex items-center gap-1 px-2 rounded border font-mono ${baseClass}`}
     >
-      {side === 'left' && <span className="font-bold">{arrow}</span>}
       <span className="font-semibold">{neighbor}</span>
       {free
         ? <><span className="opacity-50">|</span><span>{t(l, 'route_free')}</span></>
         : queue.map((e, i) => {
-            const fromName = e.fromStationId && stations?.[e.fromStationId]?.name
-              ? stations[e.fromStationId].name
-              : null
-            const label = fromName ? `${t(l, 'block_from')} ${fromName}` : (t(l, `status_${e.status}`) || e.status)
+            // Arrow direction: incoming = train coming toward this station, outgoing = leaving
+            // Left block incoming → →, outgoing → ←
+            // Right block incoming → ←, outgoing → →
+            const isOutgoing = e.fromStationId === stationId
+            const dirArrow = side === 'left'
+              ? (isOutgoing ? '←' : '→')
+              : (isOutgoing ? '→' : '←')
             const isInProgress = e.status === 'offered' || e.status === 'accepted' || e.status === 'departed'
             return (
-              <span key={i} className={`ml-1 ${STATUS_COLOR[e.status] || 'text-red-200'}`}>
+              <span key={i} className={`ml-1 flex items-center gap-0.5 ${STATUS_COLOR[e.status] || 'text-red-200'}`}>
+                <span className="font-black">{dirArrow}</span>
                 {isInProgress && onScrollToTrain
                   ? <span
                       className="cursor-pointer underline-offset-2 hover:underline"
@@ -153,7 +155,6 @@ function RouteBlock({ side, neighbor, neighborId, blockState, stationId, station
                     >{e.trainId}</span>
                   : e.trainId
                 }
-                <span className="opacity-50 ml-0.5">({label})</span>
               </span>
             )
           })
@@ -178,7 +179,6 @@ function RouteBlock({ side, neighbor, neighborId, blockState, stationId, station
           <Bell style={{ width: iconSize, height: iconSize }} />
         </button>
       )}
-      {side === 'right' && <span className="font-bold">{arrow}</span>}
     </div>
   )
 }
@@ -1208,6 +1208,17 @@ export default function Dashboard() {
   const blockDragging = useRef(false)
   const blockDragStartY = useRef(0)
   const blockDragStartSize = useRef(28)
+
+  // Block ordering — persisted per-station in localStorage
+  const blockOrderKey = stationId ? `mb_dd_blockOrder_${stationId}` : null
+  const [blockOrderLeft, setBlockOrderLeft] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(`mb_dd_blockOrder_${stationId}`))?.left || null } catch { return null }
+  })
+  const [blockOrderRight, setBlockOrderRight] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(`mb_dd_blockOrder_${stationId}`))?.right || null } catch { return null }
+  })
+  const blockDragRef = useRef(null) // { nb, side }
+  const [blockDragOver, setBlockDragOver] = useState(null) // { nb, side, before }
   const timetableWindowsRef = useRef({})
   const timetablePickerBtnRef = useRef(null)
   const timetablePickerDropRef = useRef(null)
@@ -1444,6 +1455,65 @@ export default function Dashboard() {
     }))
   }, [trainStates, stationId])
 
+  const blocks = routeBlocks[stationId] || {}
+  const leftNeighbors = station?.left || []
+  const rightNeighbors = station?.right || []
+  const allNeighbors = [...leftNeighbors, ...rightNeighbors]
+  const blockSlots = layout?.stations?.[stationId]?.blockSlots || {}
+
+  // Compute flat slot-key lists — each slot of each neighbor gets its own draggable key.
+  // Key format: neighborId for slot 0, "neighborId|N" for slot N.
+  // These are the canonical "flat" lists passed to buildOrderedGrid.
+  const leftSlotKeys = leftNeighbors.flatMap(nb => {
+    const nbId = resolveNeighborId(nb, layout?.stations, shortcutMap) || nb
+    const cnt = blockSlots[nbId] || 1
+    return Array.from({ length: cnt }, (_, s) => s === 0 ? nbId : `${nbId}|${s}`)
+  })
+  const rightSlotKeys = rightNeighbors.flatMap(nb => {
+    const nbId = resolveNeighborId(nb, layout?.stations, shortcutMap) || nb
+    const cnt = blockSlots[nbId] || 1
+    return Array.from({ length: cnt }, (_, s) => s === 0 ? nbId : `${nbId}|${s}`)
+  })
+
+  // Build a 2D grid (rows of slot keys) from saved order, migrating legacy formats.
+  // NOTE: these useMemo/useEffect hooks must be BEFORE any conditional return (Rules of Hooks)
+  function buildOrderedGrid(saved, flat) {
+    if (!saved) return flat.length ? [flat] : []
+    // Legacy flat string[] (neighbor specs or old slot keys) → single row, remap to valid keys
+    if (Array.isArray(saved) && saved.every(x => typeof x === 'string')) {
+      const valid = saved.filter(k => flat.includes(k))
+      const added = flat.filter(k => !valid.includes(k))
+      const all = [...valid, ...added]
+      return all.length ? [all] : []
+    }
+    // 2D string[][] — filter to valid keys only, append any new ones
+    const seen = new Set()
+    const result = saved
+      .map(row => row.filter(k => flat.includes(k) && !seen.has(k) && seen.add(k)))
+      .filter(row => row.length > 0)
+    const added = flat.filter(k => !seen.has(k))
+    if (added.length) result.push(added)
+    return result.length ? result : (flat.length ? [flat] : [])
+  }
+
+  const orderedLeftKeys = useMemo(
+    () => buildOrderedGrid(blockOrderLeft, leftSlotKeys),
+    [blockOrderLeft, leftSlotKeys.join(',')]  // eslint-disable-line react-hooks/exhaustive-deps
+  )
+  const orderedRightKeys = useMemo(
+    () => buildOrderedGrid(blockOrderRight, rightSlotKeys),
+    [blockOrderRight, rightSlotKeys.join(',')]  // eslint-disable-line react-hooks/exhaustive-deps
+  )
+
+  // Persist block order when it changes
+  useEffect(() => {
+    if (!blockOrderKey) return
+    localStorage.setItem(blockOrderKey, JSON.stringify({
+      left: orderedLeftKeys,
+      right: orderedRightKeys,
+    }))
+  }, [blockOrderKey, JSON.stringify(orderedLeftKeys), JSON.stringify(orderedRightKeys)])   // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!station) {
     return (
       <div className="min-h-screen flex items-center justify-center text-gray-400">
@@ -1503,10 +1573,47 @@ export default function Dashboard() {
   const trainIdsInSheet = new Set((station.trains || []).map(t => t.id))
   const offersNotInSheet = incomingOffers.filter(tk => !trainIdsInSheet.has(tk))
 
-  const blocks = routeBlocks[stationId] || {}
-  const leftNeighbors = station.left || []
-  const rightNeighbors = station.right || []
-  const allNeighbors = [...leftNeighbors, ...rightNeighbors]
+  function handleBlockDrop(side, targetKey, direction) {
+    const src = blockDragRef.current
+    if (!src || src.side !== side) { blockDragRef.current = null; setBlockDragOver(null); return }
+    const srcKey = src.nb
+    if (srcKey === targetKey) { blockDragRef.current = null; setBlockDragOver(null); return }
+
+    const grid = (side === 'left' ? orderedLeftKeys : orderedRightKeys).map(row => [...row])
+
+    // Remove src from its current position
+    let srcRow = -1, srcCol = -1
+    for (let r = 0; r < grid.length; r++) {
+      const c = grid[r].indexOf(srcKey)
+      if (c >= 0) { srcRow = r; srcCol = c; break }
+    }
+    if (srcRow < 0) { blockDragRef.current = null; setBlockDragOver(null); return }
+    grid[srcRow].splice(srcCol, 1)
+    if (grid[srcRow].length === 0) grid.splice(srcRow, 1)
+
+    // Find target after removal
+    let tgtRow = -1, tgtCol = -1
+    for (let r = 0; r < grid.length; r++) {
+      const c = grid[r].indexOf(targetKey)
+      if (c >= 0) { tgtRow = r; tgtCol = c; break }
+    }
+    if (tgtRow < 0) { blockDragRef.current = null; setBlockDragOver(null); return }
+
+    if (direction === 'left') {
+      grid[tgtRow].splice(tgtCol, 0, srcKey)
+    } else if (direction === 'right') {
+      grid[tgtRow].splice(tgtCol + 1, 0, srcKey)
+    } else if (direction === 'above') {
+      grid.splice(tgtRow, 0, [srcKey])
+    } else { // below
+      grid.splice(tgtRow + 1, 0, [srcKey])
+    }
+
+    if (side === 'left') setBlockOrderLeft(grid)
+    else setBlockOrderRight(grid)
+    blockDragRef.current = null
+    setBlockDragOver(null)
+  }
 
   // Scroll to a train row by trainId (e.g. "TP1") — finds the trainKey from trainStates
   function scrollToTrainByTrainId(trainId) {
@@ -1844,31 +1951,99 @@ export default function Dashboard() {
       {allNeighbors.length > 0 && (
         <div className="border-b border-gray-800">
           <div className="px-3 py-1.5 flex justify-between gap-2">
-            <div className="flex flex-wrap gap-2 justify-start">
-              {leftNeighbors.map(nb => {
-                const nbId = resolveNeighborId(nb, layout.stations, shortcutMap)
-                const nbName = layout.stations[nbId]?.name || nb
-                const slotCount = (layout.stations[stationId]?.blockSlots || {})[nbId] || 1
-                return Array.from({ length: slotCount }, (_, slot) => {
-                  const bKey = slot === 0 ? nbId : `${nbId}|${slot}`
-                  const blockState = nbId ? blocks[bKey] : null
-                  const label = slotCount > 1 ? `${nbName} (${slot + 1})` : nbName
-                  return <RouteBlock key={bKey} side="left" neighbor={label} neighborId={nbId} blockState={blockState} stationId={stationId} stations={layout.stations} emit={emit} lang={lang} hasUnreadFrom={getHasUnreadFrom(nbId)} onMessageClick={handleOpenChat} blockSize={blockSize} onScrollToTrain={scrollToTrainByTrainId} />
-                })
-              })}
+            {/* Left blocks: column of rows, each cell = one slot key */}
+            <div className="flex flex-col gap-2 justify-start">
+              {orderedLeftKeys.map((row, rowIdx) => (
+                <div key={rowIdx} className="flex gap-2">
+                  {row.map(slotKey => {
+                    const nbId = slotKey.split('|')[0]
+                    const slot = parseInt(slotKey.split('|')[1] || '0', 10)
+                    const nbName = layout.stations[nbId]?.name || nbId
+                    const slotCount = blockSlots[nbId] || 1
+                    const label = slotCount > 1 ? `${nbName} (${slot + 1})` : nbName
+                    const blockState = blocks[slotKey]
+                    const isDraggingThis = blockDragRef.current?.nb === slotKey && blockDragRef.current?.side === 'left'
+                    const dir = blockDragOver?.nb === slotKey && blockDragOver?.side === 'left' ? blockDragOver.direction : null
+                    return (
+                      <div
+                        key={slotKey}
+                        className={`flex cursor-grab active:cursor-grabbing transition-opacity ${isDraggingThis ? 'opacity-30' : ''}`}
+                        style={dir ? {
+                          borderTop:    dir === 'above' ? '2px solid #3b82f6' : undefined,
+                          borderBottom: dir === 'below' ? '2px solid #3b82f6' : undefined,
+                          borderLeft:   dir === 'left'  ? '2px solid #3b82f6' : undefined,
+                          borderRight:  dir === 'right' ? '2px solid #3b82f6' : undefined,
+                          borderRadius: '4px',
+                        } : {}}
+                        draggable
+                        onDragStart={e => { blockDragRef.current = { nb: slotKey, side: 'left' }; e.dataTransfer.effectAllowed = 'move' }}
+                        onDragOver={e => {
+                          e.preventDefault()
+                          const rect = e.currentTarget.getBoundingClientRect()
+                          const relX = e.clientX - rect.left, relY = e.clientY - rect.top
+                          let direction
+                          if (relY < rect.height * 0.25) direction = 'above'
+                          else if (relY > rect.height * 0.75) direction = 'below'
+                          else direction = relX < rect.width / 2 ? 'left' : 'right'
+                          setBlockDragOver({ nb: slotKey, side: 'left', direction })
+                        }}
+                        onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setBlockDragOver(null) }}
+                        onDrop={e => { e.preventDefault(); handleBlockDrop('left', slotKey, blockDragOver?.direction || 'right') }}
+                        onDragEnd={() => { blockDragRef.current = null; setBlockDragOver(null) }}
+                      >
+                        <RouteBlock side="left" neighbor={label} neighborId={nbId} blockState={blockState} stationId={stationId} stations={layout.stations} emit={emit} lang={lang} hasUnreadFrom={getHasUnreadFrom(nbId)} onMessageClick={handleOpenChat} blockSize={blockSize} onScrollToTrain={scrollToTrainByTrainId} />
+                      </div>
+                    )
+                  })}
+                </div>
+              ))}
             </div>
-            <div className="flex flex-wrap gap-2 justify-end">
-              {rightNeighbors.map(nb => {
-                const nbId = resolveNeighborId(nb, layout.stations, shortcutMap)
-                const nbName = layout.stations[nbId]?.name || nb
-                const slotCount = (layout.stations[stationId]?.blockSlots || {})[nbId] || 1
-                return Array.from({ length: slotCount }, (_, slot) => {
-                  const bKey = slot === 0 ? nbId : `${nbId}|${slot}`
-                  const blockState = nbId ? blocks[bKey] : null
-                  const label = slotCount > 1 ? `${nbName} (${slot + 1})` : nbName
-                  return <RouteBlock key={bKey} side="right" neighbor={label} neighborId={nbId} blockState={blockState} stationId={stationId} stations={layout.stations} emit={emit} lang={lang} hasUnreadFrom={getHasUnreadFrom(nbId)} onMessageClick={handleOpenChat} blockSize={blockSize} onScrollToTrain={scrollToTrainByTrainId} />
-                })
-              })}
+            {/* Right blocks: column of rows, each cell = one slot key */}
+            <div className="flex flex-col gap-2 justify-end items-end">
+              {orderedRightKeys.map((row, rowIdx) => (
+                <div key={rowIdx} className="flex gap-2 justify-end">
+                  {row.map(slotKey => {
+                    const nbId = slotKey.split('|')[0]
+                    const slot = parseInt(slotKey.split('|')[1] || '0', 10)
+                    const nbName = layout.stations[nbId]?.name || nbId
+                    const slotCount = blockSlots[nbId] || 1
+                    const label = slotCount > 1 ? `${nbName} (${slot + 1})` : nbName
+                    const blockState = blocks[slotKey]
+                    const isDraggingThis = blockDragRef.current?.nb === slotKey && blockDragRef.current?.side === 'right'
+                    const dir = blockDragOver?.nb === slotKey && blockDragOver?.side === 'right' ? blockDragOver.direction : null
+                    return (
+                      <div
+                        key={slotKey}
+                        className={`flex cursor-grab active:cursor-grabbing transition-opacity ${isDraggingThis ? 'opacity-30' : ''}`}
+                        style={dir ? {
+                          borderTop:    dir === 'above' ? '2px solid #3b82f6' : undefined,
+                          borderBottom: dir === 'below' ? '2px solid #3b82f6' : undefined,
+                          borderLeft:   dir === 'left'  ? '2px solid #3b82f6' : undefined,
+                          borderRight:  dir === 'right' ? '2px solid #3b82f6' : undefined,
+                          borderRadius: '4px',
+                        } : {}}
+                        draggable
+                        onDragStart={e => { blockDragRef.current = { nb: slotKey, side: 'right' }; e.dataTransfer.effectAllowed = 'move' }}
+                        onDragOver={e => {
+                          e.preventDefault()
+                          const rect = e.currentTarget.getBoundingClientRect()
+                          const relX = e.clientX - rect.left, relY = e.clientY - rect.top
+                          let direction
+                          if (relY < rect.height * 0.25) direction = 'above'
+                          else if (relY > rect.height * 0.75) direction = 'below'
+                          else direction = relX < rect.width / 2 ? 'left' : 'right'
+                          setBlockDragOver({ nb: slotKey, side: 'right', direction })
+                        }}
+                        onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget)) setBlockDragOver(null) }}
+                        onDrop={e => { e.preventDefault(); handleBlockDrop('right', slotKey, blockDragOver?.direction || 'right') }}
+                        onDragEnd={() => { blockDragRef.current = null; setBlockDragOver(null) }}
+                      >
+                        <RouteBlock side="right" neighbor={label} neighborId={nbId} blockState={blockState} stationId={stationId} stations={layout.stations} emit={emit} lang={lang} hasUnreadFrom={getHasUnreadFrom(nbId)} onMessageClick={handleOpenChat} blockSize={blockSize} onScrollToTrain={scrollToTrainByTrainId} />
+                      </div>
+                    )
+                  })}
+                </div>
+              ))}
             </div>
           </div>
           {/* Drag handle to resize blocks */}
@@ -2041,7 +2216,7 @@ export default function Dashboard() {
               <h2 className="text-gray-100 font-semibold text-lg">{t(lang, 'about_title')}</h2>
             </div>
             <p className="text-gray-300 text-sm mb-1">{t(lang, 'about_text')}</p>
-            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-08-08</p>
+            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-08-11</p>
             <button
               onClick={() => setShowAbout(false)}
               className="mt-5 w-full bg-gray-700 hover:bg-gray-600 text-gray-200 rounded-lg py-2 text-sm font-medium transition-colors"

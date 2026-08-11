@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v26-08-11]
+
+### Added
+
+- Possibility to reorder blocks by drag & drop.
+
+### Changed
+
+- Changed a way how to report incomming and outgoing trains. Removed block arrow and changed to arrow from or into the station.
+- Updated INSTALL.md.
+- Expanded DISPATCHER.md.
+
+### Fixed
+
+- When added train from automatic hidden station and offered to adjacent station the currently operated station has no power to confirm arrival / departure.
+
 ## [v26-08-07]
 
 ### Added

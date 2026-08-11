@@ -1620,3 +1620,88 @@ describe('19. Simplified hidden stations', async () => {
     } finally { sA.disconnect(); sB.disconnect() }
   })
 })
+
+describe('20. Auto-hidden origin station: B pass-through to C — arrival/departure still works at B', async () => {
+  // Regression: when A is an auto-hidden station and B accepts from A then immediately
+  // does a pass-through offer to C, the train:accept handler was incorrectly firing the
+  // hidden-station branch a SECOND time (when C accepted), clobbering ts.offeredFrom and
+  // ts.acceptedBy so that B could no longer confirm arrival or departure.
+  test('B accepts offer from hidden A, re-offers to C; B can confirm arrival and departure', async () => {
+    injectTestLayout()
+    // Make sta a hidden (automatic) station — not simplified
+    state.layout.stations.sta.hiddenStation = true
+
+    const { sock: sB, token: tB } = await connectStation('stb')
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      // B adds the train (its prevStation is hidden A → creates an incomingOffer at B)
+      const incomingP = waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:add', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.active)
+      await incomingP
+
+      // B accepts offer from hidden A → state becomes 'departed' with acceptedBy=stb
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'departed' && ts?.acceptedBy === 'stb')
+
+      // B re-offers to C (pass-through)
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sC, 'train:incomingOffer')
+
+      const tsAfterOffer = state.trainStates['train:tp1']
+      assert.equal(tsAfterOffer.status, 'offered')
+      assert.equal(tsAfterOffer.offeredFrom, 'stb')
+      assert.equal(tsAfterOffer.offeredTo, 'stc')
+
+      // C accepts — must NOT trigger the hidden-station branch a second time
+      sC.emit('train:accept', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      const tsAfterCAccept = await waitForTS(sB, 'train:tp1', ts => ts?.acceptedBy === 'stc')
+
+      // ts.offeredFrom must still be 'stb' so B can confirm arrival
+      assert.equal(tsAfterCAccept.offeredFrom, 'stb', 'offeredFrom must remain stb after C accepts')
+      assert.equal(tsAfterCAccept.acceptedBy, 'stc')
+      assert.equal(tsAfterCAccept.status, 'accepted')
+
+      // B confirms arrival — this is the key regression assertion
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const atB = await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb')
+      assert.equal(atB.stationId, 'stb', 'train must arrive at stb')
+      assert.equal(atB.status, 'accepted', 'status must be accepted (C already accepted)')
+      assert.equal(atB.acceptedBy, 'stc')
+
+      // B confirms departure to C
+      sB.emit('train:departureConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const departed = await waitForTS(sB, 'train:tp1', ts => ts?.status === 'departed')
+      assert.equal(departed.status, 'departed')
+
+      // C confirms arrival — full chain completes
+      sC.emit('train:arrivalConfirmed', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      const atC = await waitForTS(sC, 'train:tp1', ts => ts?.stationId === 'stc')
+      assert.equal(atC.stationId, 'stc')
+    } finally { sB.disconnect(); sC.disconnect() }
+  })
+
+  test('B accepts from hidden A without pass-through: basic arrival/departure unaffected', async () => {
+    injectTestLayout()
+    state.layout.stations.sta.hiddenStation = true
+
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      const incomingP = waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:add', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.active)
+      await incomingP
+
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const accepted = await waitForTS(sB, 'train:tp1', ts => ts?.status === 'departed' && ts?.acceptedBy === 'stb')
+      assert.equal(accepted.status, 'departed')
+      assert.equal(accepted.acceptedBy, 'stb')
+
+      // B confirms arrival (no pass-through)
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const atB = await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb' && ts?.status === 'arrived')
+      assert.equal(atB.stationId, 'stb')
+      assert.equal(atB.status, 'arrived')
+    } finally { sB.disconnect() }
+  })
+})
