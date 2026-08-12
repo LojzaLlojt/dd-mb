@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v26-08-12]
+
+### Fixed
+
+- When adding train next to automatic hidden station and train is confirmed as arrived block between hidden station and adjacent station is not being freed in dispatcher view for hidden station.
+
 ## [v26-08-11]
 
 ### Added

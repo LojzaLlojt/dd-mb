@@ -1633,7 +1633,7 @@ describe('20. Auto-hidden origin station: B pass-through to C — arrival/depart
 
     const { sock: sB, token: tB } = await connectStation('stb')
     const { sock: sC, token: tC } = await connectStation('stc')
-    try {
+  try {
       // B adds the train (its prevStation is hidden A → creates an incomingOffer at B)
       const incomingP = waitFor(sB, 'train:incomingOffer')
       sB.emit('train:add', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
@@ -1702,6 +1702,50 @@ describe('20. Auto-hidden origin station: B pass-through to C — arrival/depart
       const atB = await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb' && ts?.status === 'arrived')
       assert.equal(atB.stationId, 'stb')
       assert.equal(atB.status, 'arrived')
+    } finally { sB.disconnect() }
+  })
+})
+
+// ─── 21. Hidden origin: block freed at A when B confirms arrival ──────────────
+describe('21. Auto-hidden origin: block at A freed after B arrival', () => {
+  test('A block shows offered then freed when B confirms arrival', async () => {
+    injectTestLayout()
+    state.layout.stations.sta.hiddenStation = true
+    if (!state.routeBlocks.sta) state.routeBlocks.sta = {}
+    if (!state.routeBlocks.stb) state.routeBlocks.stb = {}
+    state.routeBlocks.sta.stb = []
+    state.routeBlocks.stb.sta = []
+
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      // B adds train — hidden A auto-offers
+      const incomingP = waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:add', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.active)
+      await incomingP
+
+      // Block at A must show offered
+      const offered = (state.routeBlocks.sta?.stb || []).find(e => e.trainId === 'TP1')
+      assert.ok(offered, 'routeBlocks[sta][stb] should contain TP1 (offered)')
+      assert.equal(offered.status, 'offered')
+
+      // B accepts — block transitions to departed at A
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'departed')
+
+      const departed = (state.routeBlocks.sta?.stb || []).find(e => e.trainId === 'TP1')
+      assert.ok(departed, 'routeBlocks[sta][stb] should have TP1 as departed after accept')
+      assert.equal(departed.status, 'departed', 'block at A should be departed after B accepts')
+
+      // B confirms arrival — both A and B blocks must be empty
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb' && ts?.status === 'arrived')
+
+      const remainA = (state.routeBlocks.sta?.stb || []).filter(e => e.trainId === 'TP1')
+      assert.equal(remainA.length, 0, 'routeBlocks[sta][stb] must be empty after B arrival (regression: was stuck offered)')
+
+      const remainB = (state.routeBlocks.stb?.sta || []).filter(e => e.trainId === 'TP1')
+      assert.equal(remainB.length, 0, 'routeBlocks[stb][sta] must be empty after B arrival')
     } finally { sB.disconnect() }
   })
 })

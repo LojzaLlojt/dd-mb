@@ -2281,7 +2281,11 @@ io.on('connection', (socket) => {
         done: false,
       }
       state.trainStates[trainKey] = trainState
-      // Set route block between hidden station and target station
+      // Set route block between hidden station and target station.
+      // Key from A's perspective = stationId (accepting station); store block metadata on ts
+      // so accept and arrival handlers can find the right keys without recomputing.
+      trainState.blockKey = stationId
+      trainState.blockNeighborId = stationId
       updateRouteBlock(prevStationId, stationId, { trainId: train.trainId, status: 'offered', fromStationId: prevStationId })
       saveState()
       io.emit('train:updated', { trainId: trainKey, trainState })
@@ -2539,8 +2543,11 @@ io.on('connection', (socket) => {
       ts.offeredTo = null
       ts.offeredFrom = null
       ts.acceptedBy = stationId
-      // Use ts.blockKey if available, otherwise fall back
-      const bKey = ts.blockKey || fromId
+      // Block key from A's perspective is the accepting station ID (how updateRouteBlock stored it).
+      // If ts.blockKey was pre-set (e.g. multi-slot), use it; otherwise use stationId as key.
+      const bKey = ts.blockKey || stationId
+      ts.blockKey = bKey
+      ts.blockNeighborId = stationId
       updateRouteBlockKeyed(fromId, stationId, bKey, { trainId: ts.trainId, status: 'departed', fromStationId: fromId })
       saveState()
       io.emit('train:updated', { trainId: trainKey, trainState: ts })
