@@ -2111,13 +2111,19 @@ function parseCirculationsSvg(svgBuffer) {
   // Train label texts: x > 15, not hour row
   const trainTexts = texts.filter(t => t.x > 15 && Math.abs(t.y - 22) > 5)
 
-  // Build circulations
+  // Build circulations: assign each yellow rect to its nearest row label.
+  // Rect y position is ~5px above the row label y (rect.y ≈ row.y - 5).
+  // Using nearest-row avoids the old ±20 tolerance which spanned into adjacent rows.
   const circulations = []
   for (const row of rowLabels) {
     const trains = []
     for (const rect of yellowRects) {
-      // Rect y should be ~16px below row label y
-      if (Math.abs(rect.y - (row.y - 16)) > 20) continue
+      // Find which row this rect belongs to (nearest row by |rect.y - (rowY - 5)|)
+      const nearestRow = rowLabels.reduce((best, r) => {
+        const d = Math.abs(rect.y - (r.y - 5))
+        return d < Math.abs(rect.y - (best.y - 5)) ? r : best
+      })
+      if (nearestRow !== row) continue
       const inner = trainTexts.filter(t =>
         t.x >= rect.x - 2 && t.x <= rect.x + rect.w + 2 &&
         t.y >= rect.y - 5 && t.y <= rect.y + rect.h + 5

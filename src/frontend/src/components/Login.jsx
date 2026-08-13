@@ -189,6 +189,7 @@ export default function Login() {
           </button>
         </form>
       </div>
+      <p className="mt-8 text-xs text-gray-600">v26-08-13</p>
     </div>
   )
 }

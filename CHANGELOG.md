@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v26-08-13]
+
+### Added
+
+- Added version number to logon screen.
+
+### Changed
+
+- Rosters are sorted alphabetically in Rosters view.
+
+### Fixed
+
+- Fixed rosters import.
+
 ## [v26-08-12]
 
 ### Fixed

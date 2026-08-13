@@ -261,13 +261,14 @@ export default function Rosters() {
 
   const usedNames = [...new Set(circulations.map(c => c.person).filter(Boolean))].sort()
 
-  const filtered = search.trim()
+  const filtered = (search.trim()
     ? circulations.filter(c =>
         c.name.toLowerCase().includes(search.toLowerCase()) ||
         (c.person || '').toLowerCase().includes(search.toLowerCase()) ||
         c.trains.some(tr => tr.label.toLowerCase().includes(search.toLowerCase()))
       )
     : circulations
+  ).slice().sort((a, b) => a.name.localeCompare(b.name))
 
   return (
     <div className="min-h-screen bg-gray-950 text-gray-200">
