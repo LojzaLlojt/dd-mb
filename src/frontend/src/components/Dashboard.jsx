@@ -781,7 +781,7 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
           </button>
         </td>
         {/* Last station */}
-        <td className="px-2 py-1 text-gray-400 whitespace-nowrap">{stationName(ts?.stationId) || '—'}</td>
+        <td className="px-2 py-1 whitespace-nowrap text-gray-600">{stationName(ts?.stationId) || '—'}</td>
         {/* To */}
         <td className={`px-2 py-1 whitespace-nowrap ${isActive && ts?.status === 'arrived' ? 'text-white font-bold' : 'text-gray-400'}`}>{stationName(train.nextStation) || <span className="text-gray-700">—</span>}</td>
         {/* Offer button */}
@@ -2216,7 +2216,7 @@ export default function Dashboard() {
               <h2 className="text-gray-100 font-semibold text-lg">{t(lang, 'about_title')}</h2>
             </div>
             <p className="text-gray-300 text-sm mb-1">{t(lang, 'about_text')}</p>
-            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-08-13</p>
+            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-08-14</p>
             <button
               onClick={() => setShowAbout(false)}
               className="mt-5 w-full bg-gray-700 hover:bg-gray-600 text-gray-200 rounded-lg py-2 text-sm font-medium transition-colors"

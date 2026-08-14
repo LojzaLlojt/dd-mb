@@ -440,7 +440,7 @@ export default function DriverView() {
                   className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-3 text-2xl font-bold text-gray-100 focus:outline-none focus:border-emerald-500 text-center tracking-widest"
                   value={extraTrainId}
                   onChange={e => setExtraTrainId(e.target.value)}
-                  placeholder="Číslo vlaku"
+                  placeholder={t(l, 'extra_train_id')}
                   data-testid="driver-extra-train-input"
                   required
                 />

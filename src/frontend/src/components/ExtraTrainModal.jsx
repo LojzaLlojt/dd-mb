@@ -30,7 +30,7 @@ export default function ExtraTrainModal({ stationId, emit, lang, onClose }) {
               className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-lg font-bold text-gray-100 focus:outline-none focus:border-emerald-500 text-center tracking-widest"
               value={trainId}
               onChange={e => setTrainId(e.target.value)}
-              placeholder="Číslo vlaku"
+              placeholder={t(lang, 'extra_train_id')}
               required
             />
           </div>

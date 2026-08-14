@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v26-08-14]
+
+### Changed
+
+- Dimmed "Actually in" stations.
+
+### Fixed
+
+- Translation error when adding extra train.
+
 ## [v26-08-13]
 
 ### Added
