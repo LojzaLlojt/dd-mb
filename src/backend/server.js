@@ -489,20 +489,35 @@ function getBlockKey(neighborId, slot) {
   return (slot > 0) ? `${neighborId}|${slot}` : neighborId
 }
 
-// Auto-expire a train that entered a hidden station: after 3 minutes, mark done and remove
+// Auto-expire a train that entered a hidden station: after N minutes, simulate arrival then mark done
 function scheduleHiddenExpire(io, trainKey, delayMs = 3 * 60 * 1000) {
   setTimeout(() => {
     const ts = state.trainStates[trainKey]
     if (!ts || ts.done) return
-    const departedFrom = ts.lastStation  // station that confirmed departure
-    const hiddenStationId = ts.acceptedBy // the hidden station (destination)
+    const departedFrom = ts.lastStation          // station that confirmed departure toward hidden
+    const hiddenStationId = ts.blockNeighborId || ts.acceptedBy // the hidden destination station
+
+    // Simulate arrival at the hidden station before marking done.
+    // This ensures "Currently at" shows the hidden station (not the departure station)
+    // and the inbound route block is cleared using the correct slot key.
+    ts.stationId = hiddenStationId || ts.stationId
+    ts.lastStation = departedFrom
+
     ts.status = 'done'
     ts.done = true
     ts.active = false
-    // Clear the route block between the departing station and the hidden station
-    if (departedFrom && hiddenStationId) {
+
+    // Clear route block using stored blockKey (handles multi-slot); fall back to unkeyed clear
+    const bKey = ts.blockKey
+    const bNeighbor = ts.blockNeighborId
+    if (bKey && bNeighbor) {
+      clearRouteBlockKeyed(departedFrom, bNeighbor, bKey, ts.trainId)
+    } else if (departedFrom && hiddenStationId) {
       clearRouteBlock(departedFrom, hiddenStationId, ts.trainId)
     }
+    ts.blockKey = null
+    ts.blockNeighborId = null
+
     saveState()
     io.emit('train:updated', { trainId: trainKey, trainState: ts })
     addLogEntry(io, { stationId: departedFrom || ts.stationId, trainId: ts.trainId, from: departedFrom, to: hiddenStationId, status: 'done' })
@@ -2693,11 +2708,14 @@ io.on('connection', (socket) => {
     // Look at routeBlocks to find any accepted FORWARD block from this station for this train.
     // Exclude the inbound (symmetric) entry from prevStationId — the origin may not have departed
     // yet, so its block could still be 'accepted', and we must not confuse it for a forward block.
+    // Also exclude slot-keyed variants of prevStationId (e.g. 'sta|1' when prevStationId='sta').
     const fwdAcceptedEntry = Object.entries(state.routeBlocks[stationId] || {})
       .find(([key, entries]) =>
-        key !== prevStationId &&
+        key !== prevStationId && !key.startsWith(`${prevStationId}|`) &&
         Array.isArray(entries) && entries.some(e => e.trainId === ts.trainId && e.status === 'accepted'))
-    const passThroughAcceptedBy = fwdAcceptedEntry ? fwdAcceptedEntry[0] : null
+    // fwdAcceptedEntry[0] is a block KEY (e.g. 'stc|1' for slot 1), not the station ID.
+    // Strip the slot suffix to get the actual neighbor station ID.
+    const passThroughAcceptedBy = fwdAcceptedEntry ? fwdAcceptedEntry[0].split('|')[0] : null
 
     ts.stationId = stationId
     ts.lastStation = prevStationId

@@ -1749,3 +1749,170 @@ describe('21. Auto-hidden origin: block at A freed after B arrival', () => {
     } finally { sB.disconnect() }
   })
 })
+
+// ─── 22. Pass-through on multi-slot blocks: C can offer after B pass-through ─
+describe('22. Pass-through with multi-slot blocks: C can offer to D after B pass-through', async () => {
+  // Scenario: A → B → C → D, all sections have 2 slots.
+  // Train offered/accepted on slot N throughout (slot 0 = track 1, slot 1 = track 2).
+  // After A departs and B confirms pass-through (arrival+departure), C must be able to offer to D.
+  // Bug: passThroughAcceptedBy was set to the block KEY ("stc|1") instead of the station ID ("stc"),
+  //      so isPassThrough at C failed for slot > 0.
+
+  async function runPassThroughSlotTest(slot) {
+    await new Promise(r => setTimeout(r, 200))
+    injectTestLayout4()
+    // Configure 2 block slots on all sections
+    state.layout.stations.sta.blockSlots = { stb: 2 }
+    state.layout.stations.stb.blockSlots = { sta: 2, stc: 2 }
+    state.layout.stations.stc.blockSlots = { stb: 2, std: 2 }
+    state.layout.stations.std.blockSlots = { stc: 2 }
+    // Initialize slot route blocks for all sections
+    for (const [from, to] of [['sta','stb'],['stb','stc'],['stc','std']]) {
+      state.routeBlocks[from][to] = []
+      state.routeBlocks[from][`${to}|1`] = []
+      state.routeBlocks[to][from] = []
+      state.routeBlocks[to][`${from}|1`] = []
+    }
+
+    const { sock: sA, token: tA } = await connectStation4('sta')
+    const { sock: sB, token: tB } = await connectStation4('stb')
+    const { sock: sC, token: tC } = await connectStation4('stc')
+    const { sock: sD, token: tD } = await connectStation4('std')
+    try {
+      // Step 1: A adds train and offers to B on the chosen slot
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: slot })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered', 5000)
+
+      const expectedABKey = slot === 0 ? 'stb' : `stb|${slot}`
+      assert.equal(state.trainStates['train:tp1'].blockKey, expectedABKey, `step1: A→B blockKey must be ${expectedABKey}`)
+
+      // Step 2: B accepts
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb', 5000)
+
+      // Step 3: B offers to C on the same slot (pass-through — train still at A)
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1', blockSlot: slot })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'offered', 5000)
+
+      const expectedBCKey = slot === 0 ? 'stc' : `stc|${slot}`
+      assert.equal(state.trainStates['train:tp1'].fwdBlockKey, expectedBCKey, `step3: fwdBlockKey must be ${expectedBCKey}`)
+
+      // Step 4: C accepts from B
+      sC.emit('train:accept', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sC, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stc', 5000)
+
+      // Step 5: A departs — C must NOT be able to offer yet (train still at A)
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed', 5000)
+
+      // Verify C cannot offer (train not yet at B)
+      const tsBeforePassThrough = state.trainStates['train:tp1']
+      assert.equal(tsBeforePassThrough.status, 'departed', 'step5: status must be departed after A departs')
+      assert.equal(tsBeforePassThrough.acceptedBy, 'stc', 'step5: acceptedBy must still be stc (station ID, not block key)')
+
+      // Step 6: B confirms pass-through (arrival then departure)
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb', 5000)
+
+      const tsAtB = state.trainStates['train:tp1']
+      assert.equal(tsAtB.stationId, 'stb', 'step6-arrival: stationId=stb')
+      assert.equal(tsAtB.acceptedBy, 'stc', `step6-arrival: acceptedBy must be "stc" (not "${expectedBCKey}" — block key bug)`)
+      assert.equal(tsAtB.status, 'accepted', 'step6-arrival: status=accepted (C already accepted forward block)')
+
+      sB.emit('train:departureConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'departed' && ts?.stationId === 'stb', 5000)
+
+      const tsAfterBDepart = state.trainStates['train:tp1']
+      assert.equal(tsAfterBDepart.status, 'departed', 'step6-departure: status=departed')
+      assert.equal(tsAfterBDepart.stationId, 'stb', 'step6-departure: stationId=stb')
+
+      // Step 7: C can now offer to D (this was broken for slot > 0)
+      sC.emit('train:offer', { token: tC, stationId: 'stc', trainKey: 'train:tp1', blockSlot: slot })
+      const tsOfferedCD = await waitForTS(sC, 'train:tp1', ts => ts?.status === 'offered' && ts?.offeredTo === 'std', 5000)
+      assert.equal(tsOfferedCD.status, 'offered', `step7: C must be able to offer to D on slot ${slot}`)
+      assert.equal(tsOfferedCD.offeredTo, 'std', 'step7: offeredTo=std')
+
+      const expectedCDKey = slot === 0 ? 'std' : `std|${slot}`
+      const cdBlock = (state.routeBlocks.stc?.[expectedCDKey] || []).find(e => e.trainId === 'TP1')
+      assert.ok(cdBlock, `step7: C→D block (${expectedCDKey}) must contain TP1`)
+      assert.equal(cdBlock.status, 'offered', `step7: C→D block must be offered`)
+    } finally {
+      sA.disconnect(); sB.disconnect(); sC.disconnect(); sD.disconnect()
+    }
+  }
+
+  test('slot 0 (track 1): pass-through A→B→C→D, C can offer to D after B pass-through', async () => {
+    await runPassThroughSlotTest(0)
+  })
+
+  test('slot 1 (track 2): pass-through A→B→C→D, C can offer to D after B pass-through (was broken)', async () => {
+    await runPassThroughSlotTest(1)
+  })
+})
+
+// ─── 23. Hidden destination expire: arrival simulated, blocks cleared ─────────
+describe('23. Hidden destination expire: stationId updated and block cleared', async () => {
+  // Scenario: A → hidden B. A offers (auto-accepted), A departs, timeout fires.
+  // Expected after expire: ts.done=true, ts.stationId=stb (hidden), block cleared.
+  // Also tests with slot 1 (track 2) to verify keyed block is cleared.
+
+  async function runHiddenExpireTest(slot) {
+    await new Promise(r => setTimeout(r, 200))
+    injectTestLayout()
+    // Make stb a hidden (non-simplified) station with a short timeout (100ms)
+    state.layout.stations.stb.hiddenStation = true
+    state.layout.stations.stb.hiddenTimeout = 100 / 60000  // 100ms delay
+    if (slot === 1) {
+      state.layout.stations.sta.blockSlots = { stb: 2 }
+      state.layout.stations.stb.blockSlots = { sta: 2 }
+      state.routeBlocks.sta['stb|1'] = []
+      state.routeBlocks.stb['sta|1'] = []
+    }
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    try {
+      // A adds and activates train
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+
+      // A offers to hidden B on chosen slot (auto-accepted immediately)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: slot })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb', 5000)
+
+      const expectedKey = slot === 0 ? 'stb' : `stb|${slot}`
+      assert.equal(state.trainStates['train:tp1'].blockKey, expectedKey, `offer: blockKey must be ${expectedKey}`)
+
+      // A confirms departure toward hidden B — triggers scheduleHiddenExpire (100ms timer)
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed', 5000)
+
+      // Wait for the hidden expire timeout to fire (allow up to 3s)
+      const tsDone = await waitForTS(sA, 'train:tp1', ts => ts?.done === true, 3000)
+
+      // After expire: train should be done and stationId updated to the hidden station
+      assert.equal(tsDone.done, true, 'expire: done=true')
+      assert.equal(tsDone.status, 'done', 'expire: status=done')
+      assert.equal(tsDone.stationId, 'stb', 'expire: stationId must be stb (hidden) — was stuck at sta')
+      assert.equal(tsDone.lastStation, 'sta', 'expire: lastStation=sta (departure station)')
+
+      // Route block must be fully cleared
+      const blockA = (state.routeBlocks.sta?.[expectedKey] || []).filter(e => e.trainId === 'TP1')
+      assert.equal(blockA.length, 0, `expire: routeBlocks[sta][${expectedKey}] must be empty`)
+
+      const mirrorKey = slot === 0 ? 'sta' : `sta|${slot}`
+      const blockB = (state.routeBlocks.stb?.[mirrorKey] || []).filter(e => e.trainId === 'TP1')
+      assert.equal(blockB.length, 0, `expire: routeBlocks[stb][${mirrorKey}] must be empty`)
+    } finally { sA.disconnect() }
+  }
+
+  test('slot 0 (track 1): hidden expire sets stationId to hidden station and clears block', async () => {
+    await runHiddenExpireTest(0)
+  })
+
+  test('slot 1 (track 2): hidden expire clears keyed block (stb|1) and sets stationId', async () => {
+    await runHiddenExpireTest(1)
+  })
+})

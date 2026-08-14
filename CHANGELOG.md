@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v26-06-14a]
+
+### Fixed
+
+- Routing trains via block 2 was not handled properly.
+- Automatic hidden station now accepts train and clear blocks properly prior to removal from layout.
+
 ## [v26-08-14]
 
 ### Changed
