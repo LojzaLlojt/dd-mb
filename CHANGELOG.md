@@ -2,7 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
-## [v26-06-14a]
+## [v26-08-28]
+
+### Added
+
+- Added password protection to remove train if not at terminus. Password is configurable from admin portal. Default is same to admin portal.
+- Added rosters password hint for default password in admin portal.
+- Added new sorting (accessible via burger menu) - "Active on top" with possibility of reorder active trains.
+
+### Changed
+
+- Extended model time speed to 10x.
+
+### Fixed
+
+- Fixed track number persistency.
+- Fixed audio issues when browser process is suspended.
+
+## [v26-08-14a]
 
 ### Fixed
 

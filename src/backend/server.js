@@ -63,8 +63,9 @@ let state = {
   // rosters: [ { id, person, notes, circulationIds: [string] } ]
   rosters: [],
   defaultAlertSound: 'Default Alert1.mp3',
-  rosterPassword: '',  // empty = use env ROSTER_PASSWORD fallback
-  adminPassword: '',   // empty = use env ADMIN_PASSWORD fallback
+  rosterPassword: '',   // empty = use env ROSTER_PASSWORD fallback
+  adminPassword: '',    // empty = use env ADMIN_PASSWORD fallback
+  removalPassword: '',  // empty = fall back to effective adminPassword
 }
 
 // ─── Persistence ──────────────────────────────────────────────────────────────
@@ -86,6 +87,7 @@ function saveState() {
       defaultAlertSound: state.defaultAlertSound,
       rosterPassword: state.rosterPassword,
       adminPassword: state.adminPassword,
+      removalPassword: state.removalPassword,
     }
     fs.writeFileSync(STATE_FILE, JSON.stringify(toSave, null, 2))
   } catch (e) {
@@ -157,6 +159,7 @@ function loadState() {
       if (typeof data.defaultAlertSound === 'string' && data.defaultAlertSound) state.defaultAlertSound = data.defaultAlertSound
       if (typeof data.rosterPassword === 'string') state.rosterPassword = data.rosterPassword
       if (typeof data.adminPassword === 'string') state.adminPassword = data.adminPassword
+      if (typeof data.removalPassword === 'string') state.removalPassword = data.removalPassword
       console.log('State loaded from disk.')
     }
   } catch (e) {
@@ -1730,13 +1733,21 @@ api.patch('/admin/admin-password', requireAuth('admin'), (req, res) => {
   res.json({ ok: true })
 })
 
+// Admin: Set train removal password (empty string = fall back to effective admin password)
+api.patch('/admin/removal-password', requireAuth('admin'), (req, res) => {
+  const { password } = req.body
+  state.removalPassword = typeof password === 'string' ? password.trim() : ''
+  saveState()
+  res.json({ ok: true })
+})
+
 // Admin: Get current password settings
 api.get('/admin/passwords', requireAuth('admin'), (req, res) => {
   const stations = {}
   for (const id of Object.keys(state.layout?.stations || {})) {
     stations[id] = !!(state.stationConfig[id]?.password)
   }
-  res.json({ rosterPassword: state.rosterPassword, adminPassword: state.adminPassword, stations })
+  res.json({ rosterPassword: state.rosterPassword, adminPassword: state.adminPassword, removalPassword: state.removalPassword, stations })
 })
 
 // Admin: Update station properties (left/right neighbors as arrays, phone, phoneFontSize, hiddenStation)
@@ -2021,7 +2032,7 @@ api.post('/admin/clock', requireAuth('admin'), (req, res) => {
   }
   if (accelerator !== undefined) {
     const a = parseFloat(accelerator)
-    if (isNaN(a) || a < 0.5 || a > 4) return res.status(400).json({ error: 'Accelerator must be 0.5–4' })
+    if (isNaN(a) || a < 0.5 || a > 10) return res.status(400).json({ error: 'Accelerator must be 0.5–10' })
     state.clock.accelerator = a
   }
   // Re-anchor the clock so new settings take effect immediately
@@ -2410,9 +2421,10 @@ io.on('connection', (socket) => {
     ts.acceptedBy = null  // clear — hasn't accepted yet
     ts.rejectionReason = null
     ts.rejectedBy = null
-    // Sync the track number to match the chosen slot so the receiving station
-    // displays the correct track (slot 0 → "1", slot 1 → "2", etc.)
-    ts.track = String(slot + 1)
+    // Sync the track number to match the chosen slot only when the section has multiple slots
+    // (multi-track blocks). For single-slot sections the dispatcher may have set a custom track
+    // number — preserve it instead of resetting to "1".
+    if (slotCount > 1) ts.track = String(slot + 1)
 
     if (isPassThrough || isDownstreamPassThrough) {
       // Pass-through: train is still traveling on the inbound block (e.g. Tc1→Boreczek).
@@ -3012,11 +3024,24 @@ io.on('connection', (socket) => {
     addLogEntry(io, { stationId, trainId: ts.trainId, from: stationId, to: '', status: 'retracted' })
   })
 
-  socket.on('train:remove', ({ token, stationId, trainKey, permanent }) => {
+  socket.on('train:remove', ({ token, stationId, trainKey, permanent, removalPassword }) => {
     const sess = getSession(token)
     if (!sess || sess.stationId !== stationId) return
     const ts = state.trainStates[trainKey]
     if (!ts) return
+
+    // Mid-route removal requires credentials (extra trains and terminus removals are exempt)
+    const layoutStation = state.layout?.stations[stationId]
+    const layoutTrain = layoutStation?.trains?.find(t => t.id === trainKey)
+    const isTerminus = !layoutTrain?.nextStation
+    if (!ts.isExtra && !isTerminus) {
+      const effectiveRemovalPw = state.removalPassword ||
+        state.adminPassword || ADMIN_PASSWORD
+      if (!removalPassword || removalPassword !== effectiveRemovalPw) {
+        socket.emit('train:removeError', { trainKey, error: 'invalid_credentials' })
+        return
+      }
+    }
 
     // Clear any route blocks for this train — origin station's blocks
     clearRouteBlock(stationId, null, ts.trainId)

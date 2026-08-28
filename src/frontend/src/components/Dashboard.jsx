@@ -2,38 +2,81 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
 import { t } from '../i18n'
 import { resolveNeighborId } from '../utils'
+import { getActiveTrainKeys, getTrainActivityFlags, sortTrainsForDashboard } from '../utils/trainSort'
 import {
-  Menu, X, Plus, Minus, Check, ChevronLeft, ChevronRight,
+  Menu, X, Plus, Minus, Check, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
   Info, Trash2, Bell, Undo2, LogOut, Globe, Train, MessageSquare, Send, BarChart2, ListCollapse,
-  Moon, Sun, Users
+  Moon, Sun, Users, ArrowUpToLine, RotateCcw
 } from 'lucide-react'
 import TrainLog from './TrainLog'
 import ExtraTrainModal from './ExtraTrainModal'
 
 // ─── Sound helper ─────────────────────────────────────────────────────────────
-let audioUnlocked = false
+// ─── Audio helpers ────────────────────────────────────────────────────────────
+// Shared AudioContext — reused across calls to avoid "too many contexts" limits.
+// We resume it on every playAlert call in case the browser suspended it (e.g. after
+// the tab was backgrounded, on mobile, or after a network reconnect).
+let _sharedAudioCtx = null
+function getAudioContext() {
+  if (!_sharedAudioCtx || _sharedAudioCtx.state === 'closed') {
+    _sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)()
+  }
+  return _sharedAudioCtx
+}
+
+// Unlock / resume audio on user interaction. Called repeatedly on every pointerdown
+// so that re-suspension (background tab, mobile, reconnect) is automatically healed.
 function unlockAudio() {
-  if (audioUnlocked) return
-  audioUnlocked = true
-  const audio = new Audio('/sounds/Default Alert1.mp3')
-  audio.volume = 0
-  audio.play().then(() => audio.pause()).catch(() => {})
+  try {
+    const ctx = getAudioContext()
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+    // Also warm up the HTML Audio path by silently playing a 0-vol clip once
+    if (!unlockAudio._warmed) {
+      unlockAudio._warmed = true
+      const audio = new Audio('/sounds/Default Alert1.mp3')
+      audio.volume = 0
+      audio.play().then(() => audio.pause()).catch(() => {})
+    }
+  } catch {}
 }
 
 function playAlert(soundFile, defaultSound) {
   try {
     const src = soundFile ? `/sounds/${soundFile}` : `/sounds/${defaultSound || 'Default Alert1.mp3'}`
+    // Resume context in case it was suspended (background tab / autoplay policy)
+    try {
+      const ctx = getAudioContext()
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+    } catch {}
     const audio = new Audio(src)
-    audio.play().catch(() => {})
-  } catch {}
+    const playPromise = audio.play()
+    if (playPromise) {
+      playPromise.catch(err => {
+        // Autoplay blocked — try to resume and retry once
+        console.warn('[DD-MB] Alert sound blocked:', err?.message)
+        try {
+          getAudioContext().resume().then(() => {
+            const retry = new Audio(src)
+            retry.play().catch(() => {})
+          }).catch(() => {})
+        } catch {}
+      })
+    }
+  } catch (err) {
+    console.warn('[DD-MB] playAlert error:', err?.message)
+  }
 }
 
 function playBeeps(count = 3, interval = 350) {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)()
+    const ctx = getAudioContext()
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(() => playBeeps(count, interval)).catch(() => {})
+      return
+    }
     let i = 0
     function beep() {
-      if (i >= count) { ctx.close(); return }
+      if (i >= count) { return } // don't close the shared context
       const osc = ctx.createOscillator()
       const gain = ctx.createGain()
       osc.connect(gain)
@@ -88,16 +131,6 @@ function fmtTime(t) {
   const m = (parts[1] || '00').padStart(2, '0')
   // parts[2] would be seconds — intentionally ignored
   return `${h}:${m}`
-}
-
-function timeToMinutes(t) {
-  if (!t) return 9999
-  const str = String(t).trim()
-  const sep = str.includes(':') ? ':' : (str.includes('.') ? '.' : ',')
-  const parts = str.split(sep)
-  const h = parseInt(parts[0] || '0', 10)
-  const m = parseInt((parts[1] || '00').padStart(2, '0'), 10)
-  return h * 60 + m
 }
 
 // ─── Route Block panel ────────────────────────────────────────────────────────
@@ -193,6 +226,36 @@ function ConfirmModal({ message, onConfirm, onCancel, lang: l, children }) {
         <div className="flex gap-3">
           <button onClick={onCancel} className="flex-1 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium">{t(l, 'cancel_btn')}</button>
           <button onClick={onConfirm} className="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">{t(l, 'confirm_btn')}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Train removal auth modal ─────────────────────────────────────────────────
+function RemovalAuthModal({ trainId, onConfirm, onCancel, error, children, lang: l }) {
+  const [pw, setPw] = React.useState('')
+  return (
+    <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+      <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 max-w-sm w-full space-y-4">
+        <p className="text-gray-100 text-sm font-semibold">{t(l, 'action_remove_auth_title')}</p>
+        <p className="text-gray-400 text-xs">{trainId}</p>
+        <div>
+          <label className="block text-xs text-gray-500 mb-1">{t(l, 'action_remove_auth_label')}</label>
+          <input
+            type="password"
+            autoFocus
+            className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-gray-100 focus:outline-none focus:border-gray-400"
+            value={pw}
+            onChange={e => setPw(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && onConfirm(pw)}
+          />
+          {error && <p className="text-red-400 text-xs mt-1">{t(l, 'action_remove_auth_error')}</p>}
+        </div>
+        {children}
+        <div className="flex gap-3">
+          <button onClick={onCancel} className="flex-1 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium">{t(l, 'cancel_btn')}</button>
+          <button onClick={() => onConfirm(pw)} className="flex-1 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-white text-sm font-semibold">{t(l, 'confirm_btn')}</button>
         </div>
       </div>
     </div>
@@ -401,19 +464,24 @@ function MessagingModal({ stationId, stationName, messages, allStations, onSend,
 }
 
 // ─── Train Row ────────────────────────────────────────────────────────────────
-function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, onIncomingOffer, collapsed, onToggleCollapse, onHighlight, highlightedTrainId, shortcutMap, stationRouteBlocks, assignmentMap, showAssignments, defaultAlertSound }) {
+function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, onIncomingOffer, collapsed, onToggleCollapse, onHighlight, highlightedTrainId, shortcutMap, stationRouteBlocks, assignmentMap, showAssignments, defaultAlertSound, activeOnTop, isFirstActive, isLastActive, onMoveUp, onMoveDown }) {
+  const { socket } = useApp()
   const trainKey = train.id
   const isExtra = !!train.isExtra || !!ts?.isExtra
-  const isActive = ts?.active && ts?.stationId === stationId && !ts?.done
-  // Also catch the case where origin already departed (status='departed') but the pass-through
-  // chain had already set offeredTo before departure overwrote status back to 'departed'.
-  const isOfferedToMe = ts?.offeredTo === stationId &&
-    (ts?.status === 'offered' || ts?.status === 'departed')
-  const isDone = ts?.done || ts?.status === 'done'
+  const {
+    isDone,
+    isActive,
+    isOfferedToMe,
+    isAcceptedInbound,
+    isPassThroughForwardOffer,
+    hasBlockInbound,
+    isTrainActive,
+  } = getTrainActivityFlags(train, ts, stationId)
   const trackOptions = (stations?.[stationId]?.tracks || '').split(';').map(s => s.trim()).filter(Boolean)
   const isDeparted = ts?.status === 'departed' && ts?.stationId === stationId
   const isOfferedFromMe = ts?.status === 'offered' && ts?.stationId === stationId
   const canAddTrain = !ts?.active && !isDone
+  const showMoveControls = activeOnTop && isTrainActive && !isDone
 
   function stationName(abbrevOrId) {
     if (!abbrevOrId) return null
@@ -424,6 +492,8 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
 
   const [showConfirm, setShowConfirm] = useState(null) // 'add' | 'remove' | 'retract'
   const [removePermanent, setRemovePermanent] = useState(false)
+  const [showRemoveAuth, setShowRemoveAuth] = useState(false)
+  const [removeAuthError, setRemoveAuthError] = useState(false)
   const [showReject, setShowReject] = useState(false)
   const [showInfo, setShowInfo] = useState(false)
   const [showExtraOffer, setShowExtraOffer] = useState(false)
@@ -434,20 +504,34 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
     if (ts?.track !== undefined) setTrack(ts.track)
   }, [ts?.track])
 
+  useEffect(() => {
+    const sock = socket.current
+    if (!sock) return
+    const errorHandler = ({ trainKey: errKey }) => {
+      if (errKey === trainKey) setRemoveAuthError(true)
+    }
+    const deletedHandler = ({ trainKey: delKey }) => {
+      if (delKey === trainKey) { setShowRemoveAuth(false); setRemovePermanent(false) }
+    }
+    const updatedHandler = ({ trainId }) => {
+      if (trainId === trainKey) { setShowRemoveAuth(false); setRemovePermanent(false) }
+    }
+    sock.on('train:removeError', errorHandler)
+    sock.on('train:deleted', deletedHandler)
+    sock.on('train:updated', updatedHandler)
+    return () => {
+      sock.off('train:removeError', errorHandler)
+      sock.off('train:deleted', deletedHandler)
+      sock.off('train:updated', updatedHandler)
+    }
+  }, [socket, trainKey])
+
   // Row style
   let rowClass = 'border-b border-gray-800 transition-colors'
-  // isPassThroughForwardOffer: B accepted from A and re-offered to C — train still at A.
-  // Covers all statuses while the train hasn't physically arrived at B:
-  //   'offered'  — B re-offered, C hasn't accepted yet
-  //   'accepted' — C accepted, train still at A
-  //   'departed' — A confirmed departure, train en-route through B→C
-  const isPassThroughForwardOffer = ts?.offeredFrom === stationId && ts?.stationId !== stationId &&
-    (ts?.status === 'offered' || ts?.status === 'accepted' || ts?.status === 'departed')
-  const isAcceptedInbound = ts?.acceptedBy === stationId && (ts?.status === 'accepted' || ts?.status === 'departed') && ts?.stationId !== stationId
   if (isDone) rowClass += ' row-done'
-  else if (!isActive && !isOfferedToMe && !isAcceptedInbound && !isPassThroughForwardOffer && canAddTrain) rowClass += ' row-upcoming'
+  else if (!isTrainActive && canAddTrain) rowClass += ' row-upcoming'
   else if (isOfferedToMe) rowClass += ' row-offered-in'
-  else if (isAcceptedInbound || isPassThroughForwardOffer) rowClass += ' row-accepted-inbound'
+  else if (isAcceptedInbound || isPassThroughForwardOffer || hasBlockInbound) rowClass += ' row-accepted-inbound'
   else if (isActive && ts?.status === 'arrived') rowClass += ' row-in-station'
   else if (isActive) rowClass += ' row-active'
 
@@ -464,7 +548,26 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
     return (
       <>
         <tr id={`train-row-${trainKey}`} className={`${rowClass} ${!isDone ? 'cursor-pointer hover:bg-gray-800/40' : ''}`} onClick={!isDone ? onToggleCollapse : undefined}>
-          <td className="px-1 py-0.5 w-8" />
+          <td className="px-1 py-0.5 w-8">
+            {showMoveControls && (
+              <div className="flex flex-col items-center gap-0">
+                <button
+                  onClick={e => { e.stopPropagation(); onMoveUp?.() }}
+                  disabled={isFirstActive}
+                  className="w-7 h-5 flex items-center justify-center rounded text-blue-400 hover:text-blue-200 hover:bg-gray-700 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronUp className="w-4 h-4" strokeWidth={2.5} />
+                </button>
+                <button
+                  onClick={e => { e.stopPropagation(); onMoveDown?.() }}
+                  disabled={isLastActive}
+                  className="w-7 h-5 flex items-center justify-center rounded text-blue-400 hover:text-blue-200 hover:bg-gray-700 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronDown className="w-4 h-4" strokeWidth={2.5} />
+                </button>
+              </div>
+            )}
+          </td>
           <td className="px-1 py-0.5 w-8">
             {canCancelAcceptReceiver && (
               <button
@@ -583,7 +686,15 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
   function doRetract() { setShowConfirm('retract') }
   function doCancelAccept() { setShowConfirm('cancelAccept') }
   function doWithdrawOffer() { emit('train:cancelAccept', { stationId, trainKey }) }
-  function doRemove() { setShowConfirm('remove') }
+  function doRemove() {
+    const atTerminus = !train.nextStation && !isExtra
+    if (isExtra || atTerminus) {
+      setShowConfirm('remove')  // normal confirm, no credentials needed
+    } else {
+      setRemoveAuthError(false)
+      setShowRemoveAuth(true)   // mid-route: credentials required
+    }
+  }
   function doTrackChange(v) {
     setTrack(v)
     emit('train:updateTrack', { stationId, trainKey, track: v })
@@ -677,16 +788,36 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
       <tr id={`train-row-${trainKey}`} className={rowClass}>
         {/* Add / Accept buttons */}
         <td className="px-1 py-1 w-8">
-          {canAddTrain && (
-            <button onClick={doAdd} title={t(l, 'action_add')} className={`${btnBase} bg-gray-700 hover:bg-gray-600 text-gray-200 w-8 h-8`}>
-              <Plus className="w-4 h-4" />
-            </button>
-          )}
-          {isOfferedToMe && (
-            <button onClick={doAccept} title={t(l, 'action_accept')} className={`${btnBase} bg-green-700 hover:bg-green-600 text-white w-8 h-8 animate-pulse`}>
-              <Check className="w-4 h-4" />
-            </button>
-          )}
+          <div className="flex flex-col items-center gap-0.5">
+            {showMoveControls && (
+              <button
+                onClick={e => { e.stopPropagation(); onMoveUp?.() }}
+                disabled={isFirstActive}
+                className="w-7 h-5 flex items-center justify-center rounded text-blue-400 hover:text-blue-200 hover:bg-gray-700 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+              >
+                <ChevronUp className="w-4 h-4" strokeWidth={2.5} />
+              </button>
+            )}
+            {canAddTrain && (
+              <button onClick={doAdd} title={t(l, 'action_add')} className={`${btnBase} bg-gray-700 hover:bg-gray-600 text-gray-200 w-8 h-8`}>
+                <Plus className="w-4 h-4" />
+              </button>
+            )}
+            {isOfferedToMe && (
+              <button onClick={doAccept} title={t(l, 'action_accept')} className={`${btnBase} bg-green-700 hover:bg-green-600 text-white w-8 h-8 animate-pulse`}>
+                <Check className="w-4 h-4" />
+              </button>
+            )}
+            {showMoveControls && (
+              <button
+                onClick={e => { e.stopPropagation(); onMoveDown?.() }}
+                disabled={isLastActive}
+                className="w-7 h-5 flex items-center justify-center rounded text-blue-400 hover:text-blue-200 hover:bg-gray-700 disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+              >
+                <ChevronDown className="w-4 h-4" strokeWidth={2.5} />
+              </button>
+            )}
+          </div>
         </td>
         {/* Reject / Cancel-Accept button — always in column 2 */}
         <td className="px-1 py-1 w-8">
@@ -898,6 +1029,29 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
         />
       )}
       {showReject && <RejectModal onReject={doReject} onCancel={() => setShowReject(false)} train={train} ts={ts} stations={stations} lang={l} />}
+      {showRemoveAuth && (
+        <RemovalAuthModal
+          trainId={train.trainId}
+          error={removeAuthError}
+          onConfirm={(password) => {
+            setRemoveAuthError(false)
+            emit('train:remove', { stationId, trainKey, permanent: removePermanent, removalPassword: password })
+            // Modal stays open; closes on train:updated/deleted or shows error on train:removeError
+          }}
+          onCancel={() => { setShowRemoveAuth(false); setRemovePermanent(false); setRemoveAuthError(false) }}
+          lang={l}
+        >
+          <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={removePermanent}
+              onChange={e => setRemovePermanent(e.target.checked)}
+              className="w-4 h-4 accent-red-500"
+            />
+            {t(l, 'action_remove_permanent')}
+          </label>
+        </RemovalAuthModal>
+      )}
       {showInfo && <InfoModal train={train} ts={ts} infoBoxes={infoBoxes} stations={stations} onClose={() => setShowInfo(false)} lang={l} />}
       {showSlotPicker && (() => {
         const nextId = resolveNeighborId(train.nextStation, stations, shortcutMap)
@@ -1104,6 +1258,7 @@ export default function Dashboard() {
   const [highlightedTrainId, setHighlightedTrainId] = useState(null)
   const [modelTimeStr, setModelTimeStr] = useState('00:00')
   const [showAssignments, setShowAssignments] = useState(() => localStorage.getItem('dispatcher_showAssignments') === 'true')
+  const [activeOnTop, setActiveOnTop] = useState(() => localStorage.getItem('dispatcher_activeOnTop') === 'true')
   const [assignmentMap, setAssignmentMap] = useState({}) // { trainId: personName }
   const [availableSounds, setAvailableSounds] = useState([])
 
@@ -1201,6 +1356,20 @@ export default function Dashboard() {
   const stationId = session?.stationId
   const station = layout?.stations?.[stationId]
   const infoBoxes = layout?.infoBoxes || {}
+  const manualOrderKey = stationId ? `dispatcher_manualOrder_${stationId}` : null
+  const [manualOrder, setManualOrder] = useState(() => {
+    try { return stationId ? JSON.parse(localStorage.getItem(`dispatcher_manualOrder_${stationId}`) || '[]') : [] } catch { return [] }
+  })
+
+  useEffect(() => {
+    if (!manualOrderKey) { setManualOrder([]); return }
+    try {
+      const stored = JSON.parse(localStorage.getItem(manualOrderKey) || '[]')
+      setManualOrder(Array.isArray(stored) ? stored : [])
+    } catch {
+      setManualOrder([])
+    }
+  }, [manualOrderKey])
 
   // Block size: px height of each block pill (also scales font). Persisted per station.
   const blockSizeKey = stationId ? `mb_dd_blockSize_${stationId}` : null
@@ -1248,8 +1417,10 @@ export default function Dashboard() {
   // Ref so socket handlers always read the latest sound without stale closures
   const notifSoundRef = useRef(notifSound)
   const stationAlertSoundRef = useRef(layout?.stations?.[stationId]?.alertSound)
+  const defaultAlertSoundRef = useRef(defaultAlertSound)
   useEffect(() => { notifSoundRef.current = notifSound }, [notifSound])
   useEffect(() => { stationAlertSoundRef.current = layout?.stations?.[stationId]?.alertSound }, [layout, stationId])
+  useEffect(() => { defaultAlertSoundRef.current = defaultAlertSound }, [defaultAlertSound])
 
   // Fetch available sounds from library on mount
   useEffect(() => {
@@ -1353,7 +1524,7 @@ export default function Dashboard() {
     if (!sock) return
     const handler = ({ trainKey }) => {
       setIncomingOffers(prev => prev.includes(trainKey) ? prev : [...prev, trainKey])
-      playAlert(effectiveAlertSound(), defaultAlertSound)
+      playAlert(effectiveAlertSound(), defaultAlertSoundRef.current)
       setCollapsedTrains(prev => { const s = new Set(prev); s.delete(trainKey); return s })
       setManuallyExpanded(prev => new Set(prev).add(trainKey))
     }
@@ -1367,7 +1538,7 @@ export default function Dashboard() {
 
     const alertHandler = ({ fromName }) => {
       setStationAlert({ fromName })
-      playAlert(effectiveAlertSound(), defaultAlertSound)
+      playAlert(effectiveAlertSound(), defaultAlertSoundRef.current)
       setTimeout(() => setStationAlert(null), 8000)
     }
     sock.on('station:alertReceived', alertHandler)
@@ -1388,7 +1559,7 @@ export default function Dashboard() {
       sock.off('station:alertReceived', alertHandler)
       sock.off('message:received', msgHandler)
     }
-  }, [layout, socket, stationId])
+  }, [socket, stationId])
 
   // Track visibility of each offered train row (above / visible / below) for the floating alert
   useEffect(() => {
@@ -1414,11 +1585,12 @@ export default function Dashboard() {
     }
   }, [incomingOffers])
 
-  // Unlock audio on first user interaction (browser autoplay policy)
+  // Re-unlock/resume audio on every user interaction.
+  // This handles cases where the browser suspends the AudioContext after the tab
+  // is backgrounded, the device sleeps, or a network reconnect happens.
   useEffect(() => {
-    const handler = () => unlockAudio()
-    window.addEventListener('pointerdown', handler, { once: true })
-    return () => window.removeEventListener('pointerdown', handler)
+    window.addEventListener('pointerdown', unlockAudio, { passive: true })
+    return () => window.removeEventListener('pointerdown', unlockAudio)
   }, [])
 
   // Block resize drag — global mouse/touch move & up handlers
@@ -1514,6 +1686,33 @@ export default function Dashboard() {
     }))
   }, [blockOrderKey, JSON.stringify(orderedLeftKeys), JSON.stringify(orderedRightKeys)])   // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Sort trains — must come before early return to keep hook order stable
+  const sortedTrains = useMemo(() => sortTrainsForDashboard({
+    trains: station?.trains || [],
+    trainStates,
+    stationId,
+    incomingOffers,
+    activeOnTop,
+    manualOrder,
+    nowMin: getModelMinutes(clock),
+  }), [station?.trains, trainStates, stationId, incomingOffers, activeOnTop, manualOrder, clock])
+
+  const activeTrainKeys = useMemo(() => (
+    activeOnTop ? getActiveTrainKeys(sortedTrains, trainStates, stationId) : []
+  ), [activeOnTop, sortedTrains, trainStates, stationId])
+
+  const handleMoveActive = useCallback((trainKey, direction) => {
+    const idx = activeTrainKeys.indexOf(trainKey)
+    if (idx < 0) return
+    if (direction === 'up' && idx === 0) return
+    if (direction === 'down' && idx === activeTrainKeys.length - 1) return
+    const newOrder = [...activeTrainKeys]
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1
+    ;[newOrder[idx], newOrder[swapIdx]] = [newOrder[swapIdx], newOrder[idx]]
+    setManualOrder(newOrder)
+    if (manualOrderKey) localStorage.setItem(manualOrderKey, JSON.stringify(newOrder))
+  }, [activeTrainKeys, manualOrderKey])
+
   if (!station) {
     return (
       <div className="min-h-screen flex items-center justify-center text-gray-400">
@@ -1525,49 +1724,6 @@ export default function Dashboard() {
       </div>
     )
   }
-
-  // Sort trains: midnight trains first, then by departure time ascending
-  // Done trains remain visible (greyed out) — only expired trains that never appeared are hidden
-  const allSorted = [...(station.trains || [])]
-    .filter(t => !t.isExtra)
-    .sort((a, b) => {
-    const aMin = timeToMinutes(a.depTime || a.arrTime)
-    const bMin = timeToMinutes(b.depTime || b.arrTime)
-    // Midnight crossings (< 360 min = 6am) appear first
-    const aIsMidnight = aMin < 360
-    const bIsMidnight = bMin < 360
-    if (aIsMidnight !== bIsMidnight) return aIsMidnight ? -1 : 1
-    return aMin - bMin
-  })
-  // Extra trains: only show at this station when they are active here, incoming, or not yet sent.
-  // Once an extra train has departed and is no longer relevant to this station, hide it entirely
-  // (don't collapse as "done") so that if it returns as an offer it can be interacted with normally.
-  const extraTrains = (station.trains || []).filter(t => {
-    if (!t.isExtra) return false
-    const ts = trainStates[t.id]
-    if (!ts) return true // not yet activated — show the "Add" button
-    const isHere = ts.stationId === stationId
-    const isInbound = ts.blockNeighborId === stationId || ts.acceptedBy === stationId
-    const isOfferedToUs = incomingOffers.includes(t.id)
-    // Hide if it has moved away and is not returning
-    if (!isHere && !isInbound && !isOfferedToUs) return false
-    // Hide if permanently done at another station
-    if (ts.done && ts.stationId !== stationId && ts.lastStation !== stationId) return false
-    return true
-  })
-  // Insert extra trains into the list at the position matching current model time.
-  // Find the first non-done regular train whose scheduled time is AFTER the current model time.
-  const nowMin = getModelMinutes(clock)
-  const insertIdx = allSorted.findIndex(t => {
-    const ts = trainStates[t.id]
-    if (ts?.done || ts?.status === 'done') return false
-    const tMin = timeToMinutes(t.depTime || t.arrTime)
-    return tMin > nowMin
-  })
-  const sortedTrains = extraTrains.length === 0 ? allSorted :
-    insertIdx === -1
-      ? [...allSorted, ...extraTrains]
-      : [...allSorted.slice(0, insertIdx), ...extraTrains, ...allSorted.slice(insertIdx)]
 
   // Offers for trains NOT in this station's timetable (e.g. from hidden station origin)
   const trainIdsInSheet = new Set((station.trains || []).map(t => t.id))
@@ -1911,6 +2067,39 @@ export default function Dashboard() {
                     </span>
                   </button>
                 </div>
+
+                <div className="px-3 py-2">
+                  <button
+                    onClick={() => {
+                      const next = !activeOnTop
+                      setActiveOnTop(next)
+                      localStorage.setItem('dispatcher_activeOnTop', String(next))
+                    }}
+                    className="w-full flex items-center gap-2 text-sm text-gray-400 hover:text-gray-200"
+                  >
+                    <ArrowUpToLine className="w-4 h-4 shrink-0" />
+                    <span className="flex-1 text-left text-xs">{t(lang, 'menu_active_on_top')}</span>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${activeOnTop ? 'bg-blue-700 text-white' : 'bg-gray-700 text-gray-400'}`}>
+                      {activeOnTop ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+                </div>
+
+                {activeOnTop && (
+                  <div className="px-3 py-2">
+                    <button
+                      onClick={() => {
+                        setManualOrder([])
+                        if (manualOrderKey) localStorage.removeItem(manualOrderKey)
+                        setMenuOpen(false)
+                      }}
+                      className="w-full flex items-center gap-2 text-sm text-gray-400 hover:text-gray-200"
+                    >
+                      <RotateCcw className="w-4 h-4 shrink-0" />
+                      <span className="flex-1 text-left text-xs">{t(lang, 'menu_reset_sort')}</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -2103,6 +2292,8 @@ export default function Dashboard() {
               {sortedTrains.map(train => {
                 const isCollapsed = collapsedTrains.has(train.id)
                 const ts = trainStates[train.id]
+                const activeIdx = activeTrainKeys.indexOf(train.id)
+                const isInActiveGroup = activeIdx >= 0
                 return (
                   <TrainRow
                     key={train.id}
@@ -2136,6 +2327,11 @@ export default function Dashboard() {
                     assignmentMap={assignmentMap}
                     showAssignments={showAssignments}
                     defaultAlertSound={defaultAlertSound}
+                    activeOnTop={activeOnTop}
+                    isFirstActive={isInActiveGroup && activeIdx === 0}
+                    isLastActive={isInActiveGroup && activeIdx === activeTrainKeys.length - 1}
+                    onMoveUp={() => handleMoveActive(train.id, 'up')}
+                    onMoveDown={() => handleMoveActive(train.id, 'down')}
                   />
                 )
               })}
@@ -2216,7 +2412,7 @@ export default function Dashboard() {
               <h2 className="text-gray-100 font-semibold text-lg">{t(lang, 'about_title')}</h2>
             </div>
             <p className="text-gray-300 text-sm mb-1">{t(lang, 'about_text')}</p>
-            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-08-14a</p>
+            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-08-28</p>
             <button
               onClick={() => setShowAbout(false)}
               className="mt-5 w-full bg-gray-700 hover:bg-gray-600 text-gray-200 rounded-lg py-2 text-sm font-medium transition-colors"

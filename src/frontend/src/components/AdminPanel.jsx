@@ -8,7 +8,7 @@ import {
 
 const FONT_SIZES = ['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-xl', 'text-2xl']
 const DEFAULT_SOUND = 'Default Alert1.mp3'
-const ACCEL_OPTIONS = [1, 1.5, 2, 2.5, 3, 3.5, 4]
+const ACCEL_OPTIONS = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 
 function getModelMinutes(clock) {
   if (!clock || !clock.running || !clock.realStartMs) {
@@ -470,6 +470,8 @@ export default function AdminPanel() {
   const [rosterPasswordMsg, setRosterPasswordMsg] = useState('')
   const [adminPasswordInput, setAdminPasswordInput] = useState('')
   const [adminPasswordMsg, setAdminPasswordMsg] = useState('')
+  const [removalPasswordInput, setRemovalPasswordInput] = useState('')
+  const [removalPasswordMsg, setRemovalPasswordMsg] = useState('')
   const [stationPasswordMap, setStationPasswordMap] = useState({}) // { stationId: hasCustomPassword }
   const [stationPasswordInputs, setStationPasswordInputs] = useState({}) // { stationId: value }
   const [stationPasswordMsgs, setStationPasswordMsgs] = useState({}) // { stationId: msg }
@@ -538,6 +540,7 @@ export default function AdminPanel() {
       const data = await res.json()
       setRosterPasswordInput(data.rosterPassword || '')
       setAdminPasswordInput(data.adminPassword || '')
+      setRemovalPasswordInput(data.removalPassword || '')
       setStationPasswordMap(data.stations || {})
     } catch {}
   }
@@ -704,6 +707,17 @@ export default function AdminPanel() {
     })
     setAdminPasswordMsg(res.ok ? '✓' : '✗')
     setTimeout(() => setAdminPasswordMsg(''), 2000)
+  }
+
+  async function saveRemovalPassword() {
+    setRemovalPasswordMsg('')
+    const res = await fetch('/api/admin/removal-password', {
+      method: 'PATCH',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: removalPasswordInput }),
+    })
+    setRemovalPasswordMsg(res.ok ? '✓' : '✗')
+    setTimeout(() => setRemovalPasswordMsg(''), 2000)
   }
 
   async function saveStationPassword(stationId) {
@@ -1298,6 +1312,28 @@ export default function AdminPanel() {
               {rosterPasswordMsg && <span className={`text-sm ${rosterPasswordMsg === '✓' ? 'text-green-400' : 'text-red-400'}`}>{rosterPasswordMsg}</span>}
             </div>
             <p className="text-xs text-gray-600 mt-1">{t(lang, 'admin_roster_password_hint')}</p>
+          </div>
+
+          {/* Train removal password */}
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">{t(lang, 'admin_removal_password')}</label>
+            <div className="flex gap-2 items-center">
+              <input
+                type="password"
+                className="flex-1 bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-gray-100 focus:outline-none focus:border-gray-400"
+                placeholder={t(lang, 'admin_removal_password_placeholder')}
+                value={removalPasswordInput}
+                onChange={e => setRemovalPasswordInput(e.target.value)}
+              />
+              <button
+                onClick={saveRemovalPassword}
+                className="btn-touch px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg"
+              >
+                {t(lang, 'admin_password_save')}
+              </button>
+              {removalPasswordMsg && <span className={`text-sm ${removalPasswordMsg === '✓' ? 'text-green-400' : 'text-red-400'}`}>{removalPasswordMsg}</span>}
+            </div>
+            <p className="text-xs text-gray-600 mt-1">{t(lang, 'admin_removal_password_hint')}</p>
           </div>
         </section>
 

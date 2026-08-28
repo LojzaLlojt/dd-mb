@@ -15,6 +15,7 @@ const assert = require('node:assert/strict')
 const { io: ioc } = require('socket.io-client')
 const http = require('http')
 const path = require('path')
+const { pathToFileURL } = require('url')
 const fs = require('fs')
 
 // ─── Bring up server ──────────────────────────────────────────────────────────
@@ -1914,5 +1915,337 @@ describe('23. Hidden destination expire: stationId updated and block cleared', a
 
   test('slot 1 (track 2): hidden expire clears keyed block (stb|1) and sets stationId', async () => {
     await runHiddenExpireTest(1)
+  })
+})
+
+// ─── 24. Custom track preserved on offer ──────────────────────────────────────
+describe('24. Custom track number is preserved when train is offered', async () => {
+  test('single-slot: dispatcher-set track is not overwritten to "1" on offer', async () => {
+    await new Promise(r => setTimeout(r, 200))
+    injectTestLayout()
+    // sta→stb has only 1 slot (default) — no blockSlots config needed
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      // A adds train
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+
+      // Dispatcher sets a custom track (e.g. "3")
+      sA.emit('train:updateTrack', { token: tA, stationId: 'sta', trainKey: 'train:tp1', track: '3' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.track === '3', 5000)
+
+      // A offers to B (single-slot section — blockSlot defaults to 0)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered', 5000)
+
+      const tsOffered = state.trainStates['train:tp1']
+      assert.equal(tsOffered.track, '3', 'custom track "3" must be preserved after offer on single-slot section (was reset to "1")')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('multi-slot: track is set to slot+1 on offer (existing behavior preserved)', async () => {
+    await new Promise(r => setTimeout(r, 200))
+    injectTestLayout()
+    state.layout.stations.sta.blockSlots = { stb: 2 }
+    state.layout.stations.stb.blockSlots = { sta: 2 }
+    state.routeBlocks.sta['stb|1'] = []
+    state.routeBlocks.stb['sta|1'] = []
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+
+      // Set an arbitrary track first
+      sA.emit('train:updateTrack', { token: tA, stationId: 'sta', trainKey: 'train:tp1', track: '5' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.track === '5', 5000)
+
+      // Offer on slot 1 (track 2) — multi-slot section should sync track to "2"
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 1 })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered', 5000)
+
+      const tsOffered = state.trainStates['train:tp1']
+      assert.equal(tsOffered.track, '2', 'multi-slot section: track must be synced to slot+1 ("2" for slot 1)')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+// ─── 25. Train removal credentials ───────────────────────────────────────────
+describe('25. Train removal requires credentials for mid-route, not for terminus', async () => {
+  const REMOVAL_PW = 'removal123'
+
+  async function setupTrainAtStb() {
+    await new Promise(r => setTimeout(r, 200))
+    injectTestLayout()
+    state.removalPassword = REMOVAL_PW
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+
+    // A adds train and offers to B
+    sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+    await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+    sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+    await waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered', 5000)
+
+    // B accepts
+    sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+    await waitForTS(sB, 'train:tp1', ts => ts?.status === 'accepted', 5000)
+
+    // A confirms departure
+    sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+    await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed' || ts?.stationId === 'stb', 5000)
+
+    // B confirms arrival
+    sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+    await waitForTS(sB, 'train:tp1', ts => ts?.active && ts?.stationId === 'stb', 5000)
+
+    return { sA, sB, tA, tB }
+  }
+
+  test('mid-route: removal without credentials is rejected (train:removeError)', async () => {
+    const { sA, sB, tA, tB } = await setupTrainAtStb()
+    try {
+      // Verify train is mid-route at stb (nextStation = stc)
+      const ts = state.trainStates['train:tp1']
+      assert.equal(ts.stationId, 'stb', 'train must be at stb')
+      const layoutTrain = state.layout.stations.stb.trains.find(t => t.id === 'train:tp1')
+      assert.ok(layoutTrain?.nextStation, 'nextStation must be set in layout (mid-route)')
+
+      const errorProm = waitFor(sB, 'train:removeError', 3000)
+      sB.emit('train:remove', { token: tB, stationId: 'stb', trainKey: 'train:tp1', permanent: false })
+      const err = await errorProm
+      assert.equal(err.trainKey, 'train:tp1', 'removeError must reference correct trainKey')
+      assert.equal(err.error, 'invalid_credentials', 'error must be invalid_credentials')
+
+      // Train must still be active
+      assert.ok(state.trainStates['train:tp1']?.active, 'train must still be active after rejected removal')
+    } finally { sA.disconnect(); sB.disconnect(); state.removalPassword = '' }
+  })
+
+  test('mid-route: removal with wrong password is rejected (train:removeError)', async () => {
+    const { sA, sB, tA, tB } = await setupTrainAtStb()
+    try {
+      const errorProm = waitFor(sB, 'train:removeError', 3000)
+      sB.emit('train:remove', { token: tB, stationId: 'stb', trainKey: 'train:tp1', permanent: false, removalPassword: 'wrongpass' })
+      const err = await errorProm
+      assert.equal(err.error, 'invalid_credentials')
+      assert.ok(state.trainStates['train:tp1']?.active, 'train must still be active')
+    } finally { sA.disconnect(); sB.disconnect(); state.removalPassword = '' }
+  })
+
+  test('mid-route: removal with correct password succeeds', async () => {
+    const { sA, sB, tA, tB } = await setupTrainAtStb()
+    try {
+      sB.emit('train:remove', { token: tB, stationId: 'stb', trainKey: 'train:tp1', permanent: false, removalPassword: REMOVAL_PW })
+      await waitForTS(sB, 'train:tp1', ts => !ts?.active, 5000)
+      assert.ok(!state.trainStates['train:tp1']?.active, 'train must be inactive after authorized removal')
+    } finally { sA.disconnect(); sB.disconnect(); state.removalPassword = '' }
+  })
+
+  test('terminus: removal without credentials succeeds (no credentials required at end station)', async () => {
+    await new Promise(r => setTimeout(r, 200))
+    injectTestLayout()
+    state.removalPassword = REMOVAL_PW
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      // Move train all the way to stc (the terminus: nextStation='')
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered', 5000)
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'accepted', 5000)
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.stationId === 'stb' || ts?.status === 'departed', 5000)
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.active && ts?.stationId === 'stb', 5000)
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'offered', 5000)
+      sC.emit('train:accept', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sC, 'train:tp1', ts => ts?.status === 'accepted', 5000)
+      sB.emit('train:departureConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stc' || ts?.status === 'departed', 5000)
+      sC.emit('train:arrivalConfirmed', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sC, 'train:tp1', ts => ts?.active && ts?.stationId === 'stc', 5000)
+
+      // Verify at terminus
+      const ts = state.trainStates['train:tp1']
+      assert.equal(ts.stationId, 'stc', 'train must be at stc (terminus)')
+      assert.ok(!ts.nextStation, 'nextStation must be empty at terminus')
+
+      // Remove without credentials — must succeed at terminus
+      sC.emit('train:remove', { token: tC, stationId: 'stc', trainKey: 'train:tp1', permanent: true })
+      await waitForTS(sC, 'train:tp1', ts => ts?.done, 5000)
+      assert.ok(state.trainStates['train:tp1']?.done, 'train must be done after terminus removal without credentials')
+    } finally { sA.disconnect(); sB.disconnect(); sC.disconnect(); state.removalPassword = '' }
+  })
+
+  test('mid-route: removal fallback uses admin password when removalPassword is empty', async () => {
+    const { sA, sB, tA, tB } = await setupTrainAtStb()
+    try {
+      // removalPassword is already reset to '' by setupTrainAtStb teardown; but here we verify
+      // that empty removalPassword falls back to adminPassword (which falls back to ADMIN_PASSWORD='testpass')
+      state.removalPassword = ''
+
+      const errorProm = waitFor(sB, 'train:removeError', 3000)
+      sB.emit('train:remove', { token: tB, stationId: 'stb', trainKey: 'train:tp1', permanent: false, removalPassword: 'wrongpass' })
+      await errorProm
+
+      // Now use the env admin password 'testpass' (set by process.env.ADMIN_PASSWORD at top)
+      sB.emit('train:remove', { token: tB, stationId: 'stb', trainKey: 'train:tp1', permanent: false, removalPassword: 'testpass' })
+      await waitForTS(sB, 'train:tp1', ts => !ts?.active, 5000)
+      assert.ok(!state.trainStates['train:tp1']?.active, 'removal with admin password fallback must succeed')
+    } finally { sA.disconnect(); sB.disconnect(); state.removalPassword = '' }
+  })
+})
+
+// ─── 26. Active-on-top sorting helper ────────────────────────────────────────
+describe('26. Active-on-top sorting helper', async () => {
+  let getTrainActivityFlags
+  let sortTrainsForDashboard
+
+  before(async () => {
+    const helperPath = pathToFileURL(path.resolve(__dirname, '../../frontend/src/utils/trainSort.js')).href
+    const helpers = await import(helperPath)
+    getTrainActivityFlags = helpers.getTrainActivityFlags
+    sortTrainsForDashboard = helpers.sortTrainsForDashboard
+  })
+
+  test('groups done trains first, active trains next, inactive trains last', () => {
+    const trains = [
+      { id: 'done-late', trainId: 'D2', depTime: '08:30' },
+      { id: 'active-mid', trainId: 'A1', depTime: '09:00' },
+      { id: 'inactive-early', trainId: 'I1', depTime: '08:00' },
+      { id: 'done-early', trainId: 'D1', depTime: '07:30' },
+      { id: 'inactive-late', trainId: 'I2', depTime: '10:00' },
+    ]
+    const trainStates = {
+      'done-late': { done: true, status: 'done', stationId: 'stb' },
+      'active-mid': { active: true, status: 'arrived', stationId: 'stb' },
+      'inactive-early': {},
+      'done-early': { done: true, status: 'done', stationId: 'stb' },
+      'inactive-late': {},
+    }
+
+    const sorted = sortTrainsForDashboard({
+      trains,
+      trainStates,
+      stationId: 'stb',
+      activeOnTop: true,
+      manualOrder: [],
+      nowMin: 8 * 60,
+    })
+
+    assert.deepEqual(sorted.map(t => t.id), [
+      'done-early',
+      'done-late',
+      'active-mid',
+      'inactive-early',
+      'inactive-late',
+    ])
+  })
+
+  test('manual order overrides time order inside the active group only', () => {
+    const trains = [
+      { id: 'active-1', trainId: 'A1', depTime: '09:00' },
+      { id: 'active-2', trainId: 'A2', depTime: '08:00' },
+      { id: 'active-3', trainId: 'A3', depTime: '10:00' },
+      { id: 'inactive-1', trainId: 'I1', depTime: '07:00' },
+    ]
+    const trainStates = {
+      'active-1': { active: true, status: 'arrived', stationId: 'stb' },
+      'active-2': { active: true, status: 'arrived', stationId: 'stb' },
+      'active-3': { active: true, status: 'arrived', stationId: 'stb' },
+      'inactive-1': {},
+    }
+
+    const sorted = sortTrainsForDashboard({
+      trains,
+      trainStates,
+      stationId: 'stb',
+      activeOnTop: true,
+      manualOrder: ['active-3', 'active-1'],
+      nowMin: 8 * 60,
+    })
+
+    assert.deepEqual(sorted.map(t => t.id), [
+      'active-3',
+      'active-1',
+      'active-2',
+      'inactive-1',
+    ])
+  })
+
+  test('extra trains are inserted at current time position inside the active group', () => {
+    const trains = [
+      { id: 'active-early', trainId: 'A1', depTime: '08:00' },
+      { id: 'extra-now', trainId: 'EX1', isExtra: true },
+      { id: 'active-late', trainId: 'A2', depTime: '10:00' },
+      { id: 'inactive', trainId: 'I1', depTime: '11:00' },
+    ]
+    const trainStates = {
+      'active-early': { active: true, status: 'arrived', stationId: 'stb' },
+      'extra-now': { active: true, status: 'arrived', stationId: 'stb', isExtra: true },
+      'active-late': { active: true, status: 'arrived', stationId: 'stb' },
+      inactive: {},
+    }
+
+    const sorted = sortTrainsForDashboard({
+      trains,
+      trainStates,
+      stationId: 'stb',
+      activeOnTop: true,
+      manualOrder: [],
+      nowMin: 9 * 60,
+    })
+
+    assert.deepEqual(sorted.map(t => t.id), [
+      'active-early',
+      'extra-now',
+      'active-late',
+      'inactive',
+    ])
+  })
+
+  test('activity flags treat inbound, pass-through, and done states consistently', () => {
+    assert.equal(getTrainActivityFlags({}, { active: true, status: 'arrived', stationId: 'stb' }, 'stb').isTrainActive, true)
+    assert.equal(getTrainActivityFlags({}, { offeredTo: 'stb', status: 'offered', stationId: 'sta' }, 'stb').isTrainActive, true)
+    assert.equal(getTrainActivityFlags({}, { acceptedBy: 'stb', status: 'accepted', stationId: 'sta' }, 'stb').isTrainActive, true)
+    assert.equal(getTrainActivityFlags({}, { offeredFrom: 'stb', status: 'departed', stationId: 'sta' }, 'stb').isTrainActive, true)
+    assert.equal(getTrainActivityFlags({}, { blockNeighborId: 'stb', status: 'departed', stationId: 'sta' }, 'stb').isTrainActive, true)
+    assert.equal(getTrainActivityFlags({}, { done: true, status: 'done', stationId: 'stb' }, 'stb').isTrainActive, false)
+  })
+
+  test('isTrainDoneForStation: arrived at next station counts as completed for preceding station', async () => {
+    const helperPath = pathToFileURL(path.resolve(__dirname, '../../frontend/src/utils/trainSort.js')).href
+    const { isTrainDoneForStation } = await import(helperPath)
+
+    // Globally done — done for any station
+    assert.equal(isTrainDoneForStation({ done: true, status: 'done', stationId: 'stb' }, 'sta'), true, 'globally done')
+
+    // Arrived at stb — sta should see it as completed
+    assert.equal(isTrainDoneForStation({ active: true, status: 'arrived', stationId: 'stb' }, 'sta'), true, 'arrived at next station')
+
+    // Still at sta — not completed for sta
+    assert.equal(isTrainDoneForStation({ active: true, status: 'arrived', stationId: 'sta' }, 'sta'), false, 'still at this station')
+
+    // Offered to sta (incoming offer) — should NOT be completed for sta
+    assert.equal(isTrainDoneForStation({ active: true, status: 'arrived', stationId: 'stb', offeredTo: 'sta' }, 'sta'), false, 'incoming offer must not be completed')
+
+    // Block still pointing to sta — should NOT be completed
+    assert.equal(isTrainDoneForStation({ active: true, status: 'arrived', stationId: 'stb', blockNeighborId: 'sta' }, 'sta'), false, 'block inbound must not be completed')
+
+    // Status departed (not yet arrived at next station) — NOT completed for sta
+    assert.equal(isTrainDoneForStation({ active: true, status: 'departed', stationId: 'sta' }, 'sta'), false, 'departed but not arrived — not completed')
+
+    // No ts — false
+    assert.equal(isTrainDoneForStation(null, 'sta'), false, 'null ts')
   })
 })
