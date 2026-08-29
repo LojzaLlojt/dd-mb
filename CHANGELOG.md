@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v26-08-29]
+
+### Added
+
+- Added rosters assignment for another day.
+- Added driver statistics to rosters per roster and train drived (total and by type).
+
 ## [v26-08-28]
 
 ### Added

@@ -60,6 +60,10 @@ let state = {
   // Rosters: working timetable assignments to people
   // circulations: [ { id, name, trains: [ { label, hourStart, hourEnd } ] } ]
   circulations: [],
+  // next-day pre-assignments: { circulationId: personName }
+  nextDayAssignments: {},
+  // history of past day statistics
+  rosterHistory: [],
   // rosters: [ { id, person, notes, circulationIds: [string] } ]
   rosters: [],
   defaultAlertSound: 'Default Alert1.mp3',
@@ -83,6 +87,8 @@ function saveState() {
       clock: state.clock,
       timekeeper: state.timekeeper,
       circulations: state.circulations,
+      nextDayAssignments: state.nextDayAssignments,
+      rosterHistory: state.rosterHistory.slice(-30),
       rosters: state.rosters,
       defaultAlertSound: state.defaultAlertSound,
       rosterPassword: state.rosterPassword,
@@ -155,6 +161,8 @@ function loadState() {
         state.timekeeper = { ...state.timekeeper, ...data.timekeeper }
       }
       if (Array.isArray(data.circulations)) state.circulations = data.circulations
+      if (data.nextDayAssignments && typeof data.nextDayAssignments === 'object' && !Array.isArray(data.nextDayAssignments)) state.nextDayAssignments = data.nextDayAssignments
+      if (Array.isArray(data.rosterHistory)) state.rosterHistory = data.rosterHistory.slice(-30)
       if (Array.isArray(data.rosters)) state.rosters = data.rosters
       if (typeof data.defaultAlertSound === 'string' && data.defaultAlertSound) state.defaultAlertSound = data.defaultAlertSound
       if (typeof data.rosterPassword === 'string') state.rosterPassword = data.rosterPassword
@@ -2183,8 +2191,87 @@ api.post('/admin/import-circulations', requireAuth('admin'), circulationUpload.s
   }
 })
 
+api.get('/circulations/next-day', requireAuth(), (req, res) => {
+  res.json({ assignments: state.nextDayAssignments })
+})
+
+api.post('/circulations/switch-day', requireAuth(), (req, res) => {
+  const statsByPerson = new Map()
+
+  for (const circulation of state.circulations) {
+    const person = typeof circulation.person === 'string' ? circulation.person.trim() : ''
+    if (!person) continue
+
+    if (!statsByPerson.has(person)) {
+      statsByPerson.set(person, { person, count: 0, trains: new Set() })
+    }
+
+    const stat = statsByPerson.get(person)
+    stat.count += 1
+    for (const train of circulation.trains || []) {
+      if (train?.label) stat.trains.add(train.label)
+    }
+  }
+
+  const snapshot = {
+    date: new Date().toISOString(),
+    stats: Array.from(statsByPerson.values())
+      .map(({ person, count, trains }) => ({ person, count, trains: Array.from(trains) }))
+      .sort((a, b) => a.person.localeCompare(b.person)),
+  }
+
+  state.rosterHistory.push(snapshot)
+  state.rosterHistory = state.rosterHistory.slice(-30)
+  state.circulations.forEach(circulation => {
+    const nextPerson = state.nextDayAssignments[circulation.id]
+    circulation.person = typeof nextPerson === 'string' ? nextPerson.trim() : ''
+  })
+  state.nextDayAssignments = {}
+  saveState()
+  req.io.emit('assignments:updated', { circulations: state.circulations })
+  req.io.emit('nextDay:updated', { assignments: {} })
+  res.json({ ok: true, snapshot })
+})
+
+api.post('/circulations/reset-next-day', requireAuth(), (req, res) => {
+  state.nextDayAssignments = {}
+  saveState()
+  req.io.emit('nextDay:updated', { assignments: {} })
+  res.json({ ok: true })
+})
+
+api.get('/circulations/history', requireAuth(), (req, res) => {
+  res.json({ history: state.rosterHistory })
+})
+
+api.delete('/circulations/history', requireAuth(), (req, res) => {
+  state.rosterHistory = []
+  saveState()
+  res.json({ ok: true })
+})
+
 api.get('/circulations', requireAuth(), (req, res) => {
   res.json({ circulations: state.circulations })
+})
+
+api.put('/circulations/:id/next-day', requireAuth(), (req, res) => {
+  const circulation = state.circulations.find(c => c.id === req.params.id)
+  if (!circulation) return res.status(404).json({ error: 'Not found' })
+
+  const person = typeof req.body?.person === 'string' ? req.body.person.trim() : ''
+  if (person) state.nextDayAssignments[req.params.id] = person
+  else delete state.nextDayAssignments[req.params.id]
+
+  saveState()
+  req.io.emit('nextDay:updated', { assignments: state.nextDayAssignments })
+  res.json({ ok: true })
+})
+
+api.delete('/circulations/:id/next-day', requireAuth(), (req, res) => {
+  delete state.nextDayAssignments[req.params.id]
+  saveState()
+  req.io.emit('nextDay:updated', { assignments: state.nextDayAssignments })
+  res.json({ ok: true })
 })
 
 api.put('/circulations/:id', requireAuth(), (req, res) => {
