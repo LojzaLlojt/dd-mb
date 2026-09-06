@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v26-09-06]
+
+### Changed
+
+- Block & Train Color States: When an offered train is accepted, the block turns red while the train icon remains yellow. The train icon now turns red only after departure.
+
 ## [v26-08-29]
 
 ### Added

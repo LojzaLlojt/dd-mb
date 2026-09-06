@@ -1,106 +1,146 @@
-# OLD DOCs - WILL BE REWRITTEN - CATN – Computer-Assisted Train Notification
+# DD-MB – Documentation
 
-A real-time web application for modular model railroad dispatch operations, based on the German **Rechnergestützte Zugmeldung (RgZm)** protocol.
+---
 
-## Quick Start
+- [English (EN)](#english)
+- [Čeština (CZ)](#čeština)
+- [Slovenčina (SK)](#slovenčina)
+- [Polski (PL)](#polski)
+- [Deutsch (DE)](#deutsch)
+- [Magyar (HU)](#magyar)
 
-```bash
-# 1. Install all dependencies
-npm run install:all
+---
 
-# 2. Configure admin password (optional)
-cp src/backend/.env.example src/backend/.env
-# Edit .env: set ADMIN_PASSWORD=your_password
+## English
 
-# 3. Build the frontend
-npm run build:frontend
+DD-MB (Dopravní deník – Moduly Brno) is a web application for model railway dispatch operation. This page is the central index for all available documentation. Pick a topic below to get started.
 
-# 4. Start the server
-npm start
-# → Open http://localhost:4000
-```
+### Getting Started
 
-For development with hot-reload:
-```bash
-npm run dev:backend   # Terminal 1
-npm run dev:frontend  # Terminal 2 → http://localhost:3000
-```
+- **[Installation Guide](./INSTALL.md)** — How to install and run the DD-MB server and requirements needed to get it working.
+- **[Initial Setup Guide](./INITIAL_SETUP.md)** — First steps after installation: creating stations, users, and preparing the layout for its first session.
 
-## Architecture
+### Using the Application
 
-| Layer | Stack |
-|---|---|
-| Backend | Node.js + Express + Socket.io |
-| Frontend | React + Tailwind CSS + Lucide Icons |
-| Persistence | JSON file (`layout_state.json`) |
+- **[Dispatcher](./DISPATCHER.md)** — The main dispatcher view used to operate trains: blocks, incoming/outgoing offers, pass-through trains, extra trains, train notes, graphical timetables, and more.
+- **[Admin Panel](./ADMIN.md)** — Administration of stations, timetables, and other server-wide settings.
+- **[Rosters](./ROSTERS.md)** — Assigning drivers to circulations, preparing the next model day in advance, and tracking driver/roster statistics.
 
-## Login
+### Languages
 
-| Role | Username | Password |
-|---|---|---|
-| Admin | `admin` | Set via `ADMIN_PASSWORD` env var (default: `admin123`) |
-| Dispatcher | Station name from dropdown | Lowercase station name without diacritics (e.g. `munchen`) |
+Each document above is available in multiple languages (English, Čeština, Slovenčina, Polski, Deutsch, Magyar) — use the language links at the top of each page to jump to your preferred translation.
 
-- Admin session: 15 minute inactivity timeout  
-- Dispatcher session: 24 hour timeout  
-- Sessions persist across page refresh via localStorage token
+---
 
-## Admin Workflow
+---
 
-1. **Import ZIP** – Upload a `.zip` file containing tab-delimited `.txt` files named after each station (e.g. `rosenheim.txt`). This immediately logs out all dispatchers.
-2. **Configure Stations** – Set left/right neighbor names, phone number, and phone font size per station.
-3. **Info Boxes** – Map Freight IDs to human-readable messages shown in the dispatcher's Info modal.
-4. **Save State** – Persists current train positions to disk; survives server restarts.
-5. **Reset Layout** – Resets to the originally imported timetables, clears all train states and logs.
-6. **Delete Layout** – Wipes everything.
+## Čeština
 
-## Timetable File Format
+DD-MB (Dopravní deník – Moduly Brno) je webová aplikace pro výpravu modelové železnice. Tato stránka je centrálním rozcestníkem veškeré dokumentace. Vyberte si téma níže.
 
-Each station file is tab-delimited (`\t`), one train per line:
+### Začínáme
 
-```
-col 0: Arrival time      (e.g. 0.30)
-col 1: Departure time    (e.g. 1.30)
-col 2: Train ID          (e.g. Mn 84200)
-col 3: [blank]
-col 4: [blank]
-col 5: Platform/Track    (e.g. 4)
-col 6: Previous station  (e.g. Hod)
-col 7: Next station      (e.g. Kob)
-col 8: Freight IDs       (e.g. -MN1_Daak-  or  ->FT_1  or  FT_1->)
-col 9: Locomotive ID     (e.g. -HV_MN1-)
-```
+- **[Instalační příručka](./INSTALL.md)** — Jak nainstalovat a spustit server DD-MB a jaké jsou potřebné požadavky.
+- **[Průvodce prvotním nastavením](./INITIAL_SETUP.md)** — První kroky po instalaci: vytvoření stanic, uživatelů a příprava kolejiště na první provoz.
 
-Freight prefix `->FT_1` = unload/disconnect. Suffix `FT_1->` = load/connect.
+### Používání aplikace
 
-## Train Workflow (Dispatcher)
+- **[Výpravčí](./DISPATCHER.md)** — Hlavní pohled výpravčího pro obsluhu vlaků: bloky, příchozí/odchozí nabídky, průjezdné vlaky, mimořádné vlaky, poznámky k vlaku, grafické jízdní řády a další.
+- **[Administrace](./ADMIN.md)** — Správa stanic, jízdních řádů a dalších celoserverových nastavení.
+- **[Turnusy](./ROSTERS.md)** — Přiřazování strojvedoucích k oběhům, příprava dalšího modelového dne dopředu a sledování statistik strojvedoucích a turnusů.
 
-```
-[+] Add train → offered? → [✓] Accept / [−] Reject
-     ↓ (at station, arrived)
-[Arrival time] Click to confirm arrival
-     ↓
-[Departure time] Click to confirm departure  
-     ↓
-[→] Offer to next station → neighbor accepts/rejects
-     ↓
-[↺] Retract (only before neighbor confirms arrival)
-[✗] Remove train (ends service system-wide)
-```
+### Jazyky
 
-## Real-Time Events (Socket.io)
+Každý z výše uvedených dokumentů je dostupný ve více jazycích (angličtina, čeština, slovenčina, polština, němčina, maďarština) — pro přechod na preferovaný jazyk použijte odkazy na jazyk v horní části stránky.
 
-| Event | Direction | Purpose |
-|---|---|---|
-| `client:join` | C→S | Authenticate & join station room |
-| `layout:full` | S→C | Full state sync on connect |
-| `train:add` | C→S | Activate a train at this station |
-| `train:offer` | C→S | Offer train to next station |
-| `train:accept` | C→S | Accept incoming offer |
-| `train:reject` | C→S | Reject incoming offer with reason |
-| `train:arrivalConfirmed` | C→S | Train physically arrived |
-| `train:departureConfirmed` | C→S | Train physically departed |
-| `train:retract` | C→S | Pull train back |
-| `train:remove` | C→S | End train service |
-| `train:incomingOffer` | S→C | Alert: neighbor is offering a train |
-| `session:invalidated` | S→C | Force logout (import/delete) |
+---
+
+---
+
+## Slovenčina
+
+DD-MB (Dopravní deník – Moduly Brno) je webová aplikácia pre výpravu modelovej železnice. Táto stránka je centrálnym rozcestníkom všetkej dokumentácie. Vyberte si tému nižšie.
+
+### Začíname
+
+- **[Inštalačná príručka](./INSTALL.md)** — Ako nainštalovať a spustiť server DD-MB a aké sú potrebné požiadavky.
+- **[Sprievodca prvotným nastavením](./INITIAL_SETUP.md)** — Prvé kroky po inštalácii: vytvorenie staníc, používateľov a príprava koľajiska na prvú prevádzku.
+
+### Používanie aplikácie
+
+- **[Výpravca](./DISPATCHER.md)** — Hlavný pohľad výpravcu na obsluhu vlakov: bloky, prichádzajúce/odchádzajúce ponuky, prejazdné vlaky, mimoriadne vlaky, poznámky k vlaku, grafické cestovné poriadky a ďalšie.
+- **[Administrácia](./ADMIN.md)** — Správa staníc, cestovných poriadkov a ďalších celoserverových nastavení.
+- **[Turnusy](./ROSTERS.md)** — Priraďovanie rušňovodičov k obehom, príprava ďalšieho modelového dňa vopred a sledovanie štatistík rušňovodičov a turnusov.
+
+### Jazyky
+
+Každý z uvedených dokumentov je dostupný vo viacerých jazykoch (angličtina, čeština, slovenčina, poľština, nemčina, maďarčina) — na prechod na preferovaný jazyk použite odkazy na jazyk v hornej časti stránky.
+
+---
+
+---
+
+## Polski
+
+DD-MB (Dopravní deník – Moduly Brno) to aplikacja webowa do obsługi dyspozytorskiej kolei modelowej. Ta strona jest centralnym spisem treści całej dokumentacji. Wybierz temat poniżej.
+
+### Pierwsze kroki
+
+- **[Instrukcja instalacji](./INSTALL.md)** — Jak zainstalować i uruchomić serwer DD-MB oraz jakie są wymagania.
+- **[Przewodnik po konfiguracji początkowej](./INITIAL_SETUP.md)** — Pierwsze kroki po instalacji: tworzenie stacji, użytkowników i przygotowanie układu do pierwszej sesji.
+
+### Korzystanie z aplikacji
+
+- **[Dyżurny ruchu](./DISPATCHER.md)** — Główny widok dyżurnego ruchu do obsługi pociągów: bloki, oferty przychodzące/wychodzące, pociągi przejazdowe, pociągi dodatkowe, uwagi do pociągu, graficzne rozkłady jazdy i inne.
+- **[Panel administracyjny](./ADMIN.md)** — Zarządzanie stacjami, rozkładami jazdy i innymi ustawieniami serwera.
+- **[Turnusy](./ROSTERS.md)** — Przypisywanie maszynistów do obiegów, przygotowywanie kolejnego dnia modelowego z wyprzedzeniem oraz śledzenie statystyk maszynistów i turnusów.
+
+### Języki
+
+Każdy z powyższych dokumentów jest dostępny w wielu językach (angielski, czeski, słowacki, polski, niemiecki, węgierski) — użyj linków językowych na górze strony, aby przejść do preferowanego tłumaczenia.
+
+---
+
+---
+
+## Deutsch
+
+DD-MB (Dopravní deník – Moduly Brno) ist eine Webanwendung für den Fahrdienstbetrieb einer Modelleisenbahn. Diese Seite ist der zentrale Index für die gesamte Dokumentation. Wählen Sie unten ein Thema aus.
+
+### Erste Schritte
+
+- **[Installationsanleitung](./INSTALL.md)** — Wie man den DD-MB-Server installiert und startet, sowie die dafür benötigten Voraussetzungen.
+- **[Ersteinrichtungsanleitung](./INITIAL_SETUP.md)** — Erste Schritte nach der Installation: Anlegen von Stationen, Benutzern und Vorbereitung der Anlage für den ersten Betrieb.
+
+### Verwendung der Anwendung
+
+- **[Fahrdienstleiter](./DISPATCHER.md)** — Die Hauptansicht des Fahrdienstleiters zur Zugbedienung: Blöcke, ankommende/abgehende Angebote, Durchfahrende Züge, Sonderzüge, Zughinweise, grafische Fahrpläne und mehr.
+- **[Admin-Bereich](./ADMIN.md)** — Verwaltung von Stationen, Fahrplänen und weiteren serverweiten Einstellungen.
+- **[Turnusse](./ROSTERS.md)** — Zuweisung von Triebfahrzeugführern zu Umläufen, Vorbereitung des nächsten Modelltages im Voraus und Verfolgung von Fahrer- und Turnusstatistiken.
+
+### Sprachen
+
+Jedes der oben genannten Dokumente ist in mehreren Sprachen verfügbar (Englisch, Tschechisch, Slowakisch, Polnisch, Deutsch, Ungarisch) — verwenden Sie die Sprachlinks oben auf jeder Seite, um zu Ihrer bevorzugten Übersetzung zu wechseln.
+
+---
+
+---
+
+## Magyar
+
+A DD-MB (Dopravní deník – Moduly Brno) egy webalkalmazás modellvasúti forgalomirányítási üzemeltetéshez. Ez az oldal az összes elérhető dokumentáció központi tartalomjegyzéke. Válasszon témát az alábbiakból.
+
+### Kezdő lépések
+
+- **[Telepítési útmutató](./INSTALL.md)** — Hogyan telepítse és indítsa el a DD-MB szervert, valamint az ehhez szükséges követelmények.
+- **[Kezdeti beállítási útmutató](./INITIAL_SETUP.md)** — Első lépések a telepítés után: állomások, felhasználók létrehozása és az elrendezés előkészítése az első üzemeltetésre.
+
+### Az alkalmazás használata
+
+- **[Forgalomirányító](./DISPATCHER.md)** — A forgalomirányító fő nézete a vonatok kezeléséhez: blokkok, érkező/induló ajánlatok, áthaladó vonatok, rendkívüli vonatok, vonatmegjegyzések, grafikus menetrendek és további funkciók.
+- **[Admin panel](./ADMIN.md)** — Állomások, menetrendek és egyéb szerverszintű beállítások kezelése.
+- **[Turnusok](./ROSTERS.md)** — Mozdonyvezetők hozzárendelése körforgásokhoz, a következő modellnap előzetes előkészítése, valamint a mozdonyvezetői és turnusstatisztikák nyomon követése.
+
+### Nyelvek
+
+A fenti dokumentumok mindegyike több nyelven is elérhető (angol, cseh, szlovák, lengyel, német, magyar) — a kívánt fordításra való váltáshoz használja az egyes oldalak tetején található nyelvi linkeket.

@@ -136,7 +136,7 @@ function fmtTime(t) {
 // ─── Route Block panel ────────────────────────────────────────────────────────
 const STATUS_COLOR = {
   offered:  'text-yellow-200',
-  accepted: 'text-red-200',
+  accepted: 'text-yellow-200',
   departed: 'text-red-300',
   arrived:  'text-red-200',
 }
@@ -2412,7 +2412,7 @@ export default function Dashboard() {
               <h2 className="text-gray-100 font-semibold text-lg">{t(lang, 'about_title')}</h2>
             </div>
             <p className="text-gray-300 text-sm mb-1">{t(lang, 'about_text')}</p>
-            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-08-29</p>
+            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-09-06</p>
             <button
               onClick={() => setShowAbout(false)}
               className="mt-5 w-full bg-gray-700 hover:bg-gray-600 text-gray-200 rounded-lg py-2 text-sm font-medium transition-colors"
