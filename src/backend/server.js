@@ -450,43 +450,47 @@ function isSimplifiedStation(stationId) {
   return !!(state.layout?.stations[stationId]?.hiddenSimplified)
 }
 
-function isSimplifiedBlockBusy(stationId, excludeTrainKey) {
-  // Block is busy if there is an active train at this station, en route to it, or it has accepted one.
-  // excludeTrainKey: skip this specific train (the one currently being offered, whose offeredTo was just set)
-  return Object.entries(state.trainStates).some(([key, ts]) =>
-    key !== excludeTrainKey &&
-    ts.active && !ts.done && (
-      ts.stationId === stationId ||
-      ts.acceptedBy === stationId ||
-      ts.offeredTo === stationId
-    )
-  )
+/**
+ * Derives which block slot (0-indexed) a train occupies at a simplified station, for a section
+ * with `slotCount` parallel block tracks. Slot is encoded in `ts.track` ("1".."N") whenever the
+ * section has more than one slot (see the `slotCount > 1` assignment in the offer handler); for
+ * single-slot sections every train is treated as slot 0 regardless of `ts.track` (which may hold
+ * a dispatcher-assigned custom track number instead).
+ */
+function tsBlockSlot(ts, slotCount) {
+  if (!slotCount || slotCount <= 1) return 0
+  const n = parseInt(ts?.track, 10)
+  return (Number.isFinite(n) && n >= 1 && n <= slotCount) ? n - 1 : 0
 }
 
 /**
- * Returns the sitting (not-in-transit) train at a simplified station, if any.
- * A "sitting" train is one that is at the station but NOT yet committed to the outgoing block
- * (i.e. status is 'arrived' or 'offered' with no accepted response yet).
- * These trains can be bumped to make room for an incoming offer.
+ * Returns the sitting (not-in-transit) train occupying a specific block slot at a simplified
+ * station, if any. A "sitting" train is one that is at the station but NOT yet committed to the
+ * outgoing block (i.e. status is 'arrived' or 'offered' with no accepted response yet).
+ * These trains can be bumped to make room for an incoming offer on the SAME slot; trains sitting
+ * in other slots (parallel block tracks) are left untouched.
  */
-function getSimplifiedSittingTrain(stationId, excludeTrainKey) {
+function getSimplifiedSittingTrain(stationId, slot, slotCount, excludeTrainKey) {
   return Object.entries(state.trainStates).find(([key, ts]) =>
     key !== excludeTrainKey &&
     ts.active && !ts.done &&
     ts.stationId === stationId &&
+    tsBlockSlot(ts, slotCount) === slot &&
     (ts.status === 'arrived' || ts.status === 'offered')
   ) || null
 }
 
 /**
- * Returns true if the simplified block is TRULY in transit (physically occupied),
- * i.e. a train is accepted/departed outbound OR already en route inbound.
- * A sitting train (arrived/offered) does NOT count as "in transit".
+ * Returns true if a specific block slot at a simplified station is TRULY in transit (physically
+ * occupied), i.e. a train is accepted/departed outbound OR already en route inbound on that slot.
+ * A sitting train (arrived/offered) does NOT count as "in transit". Other slots (parallel block
+ * tracks) are independent and do not affect this check.
  */
-function isSimplifiedBlockInTransit(stationId, excludeTrainKey) {
+function isSimplifiedBlockInTransit(stationId, slot, slotCount, excludeTrainKey) {
   return Object.entries(state.trainStates).some(([key, ts]) =>
     key !== excludeTrainKey &&
-    ts.active && !ts.done && (
+    ts.active && !ts.done &&
+    tsBlockSlot(ts, slotCount) === slot && (
       // Outbound: train at this station already accepted or departed — block physically occupied
       (ts.stationId === stationId && (ts.status === 'accepted' || ts.status === 'departed')) ||
       // Inbound: a train from another station is already accepted/en-route to here
@@ -731,6 +735,7 @@ function applyStationConfig(layout) {
     if (cfg.hiddenTimeout !== undefined) st.hiddenTimeout = cfg.hiddenTimeout
     if (cfg.hiddenSimplified !== undefined) st.hiddenSimplified = cfg.hiddenSimplified
     if (cfg.blockSlots !== undefined) st.blockSlots = cfg.blockSlots
+    if (cfg.defaultBlockSlot !== undefined) st.defaultBlockSlot = cfg.defaultBlockSlot
   }
 }
 
@@ -1647,12 +1652,6 @@ api.post('/admin/reset', requireAuth('admin'), (req, res) => {
   res.json({ ok: true })
 })
 
-// Admin: Save layout state manually
-api.post('/admin/save', requireAuth('admin'), (req, res) => {
-  saveState()
-  res.json({ ok: true })
-})
-
 api.post('/admin/timetables', requireAuth('admin'), timetableUpload.single('svgfile'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No SVG file uploaded' })
   const filename = req.file.originalname.replace(/[^a-zA-Z0-9._\-\u00C0-\u024F ]/g, '_')
@@ -1780,6 +1779,7 @@ api.patch('/admin/station/:stationId', requireAuth('admin'), (req, res) => {
   if (req.body.hiddenTimeout !== undefined) st.hiddenTimeout = Math.max(1, parseInt(req.body.hiddenTimeout) || 3)
   if (req.body.hiddenSimplified !== undefined) st.hiddenSimplified = !!req.body.hiddenSimplified
   if (req.body.blockSlots !== undefined) st.blockSlots = { ...(st.blockSlots || {}), ...req.body.blockSlots } // merge, not replace
+  if (req.body.defaultBlockSlot !== undefined) st.defaultBlockSlot = { ...(st.defaultBlockSlot || {}), ...req.body.defaultBlockSlot } // merge, not replace
   // Persist customizations so they survive import/reset
   if (!state.stationConfig[stationId]) state.stationConfig[stationId] = {}
   const cfg = state.stationConfig[stationId]
@@ -1793,6 +1793,7 @@ api.patch('/admin/station/:stationId', requireAuth('admin'), (req, res) => {
   if (req.body.hiddenTimeout !== undefined) cfg.hiddenTimeout = st.hiddenTimeout
   if (req.body.hiddenSimplified !== undefined) cfg.hiddenSimplified = st.hiddenSimplified
   if (req.body.blockSlots !== undefined) cfg.blockSlots = st.blockSlots
+  if (req.body.defaultBlockSlot !== undefined) cfg.defaultBlockSlot = st.defaultBlockSlot
 
   // Sync block count to the other side: if Kobier sets 2 blocks to Grzybowo, Grzybowo gets 2 blocks to Kobier
   if (req.body.blockSlots !== undefined) {
@@ -1924,12 +1925,15 @@ api.post('/admin/station-config', requireAuth('admin'), (req, res) => {
     if (!state.stationConfig[targetId]) state.stationConfig[targetId] = {}
     const config = state.stationConfig[targetId]
 
-    const fields = ['left', 'right', 'phone', 'phoneFontSize', 'alertSound', 'tracks', 'hiddenStation', 'hiddenTimeout', 'hiddenSimplified', 'blockSlots']
+    const fields = ['left', 'right', 'phone', 'phoneFontSize', 'alertSound', 'tracks', 'hiddenStation', 'hiddenTimeout', 'hiddenSimplified', 'blockSlots', 'defaultBlockSlot']
     for (const field of fields) {
       if (cfg[field] !== undefined) {
         if (field === 'blockSlots') {
           st.blockSlots = { ...(st.blockSlots || {}), ...cfg[field] }
           config.blockSlots = st.blockSlots
+        } else if (field === 'defaultBlockSlot') {
+          st.defaultBlockSlot = { ...(st.defaultBlockSlot || {}), ...cfg[field] }
+          config.defaultBlockSlot = st.defaultBlockSlot
         } else {
           st[field] = cfg[field]
           config[field] = cfg[field]
@@ -2499,7 +2503,15 @@ io.on('connection', (socket) => {
 
     // Determine block key for this offer (multi-slot support)
     const slotCount = (state.layout.stations[stationId]?.blockSlots || {})[nextId] || 1
-    const slot = (blockSlot !== undefined && blockSlot >= 0 && blockSlot < slotCount) ? blockSlot : 0
+    // When the caller doesn't specify a slot (only happens from the simplified driver view, which
+    // has no slot picker), fall back to the admin-configured default slot for this neighbor, else
+    // slot 0. This config is only meaningful — and only exposed in the admin panel — for stations
+    // using the simplified driver view; regular stations always send an explicit blockSlot.
+    const configuredDefaultSlot = isSimplifiedStation(stationId)
+      ? ((state.layout.stations[stationId]?.defaultBlockSlot || {})[nextId] || 0)
+      : 0
+    const fallbackSlot = (configuredDefaultSlot >= 0 && configuredDefaultSlot < slotCount) ? configuredDefaultSlot : 0
+    const slot = (blockSlot !== undefined && blockSlot >= 0 && blockSlot < slotCount) ? blockSlot : fallbackSlot
     const blockKey = getBlockKey(nextId, slot)
 
     ts.status = 'offered'
@@ -2540,7 +2552,7 @@ io.on('connection', (socket) => {
 
     // If next station is simplified driver view: handle based on block occupancy
     if (isSimplifiedStation(nextId)) {
-      if (isSimplifiedBlockInTransit(nextId, trainKey)) {
+      if (isSimplifiedBlockInTransit(nextId, slot, slotCount, trainKey)) {
         // Block physically in transit — hard reject
         ts.status = 'arrived'
         ts.offeredTo = null
@@ -2559,8 +2571,8 @@ io.on('connection', (socket) => {
         return
       }
 
-      // Block is free (or only a sitting train is there). Bump any sitting train first.
-      const sittingEntry = getSimplifiedSittingTrain(nextId, trainKey)
+      // Block is free (or only a sitting train is there in the same slot). Bump any sitting train first.
+      const sittingEntry = getSimplifiedSittingTrain(nextId, slot, slotCount, trainKey)
       if (sittingEntry) {
         const [sittingKey, sittingTs] = sittingEntry
         // Determine if sitting train is a terminus at this simplified station
@@ -3117,11 +3129,14 @@ io.on('connection', (socket) => {
     const ts = state.trainStates[trainKey]
     if (!ts) return
 
-    // Mid-route removal requires credentials (extra trains and terminus removals are exempt)
+    // Mid-route removal requires credentials (extra trains, terminus, and origin-station
+    // removals are exempt — origin removal covers "added by mistake" before the train has
+    // left its starting station, so no other station is affected yet)
     const layoutStation = state.layout?.stations[stationId]
     const layoutTrain = layoutStation?.trains?.find(t => t.id === trainKey)
     const isTerminus = !layoutTrain?.nextStation
-    if (!ts.isExtra && !isTerminus) {
+    const isOrigin = !layoutTrain?.prevStation
+    if (!ts.isExtra && !isTerminus && !isOrigin) {
       const effectiveRemovalPw = state.removalPassword ||
         state.adminPassword || ADMIN_PASSWORD
       if (!removalPassword || removalPassword !== effectiveRemovalPw) {

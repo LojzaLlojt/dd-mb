@@ -2,6 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v26-09-09]
+
+### Added
+
+- Added possibility to alert adjacent station.
+- Added possibility to load more trains in simplified end station.
+- Added multiple-track (block) support between simplified hidden stations and adjacent stations, with a configurable default offering block in admin center.
+- Added possibility to add another train and offer it in parallel when a multi-block section has spare capacity.
+- Added driver assignment (from Rosters) and next station display in simplified hidden station, each toggled independently via the burger menu; shows "Unassigned" when no driver is assigned.
+
+### Fixed
+
+- "Removing" trains in simplified end station is now called "back" and functionality is restored.
+- Clicking on "Back" button in simplified end station did not reset background color in adjacent station.
+
+### Changed
+
+- In simplified end station there is possibility to enable multiple languages at once.
+
 ## [v26-09-06]
 
 ### Changed

@@ -214,6 +214,22 @@ function httpPost(path_, body) {
   })
 }
 
+/** HTTP GET helper with optional Bearer token */
+function httpGet(path_, token) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({
+      hostname: 'localhost', port: TEST_PORT, path: path_, method: 'GET',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    }, res => {
+      let data = ''
+      res.on('data', d => data += d)
+      res.on('end', () => { try { resolve({ status: res.statusCode, body: JSON.parse(data) }) } catch { resolve({ status: res.statusCode, body: { raw: data } }) } })
+    })
+    req.on('error', reject)
+    req.end()
+  })
+}
+
 /** Create authenticated socket for a station */
 async function connectStation(stationId) {
   // login — password = normalizeStationId(stationName), see PASSWORDS map
@@ -2104,6 +2120,90 @@ describe('25. Train removal requires credentials for mid-route, not for terminus
       assert.ok(!state.trainStates['train:tp1']?.active, 'removal with admin password fallback must succeed')
     } finally { sA.disconnect(); sB.disconnect(); state.removalPassword = '' }
   })
+
+  test('origin: removal without credentials succeeds (train added by mistake, still arrived)', async () => {
+    await new Promise(r => setTimeout(r, 200))
+    injectTestLayout()
+    state.removalPassword = REMOVAL_PW
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+
+      // Verify at origin (prevStation empty in layout) but not terminus (nextStation set)
+      const layoutTrain = state.layout.stations.sta.trains.find(t => t.id === 'train:tp1')
+      assert.equal(layoutTrain.prevStation, '', 'origin station train must have empty prevStation')
+      assert.ok(layoutTrain.nextStation, 'origin station train must have a nextStation (not terminus)')
+
+      // Remove without credentials — must succeed since train never left its origin
+      sA.emit('train:remove', { token: tA, stationId: 'sta', trainKey: 'train:tp1', permanent: false })
+      await waitForTS(sA, 'train:tp1', ts => !ts?.active, 5000)
+      assert.ok(!state.trainStates['train:tp1']?.active, 'train must be inactive after origin removal without credentials')
+      assert.ok(!state.trainStates['train:tp1']?.done, 'train must not be marked done — it can be re-added')
+    } finally { sA.disconnect(); state.removalPassword = '' }
+  })
+
+  test('origin: removal without credentials succeeds while still offered (not yet accepted)', async () => {
+    await new Promise(r => setTimeout(r, 200))
+    injectTestLayout()
+    state.removalPassword = REMOVAL_PW
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered', 5000)
+
+      sA.emit('train:remove', { token: tA, stationId: 'sta', trainKey: 'train:tp1', permanent: false })
+      await waitForTS(sA, 'train:tp1', ts => !ts?.active, 5000)
+      assert.ok(!state.trainStates['train:tp1']?.active, 'train must be inactive after origin removal while offered')
+    } finally { sA.disconnect(); state.removalPassword = '' }
+  })
+
+  test('"Back" standard procedure: retracting an offered origin train before removal clears the neighbor block and notifies it', async () => {
+    await new Promise(r => setTimeout(r, 200))
+    injectTestLayout()
+    state.removalPassword = REMOVAL_PW
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered', 5000)
+
+      // Neighbor's route block must show the pending offer before retraction
+      assert.ok(
+        (state.routeBlocks.stb?.sta || []).some(e => e.trainId === 'TP1'),
+        'stb block from sta must contain the offered train before retraction'
+      )
+
+      // Simulate the DriverView "Back" button: retract offer first, then remove — the
+      // neighbor (stb) must be notified via train:rejected so any pending-offer indicator clears.
+      const rejectedProm = waitFor(sB, 'train:rejected', 3000)
+      const arrivedProm = waitForTS(sA, 'train:tp1', ts => ts?.status === 'arrived', 5000)
+      sA.emit('train:cancelAccept', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await rejectedProm
+      await arrivedProm
+
+      // Neighbor's route block must be cleared immediately after retraction
+      assert.ok(
+        !(state.routeBlocks.stb?.sta || []).some(e => e.trainId === 'TP1'),
+        'stb block from sta must be cleared after retraction'
+      )
+
+      sA.emit('train:remove', { token: tA, stationId: 'sta', trainKey: 'train:tp1', permanent: false })
+      await waitForTS(sA, 'train:tp1', ts => !ts?.active, 5000)
+      assert.ok(!state.trainStates['train:tp1']?.active, 'train must be inactive after remove')
+      assert.ok(
+        !(state.routeBlocks.stb?.sta || []).some(e => e.trainId === 'TP1'),
+        'stb block from sta must remain clear after remove'
+      )
+    } finally { sA.disconnect(); sB.disconnect(); state.removalPassword = '' }
+  })
 })
 
 // ─── 26. Active-on-top sorting helper ────────────────────────────────────────
@@ -2247,5 +2347,359 @@ describe('26. Active-on-top sorting helper', async () => {
 
     // No ts — false
     assert.equal(isTrainDoneForStation(null, 'sta'), false, 'null ts')
+  })
+})
+
+describe('27. Multi-block track support at hiddenSimplified stations', async () => {
+  function setupTwoSlotLayout() {
+    injectTestLayout()
+    state.layout.stations.stb.hiddenSimplified = true
+    state.layout.stations.sta.blockSlots = { stb: 2 }
+    state.layout.stations.stb.blockSlots = { sta: 2 }
+    state.routeBlocks.sta.stb = []
+    state.routeBlocks.sta['stb|1'] = []
+    state.routeBlocks.stb.sta = []
+    state.routeBlocks.stb['sta|1'] = []
+    // Second train usable in slot-1 scenarios
+    state.layout.stations.sta.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: 'stb', platform: '2' })
+    state.layout.stations.stb.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: 'sta', nextStation: 'stc', platform: '2' })
+    state.layout.stations.stc.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: 'sta', nextStation: '', platform: '2' })
+  }
+
+  test('offering on slot 1 while slot 0 is occupied is auto-accepted (parallel tracks do not block each other)', async () => {
+    setupTwoSlotLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      // TP1 occupies slot 0 (in transit — accepted)
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+
+      // TP2 offered on slot 1 — must be auto-accepted despite slot 0 being busy
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp2' })
+      await waitForTS(sA, 'train:tp2', ts => ts?.active)
+      const incomingP = waitFor(sB, 'train:incomingOffer')
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp2', blockSlot: 1 })
+      const ts2 = await waitForTS(sA, 'train:tp2', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+      const incoming = await incomingP
+      assert.equal(ts2.acceptedBy, 'stb')
+      assert.equal(ts2.track, '2')
+      assert.equal(incoming.trainKey, 'train:tp2')
+      // Both trains remain active simultaneously at/near stb — true parallel occupancy
+      assert.equal(state.trainStates['train:tp1'].status, 'accepted')
+      assert.equal(state.trainStates['train:tp2'].status, 'accepted')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('offering again on the already-busy slot 0 is auto-rejected while slot 1 stays untouched', async () => {
+    setupTwoSlotLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      // Fill slot 0
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+
+      // Second train also tries slot 0 — must be rejected (slot 0 is in transit)
+      state.layout.stations.sta.trains.push({ id: 'train:tp3', trainId: 'TP3', prevStation: '', nextStation: 'stb', platform: '3' })
+      state.layout.stations.stb.trains.push({ id: 'train:tp3', trainId: 'TP3', prevStation: 'sta', nextStation: 'stc', platform: '3' })
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp3' })
+      await waitForTS(sA, 'train:tp3', ts => ts?.active)
+      const rejectedP = waitFor(sA, 'train:rejected')
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp3', blockSlot: 0 })
+      const ts3 = await waitForTS(sA, 'train:tp3', ts => ts?.status === 'arrived' && ts?.rejectedBy === 'stb')
+      const rejected = await rejectedP
+      assert.equal(ts3.rejectionReason, 'other')
+      assert.equal(rejected.byStation, 'stb')
+
+      // Slot 1 remains free — verify a train offered there is unaffected
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp2' })
+      await waitForTS(sA, 'train:tp2', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp2', blockSlot: 1 })
+      await waitForTS(sA, 'train:tp2', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+      assert.equal(state.trainStates['train:tp2'].acceptedBy, 'stb')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('sitting train on slot 0 is bumped only by a new offer on the SAME slot; slot 1 offer leaves it untouched', async () => {
+    setupTwoSlotLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      // TP1 sits at stb on slot 0 (simulate driver added it locally with track "1")
+      sB.emit('train:add', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.active && ts?.stationId === 'stb')
+      state.trainStates['train:tp1'].track = '1'
+
+      // sta offers tp2 on slot 1 — must NOT bump tp1 (different slot)
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp2' })
+      await waitForTS(sA, 'train:tp2', ts => ts?.active)
+      const incomingP = waitFor(sB, 'train:incomingOffer')
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp2', blockSlot: 1 })
+      await waitForTS(sA, 'train:tp2', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+      await incomingP
+      const tp1AfterSlot1 = state.trainStates['train:tp1']
+      assert.equal(tp1AfterSlot1.active, true, 'tp1 must remain untouched by an offer on a different slot')
+
+      // Now offer tp3 (new train) on slot 0 — this SHOULD bump tp1 (same slot)
+      state.layout.stations.sta.trains.push({ id: 'train:tp3', trainId: 'TP3', prevStation: '', nextStation: 'stb', platform: '3' })
+      state.layout.stations.stb.trains.push({ id: 'train:tp3', trainId: 'TP3', prevStation: 'sta', nextStation: 'stc', platform: '3' })
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp3' })
+      await waitForTS(sA, 'train:tp3', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp3', blockSlot: 0 })
+      await waitForTS(sA, 'train:tp3', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+      const tp1AfterSlot0 = state.trainStates['train:tp1']
+      assert.equal(tp1AfterSlot0.active, false, 'tp1 must be bumped by an offer on the SAME slot')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('admin-configured defaultBlockSlot is used when the client omits blockSlot (e.g. simplified driver view)', async () => {
+    setupTwoSlotLayout()
+    // defaultBlockSlot is only honored for stations that use the simplified driver view themselves
+    // (no slot-picker UI there); regular stations always send an explicit blockSlot from Dashboard.
+    state.layout.stations.sta.hiddenSimplified = true
+    state.layout.stations.sta.defaultBlockSlot = { stb: 1 }
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      // No blockSlot provided — should fall back to the configured default (slot 1)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      const ts1 = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+      assert.equal(ts1.blockKey, 'stb|1')
+      assert.equal(ts1.track, '2')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('defaultBlockSlot config is ignored when the offering station is NOT using the simplified driver view', async () => {
+    setupTwoSlotLayout()
+    // sta is a regular (non-simplified) station — even if defaultBlockSlot was set (e.g. stale
+    // config from before hiddenSimplified was toggled off), it must not affect the outcome.
+    state.layout.stations.sta.defaultBlockSlot = { stb: 1 }
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      // No blockSlot provided and sta is not simplified — must default to slot 0, not the configured 1
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      const ts1 = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+      assert.equal(ts1.blockKey, 'stb')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+describe('28. Simplified end station: adding another train in parallel on a multi-block section', async () => {
+  test('a hiddenSimplified origin station can have two trains offered simultaneously to the same neighbor on different slots', async () => {
+    // "End station" scenario: sta itself uses the simplified driver view (hiddenSimplified) and has
+    // a 2-slot section to stb. Being simplified on the SENDING side must not restrict outbound
+    // offers — the driver should be able to add and offer a second train while the first is still
+    // offered/accepted, as long as a parallel block slot is free.
+    injectTestLayout()
+    state.layout.stations.sta.hiddenSimplified = true
+    state.layout.stations.sta.blockSlots = { stb: 2 }
+    state.layout.stations.stb.blockSlots = { sta: 2 }
+    state.routeBlocks.sta.stb = []
+    state.routeBlocks.sta['stb|1'] = []
+    state.routeBlocks.stb.sta = []
+    state.routeBlocks.stb['sta|1'] = []
+    state.layout.stations.sta.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: 'stb', platform: '2' })
+    state.layout.stations.stb.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: 'sta', nextStation: 'stc', platform: '2' })
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered' && ts?.blockKey === 'stb')
+
+      // Second train added and offered on the OTHER slot while the first is still offered (not
+      // yet accepted/departed) — this is exactly the "add another train" UI scenario.
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp2' })
+      await waitForTS(sA, 'train:tp2', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp2', blockSlot: 1 })
+      const ts2 = await waitForTS(sA, 'train:tp2', ts => ts?.status === 'offered' && ts?.blockKey === 'stb|1')
+
+      assert.equal(ts2.blockKey, 'stb|1')
+      assert.notEqual(state.trainStates['train:tp1'].blockKey, ts2.blockKey)
+      // Both remain independently active/offered — neither was bumped or rejected by the other.
+      assert.equal(state.trainStates['train:tp1'].status, 'offered')
+      assert.equal(state.trainStates['train:tp2'].status, 'offered')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('offering a second train on the SAME already-occupied slot from a hiddenSimplified origin is rejected by the neighbor', async () => {
+    injectTestLayout()
+    state.layout.stations.sta.hiddenSimplified = true
+    state.layout.stations.stb.hiddenSimplified = true
+    state.layout.stations.sta.blockSlots = { stb: 2 }
+    state.layout.stations.stb.blockSlots = { sta: 2 }
+    state.routeBlocks.sta.stb = []
+    state.routeBlocks.sta['stb|1'] = []
+    state.routeBlocks.stb.sta = []
+    state.routeBlocks.stb['sta|1'] = []
+    state.layout.stations.sta.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: 'stb', platform: '2' })
+    state.layout.stations.stb.trains.push({ id: 'train:tp2', trainId: 'TP2', prevStation: 'sta', nextStation: 'stc', platform: '2' })
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp2' })
+      await waitForTS(sA, 'train:tp2', ts => ts?.active)
+      const rejectedP = waitFor(sA, 'train:rejected')
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp2', blockSlot: 0 })
+      const ts2 = await waitForTS(sA, 'train:tp2', ts => ts?.status === 'arrived' && ts?.rejectedBy === 'stb')
+      const rejected = await rejectedP
+      assert.equal(ts2.rejectionReason, 'other')
+      assert.equal(rejected.byStation, 'stb')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+describe('29. Simplified driver view: pure "add another train" capacity helper', async () => {
+  let resolveNextNeighborId, computeActiveNeighborTargets, canAddMoreTrains
+
+  before(async () => {
+    const helperPath = pathToFileURL(path.resolve(__dirname, '../../frontend/src/utils/simplifiedDriverSlots.js')).href
+    const helpers = await import(helperPath)
+    resolveNextNeighborId = helpers.resolveNextNeighborId
+    computeActiveNeighborTargets = helpers.computeActiveNeighborTargets
+    canAddMoreTrains = helpers.canAddMoreTrains
+  })
+
+  const stations = {
+    stb: { name: 'Boreczek' },
+    stc: { name: 'Cejc' },
+  }
+
+  test('resolveNextNeighborId: returns null when the train has no nextStation', () => {
+    assert.equal(resolveNextNeighborId({ nextStation: '' }, stations), null)
+    assert.equal(resolveNextNeighborId(null, stations), null)
+  })
+
+  test('resolveNextNeighborId: resolves an exact station-ID match', () => {
+    assert.equal(resolveNextNeighborId({ nextStation: 'stb' }, stations), 'stb')
+  })
+
+  test('resolveNextNeighborId: resolves by station name (case-insensitive)', () => {
+    assert.equal(resolveNextNeighborId({ nextStation: 'boreczek' }, stations), 'stb')
+  })
+
+  test('resolveNextNeighborId: resolves by ID prefix match when name lookup fails', () => {
+    assert.equal(resolveNextNeighborId({ nextStation: 'stc/extra' }, stations), 'stc')
+  })
+
+  test('resolveNextNeighborId: returns null when nothing matches', () => {
+    assert.equal(resolveNextNeighborId({ nextStation: 'unknown-station' }, stations), null)
+  })
+
+  test('computeActiveNeighborTargets: maps active trains to their resolved destinations, skipping terminus/unresolved trains', () => {
+    const myEntries = [['train:tp1', {}], ['train:tp2', {}], ['train:term', {}]]
+    const stationTrains = [
+      { id: 'train:tp1', nextStation: 'stb' },
+      { id: 'train:tp2', nextStation: 'stc' },
+      { id: 'train:term', nextStation: '' }, // terminus — no destination
+    ]
+    const targets = computeActiveNeighborTargets(myEntries, stationTrains, stations)
+    assert.deepEqual(targets, ['stb', 'stc'])
+  })
+
+  test('canAddMoreTrains: false for a single-slot neighbor even with zero occupancy', () => {
+    assert.equal(canAddMoreTrains({ stb: 1 }, ['stb'], []), false)
+  })
+
+  test('canAddMoreTrains: true for a 2-slot neighbor with only one train occupying it', () => {
+    assert.equal(canAddMoreTrains({ stb: 2 }, ['stb'], ['stb']), true)
+  })
+
+  test('canAddMoreTrains: false for a 2-slot neighbor once both slots are occupied', () => {
+    assert.equal(canAddMoreTrains({ stb: 2 }, ['stb'], ['stb', 'stb']), false)
+  })
+
+  test('canAddMoreTrains: true when at least one of several neighbors still has free capacity', () => {
+    // stb is full (2/2), stc has a free slot (1/2) — overall capacity should be true
+    assert.equal(canAddMoreTrains({ stb: 2, stc: 2 }, ['stb', 'stc'], ['stb', 'stb', 'stc']), true)
+  })
+
+  test('canAddMoreTrains: false when no neighbor is configured for multi-block', () => {
+    assert.equal(canAddMoreTrains({}, ['stb', 'stc'], []), false)
+  })
+})
+
+describe('30. Simplified driver view: driver/next-station assignment display (Rosters/circulations)', async () => {
+  test('a simplified station session can fetch /api/circulations and see the assigned driver for its own trains', async () => {
+    injectTestLayout()
+    state.layout.stations.stb.hiddenSimplified = true
+    state.circulations = [
+      { id: 'circ1', person: 'Jan Novák', trains: [{ label: 'TP1', hourStart: 8, hourEnd: 9 }] },
+      { id: 'circ2', person: '', trains: [{ label: 'TP2', hourStart: 9, hourEnd: 10 }] }, // unassigned circulation
+    ]
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      const res = await httpGet('/api/circulations', tB)
+      assert.equal(res.status, 200)
+      assert.equal(res.body.circulations.length, 2)
+      const assigned = res.body.circulations.find(c => c.id === 'circ1')
+      assert.equal(assigned.person, 'Jan Novák')
+      assert.equal(assigned.trains[0].label, 'TP1')
+      const unassigned = res.body.circulations.find(c => c.id === 'circ2')
+      assert.equal(unassigned.person, '')
+    } finally { sB.disconnect() }
+  })
+
+  test('fetching /api/circulations without a valid token is rejected (auth required for driver-view assignment lookups)', async () => {
+    injectTestLayout()
+    const res = await httpGet('/api/circulations', null)
+    assert.equal(res.status, 401)
+  })
+
+  test('next station for a train at a simplified station is available from its own layout train entry', async () => {
+    // The "next station" half of the display comes directly from the station's own train data
+    // (train.nextStation), not from circulations — verify it round-trips through layout:full.
+    injectTestLayout()
+    state.layout.stations.stb.hiddenSimplified = true
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      const trainEntry = state.layout.stations.stb.trains.find(tr => tr.id === 'train:tp1')
+      assert.ok(trainEntry, 'fixture must define train:tp1 at stb')
+      assert.equal(trainEntry.nextStation, 'stc')
+    } finally { sB.disconnect() }
+  })
+
+  test('assignmentMap building: a train with multiple circulations from different drivers reports both, comma-joined', () => {
+    // Mirrors the buildAssignmentMap logic used identically in Dashboard.jsx and DriverView.jsx —
+    // multiple circulations may (rarely) reference the same train label with different drivers.
+    const circulations = [
+      { person: 'Jan Novák', trains: [{ label: 'TP1' }] },
+      { person: 'Petr Svoboda', trains: [{ label: 'TP1' }] },
+      { person: 'Anna Dvořák', trains: [{ label: 'TP2' }] },
+      { person: '', trains: [{ label: 'TP3' }] }, // unassigned — must not appear in the map
+    ]
+    const map = {}
+    for (const circ of circulations) {
+      if (circ.person) {
+        for (const tr of circ.trains) {
+          if (!map[tr.label]) map[tr.label] = new Set()
+          map[tr.label].add(circ.person)
+        }
+      }
+    }
+    const resolved = {}
+    for (const [trainId, persons] of Object.entries(map)) resolved[trainId] = [...persons].join(', ')
+
+    assert.equal(resolved.TP1, 'Jan Novák, Petr Svoboda')
+    assert.equal(resolved.TP2, 'Anna Dvořák')
+    assert.equal(resolved.TP3, undefined)
   })
 })

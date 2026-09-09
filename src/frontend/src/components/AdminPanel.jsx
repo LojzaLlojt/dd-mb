@@ -460,7 +460,6 @@ export default function AdminPanel() {
   const [timetableUploading, setTimetableUploading] = useState(false)
   const [timetableMsg, setTimetableMsg] = useState('')
   const [confirmAction, setConfirmAction] = useState(null) // 'delete' | 'reset'
-  const [saveMsg, setSaveMsg] = useState('')
   const [expandedStation, setExpandedStation] = useState(null)
   const [soundLibraryOpen, setSoundLibraryOpen] = useState(false)
   const [timetableLibOpen, setTimetableLibOpen] = useState(false)
@@ -595,13 +594,6 @@ export default function AdminPanel() {
   async function handleReset() {
     const res = await fetch('/api/admin/reset', { method: 'POST', headers: authHeader() })
     if (res.ok) setConfirmAction(null)
-  }
-
-  // ── Save state ──────────────────────────────────────────────────────────────
-  async function handleSave() {
-    const res = await fetch('/api/admin/save', { method: 'POST', headers: authHeader() })
-    setSaveMsg(res.ok ? '✓ Saved' : '✗ Error')
-    setTimeout(() => setSaveMsg(''), 3000)
   }
 
   async function handleSoundUpload(e) {
@@ -910,14 +902,6 @@ export default function AdminPanel() {
         <section className="bg-gray-900 rounded-xl border border-gray-800 p-4">
           <div className="flex gap-2 flex-wrap">
             <button
-              onClick={handleSave}
-              className="btn-touch px-3 py-2 bg-blue-700 hover:bg-blue-600 text-white text-sm rounded-lg flex items-center gap-2"
-            >
-              <Save className="w-4 h-4" />
-              {t(lang, 'admin_save_layout')}
-              {saveMsg && <span className="text-xs text-gray-400">{saveMsg}</span>}
-            </button>
-            <button
               onClick={() => setConfirmAction('reset')}
               disabled={!layout}
               className="btn-touch px-3 py-2 bg-amber-700 hover:bg-amber-600 text-white text-sm rounded-lg flex items-center gap-2 disabled:opacity-40"
@@ -1063,6 +1047,15 @@ export default function AdminPanel() {
                                 body: JSON.stringify({ blockSlots: { [resolvedId]: count } }),
                               })
                             }
+                            const defaultSlot = (st.defaultBlockSlot || {})[resolvedId] || 0
+                            const setDefaultSlot = async (slot) => {
+                              if (!resolvedId) return
+                              await fetch(`/api/admin/station/${st.id}`, {
+                                method: 'PATCH',
+                                headers: { ...authHeader(), 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ defaultBlockSlot: { [resolvedId]: slot } }),
+                              })
+                            }
 
                             return (
                               <div key={nb} className="space-y-1">
@@ -1088,6 +1081,22 @@ export default function AdminPanel() {
                                         onClick={() => setSlotCount(slotCount + 1)}
                                         className="w-6 h-6 flex items-center justify-center rounded bg-gray-800 hover:bg-gray-700 text-gray-400"
                                       ><Plus className="w-3 h-3" /></button>
+                                    </div>
+                                  )}
+                                  {/* Default block slot used when offering without an explicit slot picker — only relevant
+                                      for stations using the simplified driver view (no slot-picker UI there) */}
+                                  {resolvedId && slotCount > 1 && st.hiddenSimplified && (
+                                    <div className="flex items-center gap-1">
+                                      <span className="text-xs text-gray-500">{t(lang, 'admin_default_block_label')}</span>
+                                      <select
+                                        value={defaultSlot}
+                                        onChange={e => setDefaultSlot(parseInt(e.target.value, 10))}
+                                        className="bg-gray-800 border border-gray-700 rounded px-1.5 py-1 text-xs text-gray-200 focus:outline-none focus:border-gray-400"
+                                      >
+                                        {Array.from({ length: slotCount }, (_, i) => (
+                                          <option key={i} value={i}>{i + 1}</option>
+                                        ))}
+                                      </select>
                                     </div>
                                   )}
                                   <div className="flex rounded-lg overflow-hidden border border-gray-700">

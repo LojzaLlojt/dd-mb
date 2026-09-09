@@ -24,7 +24,7 @@ The panel is organised into the following sections:
 | **Import ZIP** | Upload the layout ZIP file |
 | **Sound Library** | Upload and manage alert sounds |
 | **Graphical Timetables** | Upload SVG timetable files (optional) |
-| **State Operation** | Save, reset or delete the current layout |
+| **State Operation** | Reset or delete the current layout |
 | **Session Time** | Mark trains as done up to a target time |
 | **Model Time** | Internal clock control |
 | **Time Synchronisation** | Broadcast or receive model time (Client/Server) |
@@ -40,7 +40,7 @@ The panel is organised into the following sections:
 
 ### Import ZIP
 
-Upload a `.zip` file that contains the layout definition. This replaces the currently active layout.
+Upload a `.zip` file that contains the layout definition. This replaces the currently active layout. See [INITIAL_SETUP.md](./INITIAL_SETUP.md) for creating layout file.
 
 > [!WARNING]
 > Importing a new ZIP resets all train states and dispatcher sessions.
@@ -65,11 +65,7 @@ Upload one or more SVG timetable files. Uploaded timetables become available in 
 
 ### State Operation
 
-Three buttons control the overall lifecycle of a session:
-
-#### Save State
-
-Writes the complete current state (trains, blocks, messages, configuration) to the server's state file.
+Two buttons control the overall lifecycle of a session:
 
 #### Reset Layout
 
@@ -181,7 +177,7 @@ Panel je rozdělen do následujících sekcí:
 | **Import ZIP** | Nahrání ZIP souboru s layoutem |
 | **Knihovna zvuků** | Nahrání a správa upozornění |
 | **Grafické jízdní řády** | Nahrání SVG souborů jízdních řádů (volitelné) |
-| **Správa stavu** | Uložení, resetování nebo smazání layoutu |
+| **Správa stavu** | Resetování nebo smazání layoutu |
 | **Čas relace** | Označení vlaků jako dokončených do cílového času |
 | **Modelový čas** | Ovládání interních hodin |
 | **Synchronizace času** | Příjem nebo vysílání modelového času (Client/Server) |
@@ -197,7 +193,7 @@ Panel je rozdělen do následujících sekcí:
 
 ### Import ZIP
 
-Nahrajte `.zip` soubor s definicí layoutu. Nahradí aktuálně aktivní layout.
+Nahrajte `.zip` soubor s definicí layoutu. Nahradí aktuálně aktivní layout. Postup vytvoření souboru s layoutem najdete v [INITIAL_SETUP.md](./INITIAL_SETUP.md).
 
 > [!WARNING]
 > Import nového ZIP resetuje všechny stavy vlaků a relace výpravčích.
@@ -222,11 +218,7 @@ Nahrajte jeden nebo více SVG souborů s jízdními řády. Nahrané jízdní ř
 
 ### Správa stavu
 
-Tři tlačítka ovládají životní cyklus relace:
-
-#### Uložit stav
-
-Zapíše kompletní aktuální stav (vlaky, bloky, zprávy, konfigurace) do souboru stavu na serveru.
+Dvě tlačítka ovládají životní cyklus relace:
 
 #### Reset layoutu
 
@@ -322,7 +314,7 @@ Panel je rozdelený do nasledujúcich sekcií:
 | **Import ZIP** | Nahranie ZIP súboru s layoutom |
 | **Knižnica zvukov** | Nahranie a správa upozornení |
 | **Grafické cestovné poriadky** | Nahranie SVG súborov cestovných poriadkov (voliteľné) |
-| **Správa stavu** | Uloženie, resetovanie alebo zmazanie layoutu |
+| **Správa stavu** | Resetovanie alebo zmazanie layoutu |
 | **Čas relácie** | Označenie vlakov ako dokončených do cieľového času |
 | **Modelový čas** | Ovládanie interných hodín |
 | **Synchronizácia času** | Príjem alebo vysielanie modelového času (Client/Server) |
@@ -338,7 +330,7 @@ Panel je rozdelený do nasledujúcich sekcií:
 
 ### Import ZIP
 
-Nahrajte `.zip` súbor s definíciou layoutu. Nahradí aktuálne aktívny layout.
+Nahrajte `.zip` súbor s definíciou layoutu. Nahradí aktuálne aktívny layout. Postup vytvorenia súboru s layoutom nájdete v [INITIAL_SETUP.md](./INITIAL_SETUP.md).
 
 > [!WARNING]
 > Import nového ZIP resetuje všetky stavy vlakov a relácie výpravcov.
@@ -362,10 +354,6 @@ Nahrajte jeden alebo viac SVG súborov cestovných poriadkov. Nahrané cestovné
 ---
 
 ### Správa stavu
-
-#### Uložiť stav
-
-Zapíše kompletný aktuálny stav (vlaky, bloky, správy, konfigurácia) do súboru stavu na serveri.
 
 #### Reset layoutu
 
@@ -452,7 +440,7 @@ Panel jest podzielony na następujące sekcje:
 | **Import ZIP** | Przesłanie pliku ZIP z układem torów |
 | **Biblioteka dźwięków** | Przesyłanie i zarządzanie dźwiękami alertów |
 | **Graficzne rozkłady jazdy** | Przesyłanie plików SVG rozkładów (opcjonalne) |
-| **Zarządzanie stanem** | Zapisz, resetuj lub usuń bieżący układ |
+| **Zarządzanie stanem** | Resetuj lub usuń bieżący układ |
 | **Czas sesji** | Oznacz pociągi jako zakończone do docelowego czasu |
 | **Czas modelowy** | Sterowanie wewnętrznym zegarem |
 | **Synchronizacja czasu** | Odbiór lub nadawanie czasu modelowego (Client/Server) |
@@ -468,7 +456,7 @@ Panel jest podzielony na następujące sekcje:
 
 ### Import ZIP
 
-Prześlij plik `.zip` z definicją układu torów. Zastępuje aktualnie aktywny układ.
+Prześlij plik `.zip` z definicją układu torów. Zastępuje aktualnie aktywny układ. Sposób tworzenia pliku układu opisano w [INITIAL_SETUP.md](./INITIAL_SETUP.md).
 
 > [!WARNING]
 > Import nowego ZIP resetuje wszystkie stany pociągów i sesje dyżurnych.
@@ -492,10 +480,6 @@ Prześlij jeden lub więcej plików SVG z rozkładami jazdy. Staną się dostęp
 ---
 
 ### Zarządzanie stanem
-
-#### Zapisz stan
-
-Zapisuje kompletny bieżący stan (pociągi, bloki, wiadomości, konfiguracja) do pliku stanu na serwerze.
 
 #### Resetuj układ
 
@@ -582,7 +566,7 @@ Das Panel ist in folgende Abschnitte unterteilt:
 | **ZIP importieren** | Layout-ZIP-Datei hochladen |
 | **Soundbibliothek** | Alarmsounds hochladen und verwalten |
 | **Grafische Fahrpläne** | SVG-Fahrpläne hochladen (optional) |
-| **Statusverwaltung** | Aktuelles Layout speichern, zurücksetzen oder löschen |
+| **Statusverwaltung** | Aktuelles Layout zurücksetzen oder löschen |
 | **Sitzungszeit** | Züge bis zu einem Zielzeitpunkt als erledigt markieren |
 | **Modellzeit** | Steuerung der internen Uhr |
 | **Zeitsynchronisation** | Modellzeit empfangen oder senden (Client/Server) |
@@ -598,7 +582,7 @@ Das Panel ist in folgende Abschnitte unterteilt:
 
 ### ZIP importieren
 
-Laden Sie eine `.zip`-Datei mit der Layout-Definition hoch. Sie ersetzt das aktuell aktive Layout.
+Laden Sie eine `.zip`-Datei mit der Layout-Definition hoch. Sie ersetzt das aktuell aktive Layout. Wie die Layout-Datei erstellt wird, ist in [INITIAL_SETUP.md](./INITIAL_SETUP.md) beschrieben.
 
 > [!WARNING]
 > Ein neuer ZIP-Import setzt alle Zugzustände und Fahrdienstleiter-Sitzungen zurück.
@@ -622,10 +606,6 @@ Laden Sie eine oder mehrere SVG-Fahrplandateien hoch. Sie stehen danach im Fahrd
 ---
 
 ### Statusverwaltung
-
-#### Status speichern
-
-Schreibt den vollständigen aktuellen Zustand (Züge, Blöcke, Nachrichten, Konfiguration) in die Zustandsdatei auf dem Server.
 
 #### Layout zurücksetzen
 
@@ -712,7 +692,7 @@ A panel a következő szekciókra oszlik:
 | **ZIP importálása** | Layout ZIP-fájl feltöltése |
 | **Hangkönyvtár** | Figyelmeztető hangok feltöltése és kezelése |
 | **Grafikus menetrendek** | SVG menetrend-fájlok feltöltése (opcionális) |
-| **Állapotkezelés** | Az aktuális layout mentése, visszaállítása vagy törlése |
+| **Állapotkezelés** | Az aktuális layout visszaállítása vagy törlése |
 | **Munkamenet-idő** | Vonatok befejezettnek jelölése egy célpont időpontig |
 | **Modellszemléleti idő** | Belső óra vezérlése |
 | **Időszinkronizálás** | Modellidő fogadása vagy sugárzása (Client/Server) |
@@ -728,7 +708,7 @@ A panel a következő szekciókra oszlik:
 
 ### ZIP importálása
 
-Töltsön fel egy `.zip` fájlt a layout definíciójával. Ez felváltja a jelenleg aktív layoutot.
+Töltsön fel egy `.zip` fájlt a layout definíciójával. Ez felváltja a jelenleg aktív layoutot. A layout fájl létrehozásának menetéért lásd: [INITIAL_SETUP.md](./INITIAL_SETUP.md).
 
 > [!WARNING]
 > Az új ZIP importálása visszaállítja az összes vonat állapotát és a forgalmi szolgálatos munkameneteket.
@@ -752,10 +732,6 @@ Töltsön fel egy vagy több SVG menetrend-fájlt. Ezek elérhetővé válnak a 
 ---
 
 ### Állapotkezelés
-
-#### Állapot mentése
-
-Az aktuális teljes állapotot (vonatok, blokkok, üzenetek, konfiguráció) a szerver állapotfájljába írja.
 
 #### Layout visszaállítása
 
