@@ -108,7 +108,18 @@ body {
 /* ── Background remaps ─────────────────────────────────────────────── */
 [data-theme="light"] .bg-gray-950  { background-color: #e8edf2; }
 [data-theme="light"] .bg-gray-900  { background-color: #ffffff; }
-[data-theme="light"] .bg-gray-800  { background-color: #e8edf2; }
+/* gray-800 previously equaled the gray-950 page bg (1:1 contrast — panels, inputs
+   and badges nested directly on the page were invisible). Use white so nested
+   surfaces read as distinct, crisp cards, matching gray-900. */
+[data-theme="light"] .bg-gray-800  { background-color: #ffffff; }
+/* But <button>/<label> elements using bg-gray-800 as their resting state (icon
+   buttons, menu items, cancel buttons, segmented toggles) sit on white panels
+   or the white header and were invisible when white too — same bug reported
+   for the Cancel / Open Timetables / Messages buttons. Darken just the
+   clickable elements so every such button stays visible; cards/inputs/badges
+   using bg-gray-800 (the rule above) keep the white surface look. */
+[data-theme="light"] button.bg-gray-800,
+[data-theme="light"] label.bg-gray-800 { background-color: #d1d9e0; }
 [data-theme="light"] .bg-gray-700  { background-color: #d1d9e0; }
 /* gray-600/500: medium blue-gray — selected toggle buttons get dark text (~7:1 contrast) */
 [data-theme="light"] .bg-gray-600  { background-color: #94a3b8; }
@@ -119,6 +130,16 @@ body {
 [data-theme="light"] .hover\:bg-gray-800:hover { background-color: #d1d9e0; }
 [data-theme="light"] .hover\:bg-gray-700:hover { background-color: #b8c4cf; }
 [data-theme="light"] .hover\:bg-gray-600:hover { background-color: #64748b; }
+/* bg-blue-800 (pagination buttons) was unmapped — stayed dark navy #1e40af with
+   near-black text (from the generic text-white remap below). Brighten it so it
+   reads clearly against the light page; white text is restored below. */
+[data-theme="light"] .bg-blue-800 { background-color: #2563eb; }
+/* bg-blue-700 (ON/active badge pills — "Show assignments", "Active on top", etc.) was
+   also unmapped and stayed a darker native blue. Pin to the same bright blue. */
+[data-theme="light"] .bg-blue-700 { background-color: #2563eb; }
+/* bg-blue-600 (burger-menu language/theme toggle "selected" state) — pin it to the
+   same bright blue as bg-blue-800 above so all light-theme blue buttons match. */
+[data-theme="light"] .bg-blue-600 { background-color: #2563eb; }
 /* Message hover buttons (hover:bg-white/10 used on dark bg in dark mode) */
 [data-theme="light"] .hover\:bg-white\/10:hover { background-color: rgba(0,0,0,0.08); }
 
@@ -144,9 +165,9 @@ body {
 [data-theme="light"] .text-gray-200 { color: #1a2233; }
 [data-theme="light"] .text-gray-300 { color: #2d3a4a; }
 [data-theme="light"] .text-gray-400 { color: #4a5568; }
-[data-theme="light"] .text-gray-500 { color: #64748b; }
-[data-theme="light"] .text-gray-600 { color: #8a9ab0; }
-[data-theme="light"] .text-gray-700 { color: #8a9ab0; }
+[data-theme="light"] .text-gray-500 { color: #56687d; }
+[data-theme="light"] .text-gray-600 { color: #475569; }
+[data-theme="light"] .text-gray-700 { color: #334155; }
 /* text-gray-900 is on white buttons (confirm dialog) — leave black, it's correct */
 
 /* text-white: globally remapped to near-black for row content text (train ID, station
@@ -160,6 +181,7 @@ body {
 [data-theme="light"] button.bg-green-600,
 [data-theme="light"] button.bg-red-800,
 [data-theme="light"] button.bg-red-700,
+[data-theme="light"] button.bg-blue-800,
 [data-theme="light"] button.bg-blue-700,
 [data-theme="light"] button.bg-blue-600,
 [data-theme="light"] button.bg-amber-700,

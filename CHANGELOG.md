@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v26-10-10]
+
+### Fixed
+
+- Button graphics aligned in simplified end station.
+- Removed "Ring" button for arriving train to simplified view.
+
+### Changed
+
+- Light theme reworked to increase contrast.
+
 ## [v26-09-09]
 
 ### Added

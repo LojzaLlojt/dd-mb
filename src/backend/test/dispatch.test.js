@@ -2568,12 +2568,14 @@ describe('28. Simplified end station: adding another train in parallel on a mult
 })
 
 describe('29. Simplified driver view: pure "add another train" capacity helper', async () => {
-  let resolveNextNeighborId, computeActiveNeighborTargets, canAddMoreTrains
+  let resolveNextNeighborId, resolvePrevNeighborId, ringableNeighbors, computeActiveNeighborTargets, canAddMoreTrains
 
   before(async () => {
     const helperPath = pathToFileURL(path.resolve(__dirname, '../../frontend/src/utils/simplifiedDriverSlots.js')).href
     const helpers = await import(helperPath)
     resolveNextNeighborId = helpers.resolveNextNeighborId
+    resolvePrevNeighborId = helpers.resolvePrevNeighborId
+    ringableNeighbors = helpers.ringableNeighbors
     computeActiveNeighborTargets = helpers.computeActiveNeighborTargets
     canAddMoreTrains = helpers.canAddMoreTrains
   })
@@ -2602,6 +2604,47 @@ describe('29. Simplified driver view: pure "add another train" capacity helper',
 
   test('resolveNextNeighborId: returns null when nothing matches', () => {
     assert.equal(resolveNextNeighborId({ nextStation: 'unknown-station' }, stations), null)
+  })
+
+  test('resolvePrevNeighborId: returns null when the train has no prevStation', () => {
+    assert.equal(resolvePrevNeighborId({ prevStation: '' }, stations), null)
+    assert.equal(resolvePrevNeighborId(null, stations), null)
+  })
+
+  test('resolvePrevNeighborId: resolves an exact station-ID match', () => {
+    assert.equal(resolvePrevNeighborId({ prevStation: 'stb' }, stations), 'stb')
+  })
+
+  test('resolvePrevNeighborId: resolves by station name (case-insensitive)', () => {
+    assert.equal(resolvePrevNeighborId({ prevStation: 'boreczek' }, stations), 'stb')
+  })
+
+  test('resolvePrevNeighborId: resolves by ID prefix match when name lookup fails', () => {
+    assert.equal(resolvePrevNeighborId({ prevStation: 'stc/extra' }, stations), 'stc')
+  })
+
+  test('resolvePrevNeighborId: returns null when nothing matches', () => {
+    assert.equal(resolvePrevNeighborId({ prevStation: 'unknown-station' }, stations), null)
+  })
+
+  test('ringableNeighbors: excludes the neighbor the train just arrived from (ringing it back makes no sense)', () => {
+    const allNeighbors = [{ id: 'stb', name: 'Boreczek' }, { id: 'stc', name: 'Cejc' }]
+    assert.deepEqual(ringableNeighbors(allNeighbors, 'stb'), [{ id: 'stc', name: 'Cejc' }])
+  })
+
+  test('ringableNeighbors: returns all neighbors unchanged when there is no previous neighbor (e.g. an extra train added here)', () => {
+    const allNeighbors = [{ id: 'stb', name: 'Boreczek' }, { id: 'stc', name: 'Cejc' }]
+    assert.deepEqual(ringableNeighbors(allNeighbors, null), allNeighbors)
+  })
+
+  test('ringableNeighbors: returns all neighbors unchanged when the previous neighbor is not among them', () => {
+    const allNeighbors = [{ id: 'stb', name: 'Boreczek' }, { id: 'stc', name: 'Cejc' }]
+    assert.deepEqual(ringableNeighbors(allNeighbors, 'std'), allNeighbors)
+  })
+
+  test('ringableNeighbors: handles an empty/undefined neighbor list gracefully', () => {
+    assert.deepEqual(ringableNeighbors([], 'stb'), [])
+    assert.deepEqual(ringableNeighbors(undefined, 'stb'), [])
   })
 
   test('computeActiveNeighborTargets: maps active trains to their resolved destinations, skipping terminus/unresolved trains', () => {

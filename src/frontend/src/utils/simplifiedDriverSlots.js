@@ -19,6 +19,31 @@ export function resolveNextNeighborId(trainInfo, stations) {
 }
 
 /**
+ * Resolves a train's previous-station reference (name, abbreviation, or ID) to an actual station
+ * ID present in the layout. Mirrors resolveNextNeighborId's resolution, applied to prevStation.
+ */
+export function resolvePrevNeighborId(trainInfo, stations) {
+  if (!trainInfo?.prevStation) return null
+  const layoutStations = stations || {}
+  if (layoutStations[trainInfo.prevStation]) return trainInfo.prevStation
+  return Object.keys(layoutStations).find(id => {
+    const s = layoutStations[id]
+    return s.name?.toLowerCase() === trainInfo.prevStation.toLowerCase() ||
+      id.toLowerCase().startsWith(trainInfo.prevStation.toLowerCase().split('/')[0])
+  }) || null
+}
+
+/**
+ * At a simplified terminus station, a driver can "ring" any neighbor to request a path. The
+ * neighbor the arrived train just came from already knows it arrived (it sent the train), so
+ * ringing it back makes no sense — filter it out of the ring-able neighbor list.
+ */
+export function ringableNeighbors(allNeighbors, prevNeighborId) {
+  if (!prevNeighborId) return allNeighbors || []
+  return (allNeighbors || []).filter(nb => nb.id !== prevNeighborId)
+}
+
+/**
  * Given the trains currently active at a simplified station, returns the list of neighbor
  * station IDs they are each heading towards (one entry per active train with a resolvable
  * destination; unresolvable/terminus trains are omitted).

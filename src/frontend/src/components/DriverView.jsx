@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useApp } from '../context/AppContext'
 import { t, translations } from '../i18n'
 import { resolveNeighborId } from '../utils'
-import { resolveNextNeighborId as resolveNextNeighborIdShared, computeActiveNeighborTargets, canAddMoreTrains as canAddMoreTrainsShared } from '../utils/simplifiedDriverSlots'
+import { resolveNextNeighborId as resolveNextNeighborIdShared, resolvePrevNeighborId as resolvePrevNeighborIdShared, ringableNeighbors, computeActiveNeighborTargets, canAddMoreTrains as canAddMoreTrainsShared } from '../utils/simplifiedDriverSlots'
 
 function getModelMinutes(clock) {
   if (!clock || !clock.running || !clock.realStartMs) {
@@ -193,6 +193,7 @@ export default function DriverView() {
   const infoBoxes = layout?.infoBoxes || {}
 
   const resolveNextNeighborId = useCallback((trainInfo) => resolveNextNeighborIdShared(trainInfo, layout?.stations), [layout])
+  const resolvePrevNeighborId = useCallback((trainInfo) => resolvePrevNeighborIdShared(trainInfo, layout?.stations), [layout])
 
   // Resolves a train's next-station display name (falls back to the raw nextStation text if the
   // station can't be resolved in the layout, e.g. an abbreviation for a station outside this layout).
@@ -246,9 +247,10 @@ export default function DriverView() {
     // instantly without a password, since no other station has taken the train yet
     const isOrigin = !!(trainInfo && !trainInfo.prevStation) || !!ts?.isExtra
     const nextNeighborId = resolveNextNeighborId(trainInfo)
+    const prevNeighborId = resolvePrevNeighborId(trainInfo)
     const notes = trainInfo?.notes || null
     const freightItems = parseFreightItems(trainInfo?.freightIds)
-    return { trainKey, ts, trainInfo, isExtraWithoutDest, isTerminus, isOrigin, nextNeighborId, notes, freightItems }
+    return { trainKey, ts, trainInfo, isExtraWithoutDest, isTerminus, isOrigin, nextNeighborId, prevNeighborId, notes, freightItems }
   }
 
   // Build all the derived per-train data needed to render a single "incoming train" card
@@ -423,7 +425,7 @@ export default function DriverView() {
             })}
 
             {myEntries.map(([trainKey, ts]) => {
-              const { trainInfo, isExtraWithoutDest, isTerminus, isOrigin, nextNeighborId, notes, freightItems } = buildMyCard(trainKey, ts)
+              const { trainInfo, isExtraWithoutDest, isTerminus, isOrigin, nextNeighborId, prevNeighborId, notes, freightItems } = buildMyCard(trainKey, ts)
               return (
                 <div key={`active-${trainKey}`} className="w-full flex flex-col gap-4" data-testid="driver-active">
                   <div className={`w-full rounded-2xl p-6 text-center shadow-lg ${
@@ -494,10 +496,11 @@ export default function DriverView() {
                       >{tm('driver_ring_next')}</button>
                     )}
 
-                    {/* End station: train stays here, so offer neighbor-ring buttons instead of an offer/ring flow */}
-                    {ts.status === 'arrived' && isTerminus && allNeighbors.length > 0 && (
+                    {/* End station: train stays here, so offer neighbor-ring buttons instead of an offer/ring flow.
+                        Exclude the neighbor the train just arrived from — it already knows the train is here. */}
+                    {ts.status === 'arrived' && isTerminus && ringableNeighbors(allNeighbors, prevNeighborId).length > 0 && (
                       <>
-                        {allNeighbors.map(({ id, name }) => (
+                        {ringableNeighbors(allNeighbors, prevNeighborId).map(({ id, name }) => (
                           <button
                             key={id}
                             onClick={() => emit('station:alert', { stationId, targetStationId: id })}
@@ -591,14 +594,14 @@ export default function DriverView() {
                     {hasPrevUpcoming && (
                       <button
                         onClick={() => setUpcomingPage(0)}
-                        className="flex-1 min-h-12 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 text-base font-medium shadow-md transition-colors"
+                        className="flex-1 min-h-12 rounded-xl bg-blue-800 hover:bg-blue-700 text-white text-base font-semibold shadow-md transition-colors"
                         data-testid="driver-upcoming-to-start"
                       >{tm('driver_to_start')}</button>
                     )}
                     {hasPrevUpcoming && (
                       <button
                         onClick={() => setUpcomingPage(p => Math.max(0, p - 1))}
-                        className="flex-1 min-h-12 rounded-xl bg-gray-800 hover:bg-gray-700 text-gray-200 text-base font-medium shadow-md transition-colors"
+                        className="flex-1 min-h-12 rounded-xl bg-blue-800 hover:bg-blue-700 text-white text-base font-semibold shadow-md transition-colors"
                         data-testid="driver-upcoming-back"
                       >{tm('driver_back')}</button>
                     )}

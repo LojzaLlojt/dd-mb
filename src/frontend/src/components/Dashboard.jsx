@@ -224,7 +224,7 @@ function ConfirmModal({ message, onConfirm, onCancel, lang: l, children }) {
         <p className="text-gray-100 text-sm">{message}</p>
         {children}
         <div className="flex gap-3">
-          <button onClick={onCancel} className="flex-1 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium">{t(l, 'cancel_btn')}</button>
+          <button onClick={onCancel} className="flex-1 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-200 text-sm font-medium">{t(l, 'cancel_btn')}</button>
           <button onClick={onConfirm} className="flex-1 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold">{t(l, 'confirm_btn')}</button>
         </div>
       </div>
@@ -254,7 +254,7 @@ function RemovalAuthModal({ trainId, onConfirm, onCancel, error, children, lang:
         </div>
         {children}
         <div className="flex gap-3">
-          <button onClick={onCancel} className="flex-1 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium">{t(l, 'cancel_btn')}</button>
+          <button onClick={onCancel} className="flex-1 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-200 text-sm font-medium">{t(l, 'cancel_btn')}</button>
           <button onClick={() => onConfirm(pw)} className="flex-1 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-white text-sm font-semibold">{t(l, 'confirm_btn')}</button>
         </div>
       </div>
@@ -1836,7 +1836,7 @@ export default function Dashboard() {
         {timetables.length === 1 && (
           <button
             onClick={() => openTimetable(timetables[0])}
-            className="btn-touch flex-shrink-0 px-2 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs flex items-center gap-1 whitespace-nowrap"
+            className="btn-touch flex-shrink-0 px-2 py-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-200 text-xs flex items-center gap-1 whitespace-nowrap"
             title={t(lang, 'timetable_open')}
           >
             <BarChart2 className="w-4 h-4 flex-shrink-0" />
@@ -1848,7 +1848,7 @@ export default function Dashboard() {
             <button
               ref={timetablePickerBtnRef}
               onClick={() => setShowTimetablePicker(v => !v)}
-              className="btn-touch px-2 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs flex items-center gap-1 whitespace-nowrap"
+              className="btn-touch px-2 py-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 text-gray-200 text-xs flex items-center gap-1 whitespace-nowrap"
               title={t(lang, 'timetable_open')}
             >
               <BarChart2 className="w-4 h-4 flex-shrink-0" />
@@ -1881,7 +1881,7 @@ export default function Dashboard() {
           className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all ${
             hasUnread
               ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/50 animate-pulse scale-105'
-              : 'bg-gray-800 text-gray-500 hover:bg-gray-700 hover:text-gray-200'
+              : 'bg-gray-700 text-gray-400 hover:bg-gray-600 hover:text-gray-200'
           }`}
           title={t(lang, 'msg_button')}
         >
@@ -2412,10 +2412,10 @@ export default function Dashboard() {
               <h2 className="text-gray-100 font-semibold text-lg">{t(lang, 'about_title')}</h2>
             </div>
             <p className="text-gray-300 text-sm mb-1">{t(lang, 'about_text')}</p>
-            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-09-06</p>
+            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-10-10</p>
             <button
               onClick={() => setShowAbout(false)}
-              className="mt-5 w-full bg-gray-700 hover:bg-gray-600 text-gray-200 rounded-lg py-2 text-sm font-medium transition-colors"
+              className="mt-5 w-full bg-blue-700 hover:bg-blue-600 text-white rounded-lg py-2 text-sm font-medium transition-colors"
             >
               OK
             </button>
