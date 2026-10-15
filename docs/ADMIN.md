@@ -113,8 +113,9 @@ When using **Client** or **Server** mode, configure the protocol, multicast addr
 
 ### Circulations (optional)
 
-Import a `circulations.svg` file exported from a working timetable tool. This populates the **Rosters** portal with driver-circulation assignments.
+Import a `circulations.svg` file exported from a working timetable tool, or a JSON file with the same roster/train data. This populates the **Rosters** portal with driver-circulation assignments.
 
+- The JSON file must be an object keyed by roster ID, e.g. `{ "01": { "Trains": "Os 4700;Os 4701" } }`, where `Trains` is a `;`-separated list of train IDs.
 - Once imported, the total number of imported circulations is displayed.
 - Circulations can be deleted if the Rosters feature is not used.
 
@@ -259,7 +260,9 @@ Ovládá interní hodiny DD-MB, pokud není synchronizace s externím zdrojem.
 
 ### Turnusy (volitelné)
 
-Importujte soubor `circulations.svg` exportovaný z nástroje Grafikon. Naplní portál **Turnusy** k přiřazení strojvedoucích k oběhům.
+Importujte soubor `circulations.svg` exportovaný z nástroje Grafikon, nebo soubor JSON se stejnými daty o turnusech a vlacích. Naplní portál **Turnusy** k přiřazení strojvedoucích k oběhům.
+
+- Soubor JSON musí být objekt klíčovaný ID turnusu, např. `{ "01": { "Trains": "Os 4700;Os 4701" } }`, kde `Trains` je seznam ID vlaků oddělených `;`.
 
 Viz [ROSTERS.md](./ROSTERS.md) pro podrobnosti o práci s Turnusy.
 
@@ -389,7 +392,9 @@ Ovláda interné hodiny DD-MB. Nastavte počiatočný čas a rýchlosť prehráv
 
 ### Turnusy (voliteľné)
 
-Importujte súbor `circulations.svg` exportovaný z nástroja Grafikon. Naplní portál **Turnusy** na priradenie strojvodcov k obehom.
+Importujte súbor `circulations.svg` exportovaný z nástroja Grafikon, alebo súbor JSON s rovnakými údajmi o turnusoch a vlakoch. Naplní portál **Turnusy** na priradenie strojvodcov k obehom.
+
+- Súbor JSON musí byť objekt kľúčovaný ID turnusu, napr. `{ "01": { "Trains": "Os 4700;Os 4701" } }`, kde `Trains` je zoznam ID vlakov oddelených `;`.
 
 Pozri [ROSTERS.md](./ROSTERS.md) pre podrobnosti o práci s Turnusmi.
 
@@ -515,7 +520,9 @@ Steruje wewnętrznym zegarem DD-MB. Ustaw czas startowy i prędkość odtwarzani
 
 ### Turnusy (opcjonalne)
 
-Zaimportuj plik `circulations.svg` eksportowany z narzędzia Grafikon. Wypełni portal **Turnusy** umożliwiając przypisanie maszynistów do obiegów.
+Zaimportuj plik `circulations.svg` eksportowany z narzędzia Grafikon, albo plik JSON z tymi samymi danymi o turnusach i pociągach. Wypełni portal **Turnusy** umożliwiając przypisanie maszynistów do obiegów.
+
+- Plik JSON musi być obiektem indeksowanym ID turnusu, np. `{ "01": { "Trains": "Os 4700;Os 4701" } }`, gdzie `Trains` to lista ID pociągów oddzielonych znakiem `;`.
 
 Zobacz [ROSTERS.md](./ROSTERS.md) po szczegóły dotyczące pracy z Turnusami.
 
@@ -641,7 +648,9 @@ Steuert die interne Uhr von DD-MB. Stellen Sie Startzeit und Wiedergabegeschwind
 
 ### Turnusse (optional)
 
-Importieren Sie eine `circulations.svg`-Datei, die aus dem Grafikon-Tool exportiert wurde. Befüllt das **Turnusse**-Portal zur Zuweisung von Triebfahrzeugführern zu Umläufen.
+Importieren Sie eine `circulations.svg`-Datei, die aus dem Grafikon-Tool exportiert wurde, oder eine JSON-Datei mit denselben Turnus-/Zugdaten. Befüllt das **Turnusse**-Portal zur Zuweisung von Triebfahrzeugführern zu Umläufen.
+
+- Die JSON-Datei muss ein Objekt sein, das nach Turnus-ID indiziert ist, z. B. `{ "01": { "Trains": "Os 4700;Os 4701" } }`, wobei `Trains` eine durch `;` getrennte Liste von Zug-IDs ist.
 
 Siehe [ROSTERS.md](./ROSTERS.md) für Details zur Arbeit mit Turnussen.
 
@@ -767,7 +776,9 @@ A DD-MB belső óráját vezérli. Állítsa be a kezdési időt és a lejátsz�
 
 ### Turnuszok (opcionális)
 
-Importáljon egy `circulations.svg` fájlt, amelyet a Grafikon eszközből exportált. Ez feltölti a **Turnuszok** portált a mozdonyvezető–forgalmi rend párosítások kezeléséhez.
+Importáljon egy `circulations.svg` fájlt, amelyet a Grafikon eszközből exportált, vagy egy JSON fájlt ugyanazokkal a turnusz/vonat adatokkal. Ez feltölti a **Turnuszok** portált a mozdonyvezető–forgalmi rend párosítások kezeléséhez.
+
+- A JSON fájlnak turnusz ID szerint indexelt objektumnak kell lennie, pl. `{ "01": { "Trains": "Os 4700;Os 4701" } }`, ahol a `Trains` a vonat ID-k `;` karakterrel elválasztott listája.
 
 Lásd: [ROSTERS.md](./ROSTERS.md) a Turnuszok használatának részleteiért.
 

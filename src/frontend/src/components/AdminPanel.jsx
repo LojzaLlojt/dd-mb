@@ -356,9 +356,11 @@ function TimeAdvanceSection({ authHeader, lang: l }) {
 function CirculationsSection({ authHeader, lang: l }) {
   const [count, setCount] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [busyJson, setBusyJson] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [msg, setMsg] = useState(null)
   const inputRef = useRef(null)
+  const jsonInputRef = useRef(null)
 
   useEffect(() => {
     fetch('/api/circulations', { headers: authHeader() })
@@ -384,6 +386,25 @@ function CirculationsSection({ authHeader, lang: l }) {
       else setMsg({ ok: false, error: data.error })
     } catch (e) { setMsg({ ok: false, error: e.message }) }
     finally { setBusy(false); if (inputRef.current) inputRef.current.value = '' }
+  }
+
+  async function handleImportJson(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setBusyJson(true); setMsg(null)
+    const fd = new FormData()
+    fd.append('jsonfile', file)
+    try {
+      const res = await fetch('/api/admin/import-circulations-json', {
+        method: 'POST',
+        headers: authHeader(),
+        body: fd,
+      })
+      const data = await res.json()
+      if (res.ok) { setCount(data.count); setMsg({ ok: true, count: data.count }) }
+      else setMsg({ ok: false, error: data.error })
+    } catch (e) { setMsg({ ok: false, error: e.message }) }
+    finally { setBusyJson(false); if (jsonInputRef.current) jsonInputRef.current.value = '' }
   }
 
   async function handleDelete() {
@@ -414,22 +435,31 @@ function CirculationsSection({ authHeader, lang: l }) {
         )}
       </h2>
       <p className="text-xs text-gray-500">
-        Import <code className="text-gray-400">circulations.svg</code> to populate working timetables for the Rosters portal.
+        Import <code className="text-gray-400">circulations.svg</code> to populate working timetables for the Rosters portal, or import a JSON file with the same roster/train data.
       </p>
       <input ref={inputRef} type="file" accept=".svg" className={inputCls} onChange={handleImport} />
-      <div className="flex items-center gap-2">
+      <input ref={jsonInputRef} type="file" accept=".json" className={inputCls} onChange={handleImportJson} />
+      <div className="flex items-center gap-2 flex-wrap">
         <button
           onClick={() => inputRef.current?.click()}
-          disabled={busy || deleting}
+          disabled={busy || busyJson || deleting}
           className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-white text-sm"
         >
           <Upload className="w-4 h-4" />
           {busy ? '…' : t(l, 'admin_circulations_import')}
         </button>
+        <button
+          onClick={() => jsonInputRef.current?.click()}
+          disabled={busy || busyJson || deleting}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-white text-sm"
+        >
+          <Upload className="w-4 h-4" />
+          {busyJson ? '…' : t(l, 'admin_circulations_import_json')}
+        </button>
         {count > 0 && (
           <button
             onClick={handleDelete}
-            disabled={busy || deleting}
+            disabled={busy || busyJson || deleting}
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-red-900/60 hover:bg-red-800 disabled:opacity-50 text-red-400 text-sm"
           >
             <Trash2 className="w-4 h-4" />

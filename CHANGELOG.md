@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v26-10-15]
+
+### Added
+
+- JSON import option for Circulations (Rosters) in admin portal, alongside the existing SVG import.
+
 ## [v26-10-10]
 
 ### Fixed

@@ -2180,6 +2180,33 @@ function parseCirculationsSvg(svgBuffer) {
   return circulations
 }
 
+// ─── JSON circulation parser ───────────────────────────────────────────────────
+// Expected shape: { "<RosterID>": { "Trains": "<train ID>;<train ID>;..." }, ... }
+function parseCirculationsJson(jsonBuffer) {
+  let data
+  try {
+    data = JSON.parse(jsonBuffer.toString('utf8'))
+  } catch {
+    throw new Error('Invalid JSON file')
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('JSON file must be an object keyed by roster ID')
+  }
+
+  const circulations = []
+  for (const [name, info] of Object.entries(data)) {
+    // Tolerate a trailing colon in the key ("Trains:") as well as the plain "Trains" key.
+    const trainsStr = (info && (info.Trains ?? info['Trains:'])) || ''
+    const trains = String(trainsStr)
+      .split(';')
+      .map(s => s.trim())
+      .filter(Boolean)
+      .map(label => ({ label, hourStart: null, hourEnd: null }))
+    circulations.push({ id: uuidv4(), name, trains })
+  }
+  return circulations
+}
+
 // ─── Circulation import ───────────────────────────────────────────────────────
 const circulationUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } })
 
@@ -2187,6 +2214,18 @@ api.post('/admin/import-circulations', requireAuth('admin'), circulationUpload.s
   if (!req.file) return res.status(400).json({ error: 'No file' })
   try {
     const circulations = parseCirculationsSvg(req.file.buffer)
+    state.circulations = circulations
+    saveState()
+    res.json({ ok: true, count: circulations.length, circulations })
+  } catch (e) {
+    res.status(400).json({ error: e.message })
+  }
+})
+
+api.post('/admin/import-circulations-json', requireAuth('admin'), circulationUpload.single('jsonfile'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No file' })
+  try {
+    const circulations = parseCirculationsJson(req.file.buffer)
     state.circulations = circulations
     saveState()
     res.json({ ok: true, count: circulations.length, circulations })
