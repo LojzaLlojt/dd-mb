@@ -27,6 +27,7 @@
 - [Extra Train](#extra-train)
 - [Display Train Drivers](#display-train-drivers)
 - [Graphical Timetables](#graphical-timetables)
+- [Departure Board](#departure-board)
 - [Active on Top](#active-on-top)
 - [Station Log](#station-log)
 - [Messaging](#messaging)
@@ -67,6 +68,7 @@ Burger menu options:
 | **Notification sound** | Selects the alert sound played when an incoming train offer arrives. |
 | **Theme** | Switches between Dark (default) and Light theme. |
 | **Show Assignments** | Toggles display of assigned driver names per train (requires the Turnusy/Rosters feature). |
+| **Departure board** | Opens a live departure board for this station in a new window — shows upcoming/active trains with destination, direction, departure time and track. |
 | **Active on top** | Toggles sorting "active on top". |
 | **Reset sort order** | Shown only when "Active on top" is enabled. Restores the manual ordering of active trains to the default departure-time order. |
 | **About** | Shows app version and information. |
@@ -308,6 +310,14 @@ You can always click on train name in dispatcher view. This action will highligh
 
 ---
 
+### Departure Board
+
+Every station has a live **departure board**, opened from the burger menu's **Departure board** option. It opens in a new browser window/tab and shows the station's upcoming trains: Train ID, End station, Direction (next station), Departure time and Track (shown only once the train is actually in the station).
+
+Trains currently in the station are always listed first, followed by the remaining trains sorted by scheduled departure time. The board updates live as trains arrive, depart or are reassigned — no manual refresh is needed. It does not require a login, so it is suitable for a dedicated screen or a second monitor at the station.
+
+---
+
 ### Active on Top
 
 By default, trains are sorted by departure time as exported from Grafikon. In larger stations it can be useful to keep active trains at the top of the list. Enable **Active on top** from the burger menu to sort the train list into three groups, top to bottom: **completed**, **active**, **upcoming** — each group still sorted internally by departure time.
@@ -370,6 +380,7 @@ When there are unread incoming messages the button turns blue. If it comes from 
 - [Mimořádný vlak](#mimořádný-vlak)
 - [Zobrazení strojvedoucích](#zobrazení-strojvedoucích)
 - [Grafické jízdní řády](#grafické-jízdní-řády)
+- [Odjezdová tabule](#odjezdová-tabule)
 - [Aktivní nahoře](#aktivní-nahoře)
 - [Deník stanice](#deník-stanice)
 - [Zprávy](#zprávy)
@@ -410,6 +421,7 @@ Možnosti burger menu:
 | **Zvuk upozornění** | Vybírá zvuk upozornění přehrávaný při příchozí nabídce vlaku. |
 | **Motiv** | Přepíná mezi tmavým (výchozí) a světlým motivem. |
 | **Zobrazit přiřazení** | Přepíná zobrazení jména přiřazeného strojvedoucího u vlaku (vyžaduje funkci Turnusy). |
+| **Odjezdová tabule** | Otevře v novém okně živou odjezdovou tabuli pro tuto stanici — zobrazuje nadcházející/aktivní vlaky s cílovou stanicí, směrem, časem odjezdu a kolejí. |
 | **Aktivní nahoře** | Přepíná řazení „aktivní nahoře". |
 | **Resetovat řazení** | Zobrazí se pouze, když je zapnuto „Aktivní nahoře". Obnoví ruční řazení aktivních vlaků na výchozí řazení podle odjezdu. |
 | **O aplikaci** | Zobrazuje verzi a informace o aplikaci. |
@@ -651,6 +663,14 @@ Kdykoliv můžete kliknout na název vlaku v zobrazení výpravčího. Tato akce
 
 ---
 
+### Odjezdová tabule
+
+Každá stanice má živou **odjezdovou tabuli**, kterou lze otevřít z burger menu volbou **Odjezdová tabule**. Otevře se v novém okně/panelu prohlížeče a zobrazuje nadcházející vlaky stanice: číslo vlaku, cílovou stanici, směr (další stanici), čas odjezdu a kolej (zobrazenou až ve chvíli, kdy je vlak skutečně ve stanici).
+
+Vlaky aktuálně ve stanici jsou vždy uvedeny jako první, následované ostatními vlaky seřazenými podle plánovaného času odjezdu. Tabule se aktualizuje živě při příjezdu, odjezdu nebo změně koleje vlaku — není třeba ruční obnovení. Nevyžaduje přihlášení, takže je vhodná pro samostatnou obrazovku nebo druhý monitor ve stanici.
+
+---
+
 ### Aktivní nahoře
 
 Ve výchozím stavu je řazení prováděno podle času odjezdu, jak byl exportován z Grafikonu. Ve větších stanicích může být užitečné držet aktivní vlaky nahoře v seznamu. Zapněte **Aktivní nahoře** v burger menu, aby se seznam vlaků seřadil do tří skupin, shora dolů: **dokončené**, **aktivní**, **nadcházející** — každá skupina je uvnitř dále seřazena podle času odjezdu.
@@ -713,6 +733,7 @@ Pokud existují nepřečtené příchozí zprávy, tlačítko zmodrá. Pokud zpr
 - [Mimoriadny vlak](#mimoriadny-vlak)
 - [Zobrazenie rušňovodičov](#zobrazenie-rušňovodičov)
 - [Grafické cestovné poriadky](#grafické-cestovné-poriadky)
+- [Odchodová tabuľa](#odchodová-tabuľa)
 - [Aktívne navrchu](#aktívne-navrchu)
 - [Denník stanice](#denník-stanice)
 - [Správy](#správy)
@@ -753,6 +774,7 @@ Možnosti burger menu:
 | **Zvuk upozornenia** | Vyberá zvuk upozornenia prehrávaný pri prichádzajúcej ponuke vlaku. |
 | **Motív** | Prepína medzi tmavým (predvolené) a svetlým motívom. |
 | **Zobraziť priradenia** | Prepína zobrazenie mena priradeného rušňovodiča pri vlaku (vyžaduje funkciu Turnusy). |
+| **Odchodová tabuľa** | Otvorí v novom okne živú odchodovú tabuľu pre túto stanicu — zobrazuje nadchádzajúce/aktívne vlaky s cieľovou stanicou, smerom, časom odchodu a koľajou. |
 | **Aktívne navrchu** | Prepína zoradenie „aktívne navrchu". |
 | **Resetovať zoradenie** | Zobrazí sa iba vtedy, keď je zapnuté „Aktívne navrchu". Obnoví ručné zoradenie aktívnych vlakov na predvolené zoradenie podľa odchodu. |
 | **O aplikácii** | Zobrazuje verziu a informácie o aplikácii. |
@@ -994,6 +1016,14 @@ Kedykoľvek môžete kliknúť na názov vlaku v zobrazení výpravcu. Táto akc
 
 ---
 
+### Odchodová tabuľa
+
+Každá stanica má živú **odchodovú tabuľu**, ktorú možno otvoriť z burger menu voľbou **Odchodová tabuľa**. Otvorí sa v novom okne/paneli prehliadača a zobrazuje nadchádzajúce vlaky stanice: číslo vlaku, cieľovú stanicu, smer (ďalšiu stanicu), čas odchodu a koľaj (zobrazenú až vo chvíli, keď je vlak skutočne v stanici).
+
+Vlaky aktuálne v stanici sú vždy uvedené ako prvé, nasledované ostatnými vlakmi zoradenými podľa plánovaného času odchodu. Tabuľa sa aktualizuje živo pri príchode, odchode alebo zmene koľaje vlaku — nie je potrebné ručné obnovenie. Nevyžaduje prihlásenie, takže je vhodná pre samostatnú obrazovku alebo druhý monitor v stanici.
+
+---
+
 ### Aktívne navrchu
 
 V predvolenom stave sa zoradenie vykonáva podľa času odchodu, ako bol exportovaný z Grafikonu. Vo väčších staniciach môže byť užitočné držať aktívne vlaky navrchu zoznamu. Zapnite **Aktívne navrchu** v burger menu, aby sa zoznam vlakov zoradil do troch skupín, zhora nadol: **dokončené**, **aktívne**, **nadchádzajúce** — každá skupina je vnútri ďalej zoradená podľa času odchodu.
@@ -1056,6 +1086,7 @@ Ak existujú neprečítané prichádzajúce správy, tlačidlo zmodrie. Ak sprá
 - [Pociąg dodatkowy](#pociąg-dodatkowy)
 - [Wyświetlanie maszynistów](#wyświetlanie-maszynistów)
 - [Graficzne rozkłady jazdy](#graficzne-rozkłady-jazdy)
+- [Tablica odjazdów](#tablica-odjazdów)
 - [Aktywne na górze](#aktywne-na-górze)
 - [Dziennik stacji](#dziennik-stacji)
 - [Wiadomości](#wiadomości)
@@ -1096,6 +1127,7 @@ Opcje menu hamburger:
 | **Dźwięk powiadomienia** | Wybiera dźwięk alarmu odtwarzany przy przychodzącej ofercie pociągu. |
 | **Motyw** | Przełącza między motywem ciemnym (domyślny) a jasnym. |
 | **Pokaż przypisania** | Przełącza wyświetlanie imienia przypisanego maszynisty przy pociągu (wymaga funkcji Turnusy). |
+| **Tablica odjazdów** | Otwiera w nowym oknie na żywo tablicę odjazdów dla tej stacji — pokazuje nadchodzące/aktywne pociągi ze stacją docelową, kierunkiem, czasem odjazdu i torem. |
 | **Aktywne na górze** | Przełącza sortowanie „aktywne na górze". |
 | **Resetuj kolejność** | Widoczne tylko, gdy włączone jest „Aktywne na górze". Przywraca ręczne sortowanie aktywnych pociągów do domyślnego sortowania według odjazdu. |
 | **O aplikacji** | Pokazuje wersję i informacje o aplikacji. |
@@ -1337,6 +1369,14 @@ Zawsze możesz kliknąć nazwę pociągu w widoku dyżurnego. Ta czynność wyr�
 
 ---
 
+### Tablica odjazdów
+
+Każda stacja ma żywą **tablicę odjazdów**, otwieraną z menu hamburger opcją **Tablica odjazdów**. Otwiera się w nowym oknie/karcie przeglądarki i pokazuje nadchodzące pociągi stacji: numer pociągu, stację docelową, kierunek (następną stację), czas odjazdu i tor (widoczny dopiero, gdy pociąg faktycznie znajduje się na stacji).
+
+Pociągi aktualnie na stacji są zawsze wymienione jako pierwsze, a pozostałe pociągi są posortowane według planowanego czasu odjazdu. Tablica aktualizuje się na żywo wraz z przyjazdem, odjazdem lub zmianą toru pociągu — ręczne odświeżanie nie jest potrzebne. Nie wymaga logowania, więc nadaje się na osobny ekran lub drugi monitor na stacji.
+
+---
+
 ### Aktywne na górze
 
 Domyślnie sortowanie odbywa się według czasu odjazdu wyeksportowanego z Grafikonu. W większych stacjach przydatne może być utrzymywanie aktywnych pociągów na górze listy. Włącz **Aktywne na górze** w menu hamburger, aby posortować listę pociągów na trzy grupy, od góry do dołu: **zakończone**, **aktywne**, **nadchodzące** — każda grupa jest dodatkowo sortowana wewnętrznie według czasu odjazdu.
@@ -1399,6 +1439,7 @@ Gdy są nieprzeczytane wiadomości przychodzące, przycisk zmienia kolor na nieb
 - [Sonderzug](#sonderzug)
 - [Triebfahrzeugführer anzeigen](#triebfahrzeugführer-anzeigen)
 - [Grafische Fahrpläne](#grafische-fahrpläne)
+- [Abfahrtstafel](#abfahrtstafel)
 - [Aktive oben](#aktive-oben)
 - [Stationsprotokoll](#stationsprotokoll)
 - [Nachrichten](#nachrichten)
@@ -1439,6 +1480,7 @@ Optionen des Burger-Menüs:
 | **Benachrichtigungston** | Wählt den Alarmton, der bei einem eingehenden Zugangebot abgespielt wird. |
 | **Design** | Wechselt zwischen Dunkel (Standard) und Hell. |
 | **Zuweisungen anzeigen** | Schaltet die Anzeige des zugewiesenen Triebfahrzeugführernamens je Zug um (erfordert die Turnusse-Funktion). |
+| **Abfahrtstafel** | Öffnet in einem neuen Fenster eine Live-Abfahrtstafel für diese Station — zeigt anstehende/aktive Züge mit Zielbahnhof, Richtung, Abfahrtszeit und Gleis. |
 | **Aktive oben** | Schaltet die Sortierung „Aktive oben" um. |
 | **Sortierung zurücksetzen** | Wird nur angezeigt, wenn „Aktive oben" aktiviert ist. Setzt die manuelle Reihenfolge der aktiven Züge auf die Standard-Abfahrtszeit-Sortierung zurück. |
 | **Über** | Zeigt Version und Informationen zur App. |
@@ -1680,6 +1722,14 @@ Sie können jederzeit auf den Zugnamen in der Fahrdienstleiter-Ansicht klicken. 
 
 ---
 
+### Abfahrtstafel
+
+Jede Station verfügt über eine live **Abfahrtstafel**, die über die Burger-Menü-Option **Abfahrtstafel** geöffnet wird. Sie öffnet sich in einem neuen Browserfenster/-tab und zeigt die anstehenden Züge der Station: Zugnummer, Zielbahnhof, Richtung (nächste Station), Abfahrtszeit und Gleis (wird erst angezeigt, sobald sich der Zug tatsächlich in der Station befindet).
+
+Züge, die sich aktuell in der Station befinden, werden immer zuerst aufgeführt, gefolgt von den übrigen Zügen, sortiert nach planmäßiger Abfahrtszeit. Die Tafel aktualisiert sich live bei Ankunft, Abfahrt oder Gleisänderung eines Zuges — eine manuelle Aktualisierung ist nicht erforderlich. Sie erfordert keine Anmeldung und eignet sich daher für einen eigenen Bildschirm oder einen zweiten Monitor an der Station.
+
+---
+
 ### Aktive oben
 
 Standardmäßig erfolgt die Sortierung nach der aus Grafikon exportierten Abfahrtszeit. In größeren Stationen kann es nützlich sein, aktive Züge oben in der Liste zu halten. Aktivieren Sie **Aktive oben** im Burger-Menü, um die Zugliste in drei Gruppen von oben nach unten zu sortieren: **abgeschlossen**, **aktiv**, **bevorstehend** — jede Gruppe wird intern weiterhin nach Abfahrtszeit sortiert.
@@ -1742,6 +1792,7 @@ Wenn ungelesene eingehende Nachrichten vorhanden sind, wird die Schaltfläche bl
 - [Rendkívüli vonat](#rendkívüli-vonat)
 - [Mozdonyvezetők megjelenítése](#mozdonyvezetők-megjelenítése)
 - [Grafikus menetrendek](#grafikus-menetrendek)
+- [Indulási tábla](#indulási-tábla)
 - [Aktívak felül](#aktívak-felül)
 - [Állomási napló](#állomási-napló)
 - [Üzenetküldés](#üzenetküldés)
@@ -1782,6 +1833,7 @@ Hamburger menü opciók:
 | **Értesítési hang** | Kiválasztja az érkező vonatajánlatnál lejátszott riasztási hangot. |
 | **Téma** | Vált a sötét (alapértelmezett) és a világos téma között. |
 | **Hozzárendelések megjelenítése** | Kapcsolja a hozzárendelt mozdonyvezető nevének megjelenítését vonatonként (a Turnusok funkciót igényli). |
+| **Indulási tábla** | Új ablakban megnyitja az állomás élő indulási tábláját — megjeleníti a közelgő/aktív vonatokat végállomással, iránnyal, indulási idővel és vágánnyal. |
 | **Aktívak felül** | Kapcsolja az „aktívak felül" rendezést. |
 | **Rendezés visszaállítása** | Csak akkor jelenik meg, ha az „Aktívak felül" be van kapcsolva. Visszaállítja az aktív vonatok kézi sorrendjét az alapértelmezett indulási idő szerinti rendezésre. |
 | **Névjegy** | Megjeleníti az alkalmazás verzióját és információit. |
@@ -2020,6 +2072,14 @@ Megjelenik az elérhető menetrendek listája. Válasszon egyet, hogy új ablakb
 Ha a menetrend tartalmazza az aktuális állomást, az automatikusan kiemelésre kerül. Használja a nagyítósávot a kép nagyításához. Ha a modellidő aktív, bekapcsolható egy aktuális idő jelölő a könnyebb tájékozódás érdekében.
 
 Bármikor rákattinthat a vonat nevére a forgalomirányítói nézetben. Ez a művelet kiemeli a kiválasztott vonatot a grafikus menetrendben.
+
+---
+
+### Indulási tábla
+
+Minden állomáshoz tartozik egy élő **indulási tábla**, amely a hamburger menü **Indulási tábla** opciójával nyitható meg. Új böngészőablakban/lapon nyílik meg, és megjeleníti az állomás soron következő vonatait: vonatszám, végállomás, irány (következő állomás), indulási idő és vágány (csak akkor jelenik meg, ha a vonat ténylegesen az állomáson tartózkodik).
+
+Az állomáson jelenleg tartózkodó vonatok mindig elöl szerepelnek, őket a menetrend szerinti indulási idő alapján rendezett többi vonat követi. A tábla élőben frissül a vonat érkezésekor, indulásakor vagy vágányváltáskor — kézi frissítésre nincs szükség. Nem igényel bejelentkezést, így külön kijelzőre vagy az állomás második monitorára is alkalmas.
 
 ---
 

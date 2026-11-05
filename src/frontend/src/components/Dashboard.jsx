@@ -6,7 +6,7 @@ import { getActiveTrainKeys, getTrainActivityFlags, sortTrainsForDashboard } fro
 import {
   Menu, X, Plus, Minus, Check, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
   Info, Trash2, Bell, Undo2, LogOut, Globe, Train, MessageSquare, Send, BarChart2, ListCollapse,
-  Moon, Sun, Users, ArrowUpToLine, RotateCcw
+  Moon, Sun, Users, ArrowUpToLine, RotateCcw, Table2
 } from 'lucide-react'
 import TrainLog from './TrainLog'
 import ExtraTrainModal from './ExtraTrainModal'
@@ -1918,6 +1918,19 @@ export default function Dashboard() {
             </button>
             <div className="border-t border-gray-800" />
 
+            {/* Full-width: Departure board (opens in a new window) */}
+            <button
+              onClick={() => {
+                window.open(`/departures/${encodeURIComponent(stationId)}?lang=${lang}`, '_blank', 'width=960,height=720,noopener,noreferrer')
+                setMenuOpen(false)
+              }}
+              className="w-full text-left px-4 py-3 text-sm text-gray-200 hover:bg-gray-800 flex items-center gap-3"
+            >
+              <Table2 className="w-4 h-4 text-gray-400" />
+              {t(lang, 'header_menu_departure_board')}
+            </button>
+            <div className="border-t border-gray-800" />
+
             {/* Two-column settings grid */}
             <div className="grid grid-cols-2 divide-x divide-gray-800">
 
@@ -2412,7 +2425,7 @@ export default function Dashboard() {
               <h2 className="text-gray-100 font-semibold text-lg">{t(lang, 'about_title')}</h2>
             </div>
             <p className="text-gray-300 text-sm mb-1">{t(lang, 'about_text')}</p>
-            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-10-15</p>
+            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-11-05</p>
             <button
               onClick={() => setShowAbout(false)}
               className="mt-5 w-full bg-blue-700 hover:bg-blue-600 text-white rounded-lg py-2 text-sm font-medium transition-colors"

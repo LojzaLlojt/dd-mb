@@ -2323,24 +2323,25 @@ describe('26. Active-on-top sorting helper', async () => {
     assert.equal(getTrainActivityFlags({}, { done: true, status: 'done', stationId: 'stb' }, 'stb').isTrainActive, false)
   })
 
-  test('isTrainDoneForStation: arrived at next station counts as completed for preceding station', async () => {
+  test('isTrainDoneForStation: done only once the train has actually departed FROM this exact station', async () => {
     const helperPath = pathToFileURL(path.resolve(__dirname, '../../frontend/src/utils/trainSort.js')).href
     const { isTrainDoneForStation } = await import(helperPath)
 
     // Globally done — done for any station
     assert.equal(isTrainDoneForStation({ done: true, status: 'done', stationId: 'stb' }, 'sta'), true, 'globally done')
 
-    // Arrived at stb — sta should see it as completed
-    assert.equal(isTrainDoneForStation({ active: true, status: 'arrived', stationId: 'stb' }, 'sta'), true, 'arrived at next station')
+    // Departed FROM sta (lastStation set to sta at the moment of departure) — sta must see it as completed
+    assert.equal(isTrainDoneForStation({ active: true, status: 'arrived', stationId: 'stb', lastStation: 'sta' }, 'sta'), true, 'departed from sta to arrive at stb')
 
     // Still at sta — not completed for sta
     assert.equal(isTrainDoneForStation({ active: true, status: 'arrived', stationId: 'sta' }, 'sta'), false, 'still at this station')
 
-    // Offered to sta (incoming offer) — should NOT be completed for sta
+    // Arrived/active elsewhere but never actually departed FROM sta (e.g. added directly at a
+    // neighboring station, or removed from the layout at a different station) — must NOT be
+    // completed for sta, so the dispatcher there can still add/offer it.
     assert.equal(isTrainDoneForStation({ active: true, status: 'arrived', stationId: 'stb', offeredTo: 'sta' }, 'sta'), false, 'incoming offer must not be completed')
-
-    // Block still pointing to sta — should NOT be completed
     assert.equal(isTrainDoneForStation({ active: true, status: 'arrived', stationId: 'stb', blockNeighborId: 'sta' }, 'sta'), false, 'block inbound must not be completed')
+    assert.equal(isTrainDoneForStation({ active: false, status: 'arrived', stationId: 'stb', lastStation: 'stb', done: false }, 'sta'), false, 'removed from the layout at a different station must not block re-adding at sta')
 
     // Status departed (not yet arrived at next station) — NOT completed for sta
     assert.equal(isTrainDoneForStation({ active: true, status: 'departed', stationId: 'sta' }, 'sta'), false, 'departed but not arrived — not completed')
@@ -2744,5 +2745,210 @@ describe('30. Simplified driver view: driver/next-station assignment display (Ro
     assert.equal(resolved.TP1, 'Jan Novák, Petr Svoboda')
     assert.equal(resolved.TP2, 'Anna Dvořák')
     assert.equal(resolved.TP3, undefined)
+  })
+})
+
+describe('31. Departure board: public /api/departures/:stationId endpoint', async () => {
+  test('returns 404 for an unknown station', async () => {
+    injectTestLayout()
+    const res = await httpGet('/api/departures/doesnotexist', null)
+    assert.equal(res.status, 404)
+  })
+
+  test('no token required — rows are sorted with in-station trains first, then by departure time; track is only shown while in station', async () => {
+    injectTestLayout()
+    // Give sta three trains with out-of-order departure times; tp3's departure is latest of all,
+    // yet it must still sort first once marked as currently in the station.
+    state.layout.stations.sta.trains = [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: '', nextStation: 'stb', endStation: 'Big City', platform: '1', depTime: '10:15' },
+      { id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: 'stb', endStation: 'Far Town', platform: '2', depTime: '09:30' },
+      { id: 'train:tp3', trainId: 'TP3', prevStation: '', nextStation: 'stb', endStation: 'Nowhere', platform: '3', depTime: '23:50' },
+    ]
+    state.trainStates['train:tp3'] = {
+      trainKey: 'train:tp3', trainId: 'TP3', stationId: 'sta', status: 'arrived', active: true, done: false, track: '5',
+    }
+
+    const res = await httpGet('/api/departures/sta', null) // no auth token — must still succeed
+    assert.equal(res.status, 200)
+    assert.equal(res.body.stationName, 'StatA')
+    assert.deepEqual(res.body.rows.map(r => r.trainId), ['TP3', 'TP2', 'TP1'], 'in-station train must sort first despite later departure time')
+
+    const tp3 = res.body.rows.find(r => r.trainId === 'TP3')
+    assert.equal(tp3.inStation, true)
+    assert.equal(tp3.track, '5', 'track must reflect the live assigned track while in station')
+    assert.equal(tp3.endStation, 'Nowhere')
+    assert.equal(tp3.direction, 'StatB', 'direction must resolve nextStation to the neighbor station name')
+
+    const tp1 = res.body.rows.find(r => r.trainId === 'TP1')
+    assert.equal(tp1.inStation, false)
+    assert.equal(tp1.track, '', 'track must be blank for a train not currently in the station')
+  })
+
+  test('"actually in" reflects where the train currently physically is, same as the dispatcher view', async () => {
+    injectTestLayout4()
+    // TP1 is currently sitting at stb (en route from sta to stc) — stc's board must show stb as
+    // the "actually in" station, matching the dispatcher view's col_last logic (ts.stationId).
+    state.trainStates['train:tp1'] = {
+      trainKey: 'train:tp1', trainId: 'TP1', stationId: 'stb', status: 'arrived',
+      active: true, done: false, lastStation: 'sta', track: '',
+    }
+    const stc = await httpGet('/api/departures/stc', null)
+    assert.equal(stc.status, 200)
+    assert.equal(stc.body.rows.find(r => r.trainId === 'TP1').actuallyIn, 'StatB')
+
+    // Before the train has been added/activated in the layout at all, it must show blank ("-"),
+    // not fall back to the scheduled prevStation.
+    delete state.trainStates['train:tp1']
+    const stcNoState = await httpGet('/api/departures/stc', null)
+    assert.equal(stcNoState.status, 200)
+    assert.equal(stcNoState.body.rows.find(r => r.trainId === 'TP1').actuallyIn, '', 'must be blank when the train has not been added to the layout yet')
+  })
+
+  test('"actually in" shows blank ("-") again after the train is removed from the layout (train:remove failsafe reset)', async () => {
+    injectTestLayout4()
+    // TP1 is active/sitting at stb — stc's downstream board shows it as "actually in" StatB.
+    state.trainStates['train:tp1'] = {
+      trainKey: 'train:tp1', trainId: 'TP1', stationId: 'stb', status: 'arrived',
+      active: true, done: false, lastStation: 'sta', track: '',
+    }
+    let stc = await httpGet('/api/departures/stc', null)
+    assert.equal(stc.body.rows.find(r => r.trainId === 'TP1').actuallyIn, 'StatB')
+
+    // Dispatcher at stb removes the train (non-permanent "failsafe" reset — mirrors the
+    // train:remove handler: active becomes false, but stationId/lastStation linger with stale
+    // values pointing at the removing station).
+    state.trainStates['train:tp1'].active = false
+    state.trainStates['train:tp1'].status = 'arrived'
+    state.trainStates['train:tp1'].stationId = 'stb'
+    state.trainStates['train:tp1'].lastStation = 'stb'
+
+    stc = await httpGet('/api/departures/stc', null)
+    assert.equal(stc.status, 200)
+    assert.equal(stc.body.rows.find(r => r.trainId === 'TP1').actuallyIn, '', 'must be blank once the train has been removed from the layout, even though stationId still lingers')
+  })
+
+  test('end station resolves a raw station abbreviation to its full display name', async () => {
+    injectTestLayout()
+    state.layout.stations.sta.trains = [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: '', nextStation: 'stb', endStation: 'stc', platform: '1', depTime: '10:15' },
+    ]
+    const res = await httpGet('/api/departures/sta', null)
+    assert.equal(res.status, 200)
+    assert.equal(res.body.rows[0].endStation, 'StatC', 'endStation must resolve to the full station name, not the raw abbreviation/id')
+  })
+
+  test('a train stays "in station" (sorted first, track shown) while offered/accepted, and only disappears once it actually departs', async () => {
+    injectTestLayout()
+    state.layout.stations.sta.trains = [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: '', nextStation: 'stb', platform: '1', depTime: '09:00' },
+      { id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: 'stb', platform: '2', depTime: '08:00' },
+    ]
+    // TP1 has a later scheduled departure than TP2, but it is physically sitting (and now
+    // offered onward) at sta, so it must still be sorted first while it hasn't departed yet.
+    state.trainStates['train:tp1'] = {
+      trainKey: 'train:tp1', trainId: 'TP1', stationId: 'sta', status: 'offered',
+      active: true, done: false, track: '3', offeredTo: 'stb',
+    }
+
+    let res = await httpGet('/api/departures/sta', null)
+    assert.equal(res.status, 200)
+    assert.deepEqual(res.body.rows.map(r => r.trainId), ['TP1', 'TP2'], 'offered (not yet departed) train must still sort first')
+    assert.equal(res.body.rows[0].inStation, true)
+    assert.equal(res.body.rows[0].track, '3', 'track must still be shown while offered')
+
+    // Accepted by the next station — still physically here, must remain "in station".
+    state.trainStates['train:tp1'].status = 'accepted'
+    state.trainStates['train:tp1'].acceptedBy = 'stb'
+    res = await httpGet('/api/departures/sta', null)
+    assert.equal(res.body.rows.find(r => r.trainId === 'TP1').inStation, true)
+
+    // Now it actually departs — lastStation flips to sta, so it must vanish from sta's board.
+    state.trainStates['train:tp1'].status = 'departed'
+    state.trainStates['train:tp1'].lastStation = 'sta'
+    res = await httpGet('/api/departures/sta', null)
+    assert.deepEqual(res.body.rows.map(r => r.trainId), ['TP2'], 'must be removed once it has actually departed from this station')
+  })
+
+  test('a train already done/departed for this station is excluded from the board', async () => {
+    injectTestLayout()
+    state.layout.stations.sta.trains = [
+      { id: 'train:tp1', trainId: 'TP1', prevStation: '', nextStation: 'stb', endStation: 'Big City', platform: '1', depTime: '10:15' },
+    ]
+    state.trainStates['train:tp1'] = { trainKey: 'train:tp1', trainId: 'TP1', stationId: 'stb', status: 'arrived', active: true, done: true }
+
+    const res = await httpGet('/api/departures/sta', null)
+    assert.equal(res.status, 200)
+    assert.deepEqual(res.body.rows, [])
+  })
+
+  test('a train activated/sitting at an earlier station (not yet offered onward) must still show on a later station\'s board', async () => {
+    // Reproduces a real bug report: train TP1 passes sta -> stb -> stc -> std. The dispatcher at
+    // stb manually activates (adds) TP1 while it is sitting there, before offering it onward to
+    // stc. It must still appear on stc's board (upcoming, not yet in station — stc is only a
+    // pass-through stop here, not its terminus) and on stb's own board (currently in station) —
+    // it must only vanish from sta's board, since it already departed from sta to get to stb.
+    injectTestLayout4()
+    state.trainStates['train:tp1'] = {
+      trainKey: 'train:tp1', trainId: 'TP1', stationId: 'stb', status: 'arrived',
+      active: true, done: false, lastStation: 'sta', track: '',
+    }
+
+    const stc = await httpGet('/api/departures/stc', null)
+    assert.equal(stc.status, 200)
+    assert.deepEqual(stc.body.rows.map(r => r.trainId), ['TP1'], 'must still be listed on a downstream station it has not reached yet')
+    assert.equal(stc.body.rows[0].inStation, false)
+    assert.equal(stc.body.rows[0].track, '', 'track must be blank until the train actually reaches this station')
+
+    const stb = await httpGet('/api/departures/stb', null)
+    assert.equal(stb.status, 200)
+    assert.deepEqual(stb.body.rows.map(r => r.trainId), ['TP1'], 'must show as in-station on the station it is currently sitting at')
+    assert.equal(stb.body.rows[0].inStation, true)
+
+    const sta = await httpGet('/api/departures/sta', null)
+    assert.equal(sta.status, 200)
+    assert.deepEqual(sta.body.rows, [], 'must no longer show on the station it has already departed from')
+  })
+
+  test('a train ending (terminating) at the displayed station is never listed, since it never departs from there', async () => {
+    injectTestLayout() // TP1's route here is sta -> stb -> stc, terminating at stc (nextStation '')
+    const stcTerminus = await httpGet('/api/departures/stc', null)
+    assert.equal(stcTerminus.status, 200)
+    assert.deepEqual(stcTerminus.body.rows, [], 'must be excluded even before it has arrived')
+
+    // A pass-through station on the same route must still show it normally (sanity check).
+    const stb = await httpGet('/api/departures/stb', null)
+    assert.equal(stb.status, 200)
+    assert.deepEqual(stb.body.rows.map(r => r.trainId), ['TP1'])
+
+    // Still excluded once the train has actually arrived and is sitting in the station.
+    state.trainStates['train:tp1'] = {
+      trainKey: 'train:tp1', trainId: 'TP1', stationId: 'stc', status: 'arrived',
+      active: true, done: false, lastStation: 'stb', track: '2',
+    }
+    const stcArrived = await httpGet('/api/departures/stc', null)
+    assert.equal(stcArrived.status, 200)
+    assert.deepEqual(stcArrived.body.rows, [], 'must stay excluded even while sitting in the station, since it terminates here')
+  })
+
+  test('a train manually added at its own ORIGIN station (empty prevStation) must stay on that station\'s board', async () => {
+    // Reproduces a real bug report: adding train TP1 (prevStation '', i.e. it starts its route
+    // here) at sta made it vanish immediately from sta's own departure board. Root cause: the
+    // train:add handler fell back to `lastStation: stationId` when prevStation was empty, which
+    // made isTrainDoneForStation() treat the train as already "departed from" sta the instant it
+    // was added.
+    injectTestLayout4()
+    const { sock, token } = await connectStation4('sta')
+    try {
+      const tsP = waitForTS(sock, 'train:tp1', ts => ts?.active === true)
+      sock.emit('train:add', { token, stationId: 'sta', trainKey: 'train:tp1' })
+      const ts = await tsP
+      assert.equal(ts.stationId, 'sta')
+      assert.notEqual(ts.lastStation, 'sta', 'lastStation must not equal the station it was just added to')
+
+      const res = await httpGet('/api/departures/sta', null)
+      assert.equal(res.status, 200)
+      assert.deepEqual(res.body.rows.map(r => r.trainId), ['TP1'], 'must still appear on its own origin station\'s board right after being added')
+      assert.equal(res.body.rows[0].inStation, true)
+    } finally { sock.disconnect() }
   })
 })

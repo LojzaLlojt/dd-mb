@@ -21,19 +21,17 @@ export function isTrainDone(ts) {
   return !!(ts?.done || ts?.status === 'done')
 }
 
-// A train is "completed" for a specific station when it is globally done
-// OR when it has been confirmed arrived at another station with no active
-// block/offer still pointing back to this station.
+// A train is "completed" for a specific station once it is globally done, or has actually
+// departed FROM that exact station. `ts.lastStation` is set to the departing station at the
+// moment of real departure (see the backend's `train:depart`/terminus handler, which sets
+// `ts.lastStation = stationId` right when `status` becomes 'departed'/'done') — so this stays
+// false for the whole time a train is merely active/arrived elsewhere on its route (including
+// after being removed from the layout at a *different* station) and hasn't actually left this
+// one yet. Mirrors the (identically fixed) backend helper of the same name in server.js.
 export function isTrainDoneForStation(ts, stationId) {
   if (!ts) return false
   if (ts.done || ts.status === 'done') return true
-  // Arrived at a different station — check nothing is still pointing here
-  if (ts.stationId !== stationId && ts.status === 'arrived') {
-    const offeredToHere  = ts.offeredTo === stationId
-    const acceptedByHere = ts.acceptedBy === stationId
-    const blockInbound   = ts.blockNeighborId === stationId || ts.fwdBlockNeighborId === stationId
-    if (!offeredToHere && !acceptedByHere && !blockInbound) return true
-  }
+  if (ts.lastStation === stationId) return true
   return false
 }
 

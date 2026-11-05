@@ -457,6 +457,46 @@ function isSimplifiedStation(stationId) {
  * single-slot sections every train is treated as slot 0 regardless of `ts.track` (which may hold
  * a dispatcher-assigned custom track number instead).
  */
+// Parses a "HH:MM"/"HH.MM"/"HH,MM" train time string into minutes-since-midnight for sorting.
+// Mirrors src/frontend/src/utils/trainSort.js timeToMinutes() — kept separate since the backend
+// is CommonJS and the frontend util is an ES module.
+function timeToMinutes(t) {
+  if (!t) return 9999
+  const str = String(t).trim()
+  const sep = str.includes(':') ? ':' : (str.includes('.') ? '.' : ',')
+  const parts = str.split(sep)
+  const h = parseInt(parts[0] || '0', 10)
+  const m = parseInt((parts[1] || '00').padStart(2, '0'), 10)
+  return h * 60 + m
+}
+
+// Used by the public departure board: resolves a raw station reference (abbreviation or ID) to
+// its full display name, but ONLY if it genuinely matches a station in the loaded layout —
+// unlike resolveNeighborId(), this returns null on no match instead of falling back to the
+// normalized raw text, so free-text values (e.g. an end-station name imported from a timetable
+// that isn't itself a dispatch station) can be told apart from real station abbreviations/IDs
+// and displayed as-is by the caller.
+function resolveStationNameIfKnown(raw, stations) {
+  if (!raw) return null
+  const id = resolveNeighborId(raw, stations)
+  return (id && stations[id]) ? stations[id].name : null
+}
+
+// Used by the public departure board (below): a train is considered gone from a specific
+// station's board only once it's globally done, or has actually departed FROM that exact
+// station. `ts.lastStation` is set to the departing station at the moment of real departure
+// (see the `train:depart`/terminus handler, which sets `ts.lastStation = stationId` right when
+// `status` becomes 'departed'/'done') — so this stays true for the whole time a train is merely
+// sitting/active at an earlier station on its route and hasn't been offered onward yet (e.g. a
+// train activated at a neighboring station must keep showing on this station's board until it
+// actually leaves this station, not merely because it's "arrived" somewhere else already).
+function isTrainDoneForStation(ts, stationId) {
+  if (!ts) return false
+  if (ts.done || ts.status === 'done') return true
+  if (ts.lastStation === stationId) return true
+  return false
+}
+
 function tsBlockSlot(ts, slotCount) {
   if (!slotCount || slotCount <= 1) return 0
   const n = parseInt(ts?.track, 10)
@@ -1588,6 +1628,54 @@ api.get('/clock', (req, res) => {
   })
 })
 
+// Public: departure board rows for a station (used by the departure-board popup window —
+// no session required, same public-monitor pattern as /api/clock and the timetable viewer).
+api.get('/departures/:stationId', (req, res) => {
+  const { stationId } = req.params
+  const station = state.layout?.stations?.[stationId]
+  if (!station) return res.status(404).json({ error: 'Station not found' })
+
+  const rows = (station.trains || [])
+    .map(train => {
+      if (!train.nextStation) return null // train terminates here — not a departure from this station
+      const ts = state.trainStates[train.id]
+      if (isTrainDoneForStation(ts, stationId)) return null
+      // Stays "in station" (sorted first, track shown) for the whole time it's physically present
+      // here — including while offered/accepted to the next station — not only while 'arrived'.
+      // It only leaves this state once it actually departs, at which point the done-check above
+      // already excludes it from the board entirely (ts.lastStation is set to stationId at the
+      // exact moment of departure), so no explicit 'departed' exclusion is needed here.
+      const inStation = !!(ts?.active && ts?.stationId === stationId && !ts?.done)
+      const nextId = resolveNeighborId(train.nextStation, state.layout.stations)
+      const directionName = (nextId && state.layout.stations[nextId]?.name) || train.nextStation || ''
+      const endStationName = resolveStationNameIfKnown(train.endStation, state.layout.stations) || train.endStation || directionName || station.name
+      // "Actually in" — the station the train is currently physically located at, same value as
+      // the dispatcher view's "col_last" column (ts.stationId). Blank ("-") until the train has
+      // actually been added/activated in the layout, and also blank once it has been removed
+      // from the layout again (ts.active is reset to false on removal, even though ts.stationId
+      // may still linger with a stale value) — no fallback to the scheduled prevStation.
+      const actuallyIn = (ts?.active && ts?.stationId && resolveStationNameIfKnown(ts.stationId, state.layout.stations)) || ''
+      return {
+        trainId: train.trainId,
+        endStation: endStationName,
+        direction: directionName,
+        actuallyIn,
+        depTime: train.depTime || train.arrTime || '',
+        track: inStation ? (ts?.track || train.platform || '') : '',
+        inStation,
+        sortMin: timeToMinutes(train.depTime || train.arrTime),
+      }
+    })
+    .filter(Boolean)
+    .sort((a, b) => {
+      if (a.inStation !== b.inStation) return a.inStation ? -1 : 1
+      return a.sortMin - b.sortMin
+    })
+    .map(({ sortMin, ...row }) => row) // sortMin is internal only
+
+  res.json({ stationId, stationName: station.name, rows })
+})
+
 // Admin: Import ZIP
 api.post('/admin/import', requireAuth('admin'), upload.single('zipfile'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file uploaded' })
@@ -2466,7 +2554,11 @@ io.on('connection', (socket) => {
       trainId: train.trainId,
       stationId,
       status: 'arrived', // always arrived when manually added — dispatcher can offer forward
-      lastStation: train.prevStation || stationId,
+      // Only set lastStation when the train genuinely came from a previous station. Falling back
+      // to `stationId` here (the station it's just been added TO) would make
+      // isTrainDoneForStation() immediately treat it as "done"/departed from this very station —
+      // hiding it from both the departure board and the Dashboard's own controls right after add.
+      lastStation: train.prevStation || null,
       track: train.platform,
       offeredTo: null,
       offeredFrom: null,

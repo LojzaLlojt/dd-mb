@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v26-11-05]
+
+### Added
+
+- Departure board: a new burger-menu option available at every station, opening a live, read-only departure board in a new window. Shows Train ID, End station, Direction, "Actually in" (same value as the dispatcher view's current-station column), Departure time and Track (track shown only while the train is in the station); trains currently in the station are listed first, followed by the rest sorted by departure time.
+
+### Fixed
+
+- Departure board: a train no longer disappears from a station's board just because it has been added/activated at a different (neighboring) station — it now stays listed until it actually departs from the displayed station.
+- Departure board: trains terminating at the displayed station are no longer listed, since they never depart from there.
+- Departure board: "End station" now resolves a raw station abbreviation to its full station name instead of showing the short code.
+- Departure board: "Actually in" now correctly shows blank until the train has been added to the layout, and blank again after it is removed from the layout.
+- Departure board: a train offered/accepted to the next station stays sorted at the top (with its track shown) until it actually departs, instead of jumping back in time order.
+- Departure board: a train manually added at its own origin station (no previous station on its route) no longer vanishes immediately from that station's board.
+- Dashboard: a train removed from the layout at one station could no longer be re-added at its origin station afterwards; fixed an out-of-sync train-completion check in the frontend.
+
 ## [v26-10-15]
 
 ### Added
