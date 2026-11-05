@@ -25,6 +25,7 @@ A dispatcher operates station, manages train offers, incoming/outgoing trains an
 - **Dispatcher view** — blocks, incoming/outgoing train offers, pass-through and extra trains, train notes/freight info, rejection handling, and more.
 - **Simplified driver view** — a streamlined interface for end stations: confirm arrivals, offer/retract trains, ring adjacent stations, and manage multiple simultaneous trains.
 - **Graphical timetables** for planning and following scheduled circulations.
+- **Departure board** — a live, public, no-login departure board for each station, opened from the burger menu in a new window.
 - **Rosters** — assign drivers to circulations, prepare the next model day in advance, and track driver/roster statistics.
 - **Admin panel** — manage stations, timetables, users, and other server-wide settings, including layout import/export.
 - **Multi-language UI** — English, Čeština, Slovenčina, Polski, Deutsch, and Magyar.
@@ -99,6 +100,7 @@ Výpravčí obsluhuje stanici, spravuje nabídky vlaků, příchozí/odchozí vl
 - **Pohled výpravčího** — bloky, příchozí/odchozí nabídky vlaků, průjezdné a mimořádné vlaky, poznámky k vlaku/informace o nákladu, obsluha odmítnutí a další.
 - **Zjednodušený pohled strojvedoucího** — zjednodušené rozhraní pro koncové stanice: potvrzení příjezdu, nabízení/stažení vlaku, zazvonění sousední stanici a správa více souběžných vlaků.
 - **Grafické jízdní řády** pro plánování a sledování plánovaných oběhů.
+- **Odjezdová tabule** — živá, veřejná odjezdová tabule pro každou stanici bez nutnosti přihlášení, otevíraná z burger menu v novém okně.
 - **Turnusy** — přiřazování strojvedoucích k oběhům, příprava dalšího modelového dne dopředu a sledování statistik strojvedoucích a turnusů.
 - **Administrace** — správa stanic, jízdních řádů, uživatelů a dalších celoserverových nastavení, včetně importu/exportu kolejiště.
 - **Vícejazyčné rozhraní** — angličtina, čeština, slovenština, polština, němčina a maďarština.
@@ -173,6 +175,7 @@ Výpravca obsluhuje stanicu, spravuje ponuky vlakov, prichádzajúce/odchádzaj�
 - **Pohľad výpravcu** — bloky, prichádzajúce/odchádzajúce ponuky vlakov, prejazdné a mimoriadne vlaky, poznámky k vlaku/informácie o náklade, obsluha odmietnutia a ďalšie.
 - **Zjednodušený pohľad rušňovodiča** — zjednodušené rozhranie pre koncové stanice: potvrdenie príchodu, ponúkanie/stiahnutie vlaku, zazvonenie susednej stanici a správa viacerých súbežných vlakov.
 - **Grafické cestovné poriadky** na plánovanie a sledovanie plánovaných obehov.
+- **Odchodová tabuľa** — živá, verejná odchodová tabuľa pre každú stanicu bez potreby prihlásenia, otváraná z burger menu v novom okne.
 - **Turnusy** — priraďovanie rušňovodičov k obehom, príprava ďalšieho modelového dňa vopred a sledovanie štatistík rušňovodičov a turnusov.
 - **Administrácia** — správa staníc, cestovných poriadkov, používateľov a ďalších celoserverových nastavení, vrátane importu/exportu koľajiska.
 - **Viacjazyčné rozhranie** — angličtina, čeština, slovenčina, poľština, nemčina a maďarčina.
@@ -247,6 +250,7 @@ Dyżurny ruchu obsługuje stację, zarządza ofertami pociągów, pociągami prz
 - **Widok dyżurnego ruchu** — bloki, oferty pociągów przychodzące/wychodzące, pociągi przejazdowe i dodatkowe, uwagi do pociągu/informacje o ładunku, obsługa odrzuceń i inne.
 - **Uproszczony widok maszynisty** — uproszczony interfejs dla stacji końcowych: potwierdzanie przyjazdu, oferowanie/wycofywanie pociągu, dzwonienie do sąsiedniej stacji i obsługa wielu jednoczesnych pociągów.
 - **Graficzne rozkłady jazdy** do planowania i śledzenia zaplanowanych obiegów.
+- **Tablica odjazdów** — żywa, publiczna tablica odjazdów dla każdej stacji, bez konieczności logowania, otwierana z menu burgera w nowym oknie.
 - **Turnusy** — przypisywanie maszynistów do obiegów, przygotowywanie kolejnego dnia modelowego z wyprzedzeniem oraz śledzenie statystyk maszynistów i turnusów.
 - **Panel administracyjny** — zarządzanie stacjami, rozkładami jazdy, użytkownikami i innymi ustawieniami serwera, w tym import/eksport układu.
 - **Wielojęzyczny interfejs** — angielski, czeski, słowacki, polski, niemiecki i węgierski.
@@ -321,6 +325,7 @@ Ein Fahrdienstleiter bedient die Station, verwaltet Zugangebote, ankommende/abge
 - **Fahrdienstleiter-Ansicht** — Blöcke, ankommende/abgehende Zugangebote, durchfahrende und Sonderzüge, Zughinweise/Frachtinformationen, Behandlung von Ablehnungen und mehr.
 - **Vereinfachte Triebfahrzeugführer-Ansicht** — eine schlanke Oberfläche für Endstationen: Bestätigen der Ankunft, Anbieten/Zurückziehen eines Zuges, Anrufen einer Nachbarstation und Verwaltung mehrerer gleichzeitiger Züge.
 - **Grafische Fahrpläne** zur Planung und Verfolgung geplanter Umläufe.
+- **Abfahrtstafel** — eine live aktualisierte, öffentliche Abfahrtstafel für jede Station ohne Anmeldung, die über das Burger-Menü in einem neuen Fenster geöffnet wird.
 - **Turnusse** — Zuweisung von Triebfahrzeugführern zu Umläufen, Vorbereitung des nächsten Modelltages im Voraus und Verfolgung von Fahrer- und Turnusstatistiken.
 - **Admin-Bereich** — Verwaltung von Stationen, Fahrplänen, Benutzern und weiteren serverweiten Einstellungen, einschließlich Import/Export der Anlage.
 - **Mehrsprachige Oberfläche** — Englisch, Tschechisch, Slowakisch, Polnisch, Deutsch und Ungarisch.
@@ -395,6 +400,7 @@ A forgalomirányító kezeli az állomást, a vonatajánlatokat, az érkező/ind
 - **Forgalomirányítói nézet** — blokkok, érkező/induló vonatajánlatok, áthaladó és rendkívüli vonatok, vonatmegjegyzések/rakományinformációk, elutasítások kezelése és további funkciók.
 - **Egyszerűsített mozdonyvezetői nézet** — letisztult felület a végállomásokhoz: érkezés megerősítése, vonat felajánlása/visszavonása, szomszéd állomás csengetése és több egyidejű vonat kezelése.
 - **Grafikus menetrendek** a tervezett körforgások megtervezéséhez és követéséhez.
+- **Indulási tábla** — élő, nyilvános indulási tábla minden állomáshoz, bejelentkezés nélkül, a burger menüből új ablakban megnyitva.
 - **Turnusok** — mozdonyvezetők hozzárendelése körforgásokhoz, a következő modellnap előzetes előkészítése, valamint a mozdonyvezetői és turnusstatisztikák nyomon követése.
 - **Admin panel** — állomások, menetrendek, felhasználók és egyéb szerverszintű beállítások kezelése, beleértve a pályahálózat importálását/exportálását.
 - **Többnyelvű felhasználói felület** — angol, cseh, szlovák, lengyel, német és magyar.

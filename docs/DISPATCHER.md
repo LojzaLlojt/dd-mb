@@ -312,9 +312,9 @@ You can always click on train name in dispatcher view. This action will highligh
 
 ### Departure Board
 
-Every station has a live **departure board**, opened from the burger menu's **Departure board** option. It opens in a new browser window/tab and shows the station's upcoming trains: Train ID, End station, Direction (next station), Departure time and Track (shown only once the train is actually in the station).
+Every station has a live **departure board**, opened from the burger menu's **Departure board** option. It opens in a new browser window/tab and shows the station's upcoming trains: Train ID, End station, Direction (next station), Actually in (the station the train is currently physically at, same value as the dispatcher view's "Last" column — blank if not yet in the layout), Departure time and Track (shown only once the train is actually in the station).
 
-Trains currently in the station are always listed first, followed by the remaining trains sorted by scheduled departure time. The board updates live as trains arrive, depart or are reassigned — no manual refresh is needed. It does not require a login, so it is suitable for a dedicated screen or a second monitor at the station.
+Trains currently in the station are always listed first, followed by the remaining trains sorted by scheduled departure time — a train keeps its top position while it is offered or accepted to the next station, and only drops off the board once it has actually departed. Trains terminating at the displayed station are never listed, since they never depart from there. The board updates live as trains arrive, depart or are reassigned — no manual refresh is needed. It does not require a login, so it is suitable for a dedicated screen or a second monitor at the station.
 
 ---
 
@@ -665,9 +665,9 @@ Kdykoliv můžete kliknout na název vlaku v zobrazení výpravčího. Tato akce
 
 ### Odjezdová tabule
 
-Každá stanice má živou **odjezdovou tabuli**, kterou lze otevřít z burger menu volbou **Odjezdová tabule**. Otevře se v novém okně/panelu prohlížeče a zobrazuje nadcházející vlaky stanice: číslo vlaku, cílovou stanici, směr (další stanici), čas odjezdu a kolej (zobrazenou až ve chvíli, kdy je vlak skutečně ve stanici).
+Každá stanice má živou **odjezdovou tabuli**, kterou lze otevřít z burger menu volbou **Odjezdová tabule**. Otevře se v novém okně/panelu prohlížeče a zobrazuje nadcházející vlaky stanice: číslo vlaku, cílovou stanici, směr (další stanici), Aktuálně v (stanice, ve které se vlak právě fyzicky nachází, stejná hodnota jako ve sloupci "Naposledy" v pohledu výpravčího — prázdné, pokud vlak ještě není v rozložení), čas odjezdu a kolej (zobrazenou až ve chvíli, kdy je vlak skutečně ve stanici).
 
-Vlaky aktuálně ve stanici jsou vždy uvedeny jako první, následované ostatními vlaky seřazenými podle plánovaného času odjezdu. Tabule se aktualizuje živě při příjezdu, odjezdu nebo změně koleje vlaku — není třeba ruční obnovení. Nevyžaduje přihlášení, takže je vhodná pro samostatnou obrazovku nebo druhý monitor ve stanici.
+Vlaky aktuálně ve stanici jsou vždy uvedeny jako první, následované ostatními vlaky seřazenými podle plánovaného času odjezdu — vlak si udržuje první pozici i po dobu, kdy je nabídnut nebo přijat do další stanice, a z tabule zmizí až po skutečném odjezdu. Vlaky končící v zobrazené stanici nejsou nikdy uvedeny, protože z ní nikdy neodjíždí. Tabule se aktualizuje živě při příjezdu, odjezdu nebo změně koleje vlaku — není třeba ruční obnovení. Nevyžaduje přihlášení, takže je vhodná pro samostatnou obrazovku nebo druhý monitor ve stanici.
 
 ---
 
@@ -1018,9 +1018,9 @@ Kedykoľvek môžete kliknúť na názov vlaku v zobrazení výpravcu. Táto akc
 
 ### Odchodová tabuľa
 
-Každá stanica má živú **odchodovú tabuľu**, ktorú možno otvoriť z burger menu voľbou **Odchodová tabuľa**. Otvorí sa v novom okne/paneli prehliadača a zobrazuje nadchádzajúce vlaky stanice: číslo vlaku, cieľovú stanicu, smer (ďalšiu stanicu), čas odchodu a koľaj (zobrazenú až vo chvíli, keď je vlak skutočne v stanici).
+Každá stanica má živú **odchodovú tabuľu**, ktorú možno otvoriť z burger menu voľbou **Odchodová tabuľa**. Otvorí sa v novom okne/paneli prehliadača a zobrazuje nadchádzajúce vlaky stanice: číslo vlaku, cieľovú stanicu, smer (ďalšiu stanicu), Aktuálne v (stanica, v ktorej sa vlak práve fyzicky nachádza, rovnaká hodnota ako v stĺpci "Naposledy" v pohľade výpravcu — prázdne, ak vlak ešte nie je v rozložení), čas odchodu a koľaj (zobrazenú až vo chvíli, keď je vlak skutočne v stanici).
 
-Vlaky aktuálne v stanici sú vždy uvedené ako prvé, nasledované ostatnými vlakmi zoradenými podľa plánovaného času odchodu. Tabuľa sa aktualizuje živo pri príchode, odchode alebo zmene koľaje vlaku — nie je potrebné ručné obnovenie. Nevyžaduje prihlásenie, takže je vhodná pre samostatnú obrazovku alebo druhý monitor v stanici.
+Vlaky aktuálne v stanici sú vždy uvedené ako prvé, nasledované ostatnými vlakmi zoradenými podľa plánovaného času odchodu — vlak si udržiava prvú pozíciu aj počas doby, keď je ponúknutý alebo prijatý do ďalšej stanice, a z tabule zmizne až po skutočnom odchode. Vlaky končiace v zobrazenej stanici nie sú nikdy uvedené, pretože z nej nikdy neodchádzajú. Tabuľa sa aktualizuje živo pri príchode, odchode alebo zmene koľaje vlaku — nie je potrebné ručné obnovenie. Nevyžaduje prihlásenie, takže je vhodná pre samostatnú obrazovku alebo druhý monitor v stanici.
 
 ---
 
@@ -1371,9 +1371,9 @@ Zawsze możesz kliknąć nazwę pociągu w widoku dyżurnego. Ta czynność wyr�
 
 ### Tablica odjazdów
 
-Każda stacja ma żywą **tablicę odjazdów**, otwieraną z menu hamburger opcją **Tablica odjazdów**. Otwiera się w nowym oknie/karcie przeglądarki i pokazuje nadchodzące pociągi stacji: numer pociągu, stację docelową, kierunek (następną stację), czas odjazdu i tor (widoczny dopiero, gdy pociąg faktycznie znajduje się na stacji).
+Każda stacja ma żywą **tablicę odjazdów**, otwieraną z menu hamburger opcją **Tablica odjazdów**. Otwiera się w nowym oknie/karcie przeglądarki i pokazuje nadchodzące pociągi stacji: numer pociągu, stację docelową, kierunek (następną stację), Aktualnie w (stacja, w której pociąg obecnie fizycznie się znajduje, ta sama wartość co w kolumnie "Ostatnio" w widoku dyżurnego ruchu — puste, jeśli pociąg nie jest jeszcze w układzie), czas odjazdu i tor (widoczny dopiero, gdy pociąg faktycznie znajduje się na stacji).
 
-Pociągi aktualnie na stacji są zawsze wymienione jako pierwsze, a pozostałe pociągi są posortowane według planowanego czasu odjazdu. Tablica aktualizuje się na żywo wraz z przyjazdem, odjazdem lub zmianą toru pociągu — ręczne odświeżanie nie jest potrzebne. Nie wymaga logowania, więc nadaje się na osobny ekran lub drugi monitor na stacji.
+Pociągi aktualnie na stacji są zawsze wymienione jako pierwsze, a pozostałe pociągi są posortowane według planowanego czasu odjazdu — pociąg zachowuje pierwszą pozycję również podczas gdy jest oferowany lub przyjęty do następnej stacji, a z tablicy znika dopiero po faktycznym odjeździe. Pociągi kończące bieg na wyświetlanej stacji nigdy nie są wymienione, ponieważ nigdy z niej nie odjeżdżają. Tablica aktualizuje się na żywo wraz z przyjazdem, odjazdem lub zmianą toru pociągu — ręczne odświeżanie nie jest potrzebne. Nie wymaga logowania, więc nadaje się na osobny ekran lub drugi monitor na stacji.
 
 ---
 
@@ -1724,9 +1724,9 @@ Sie können jederzeit auf den Zugnamen in der Fahrdienstleiter-Ansicht klicken. 
 
 ### Abfahrtstafel
 
-Jede Station verfügt über eine live **Abfahrtstafel**, die über die Burger-Menü-Option **Abfahrtstafel** geöffnet wird. Sie öffnet sich in einem neuen Browserfenster/-tab und zeigt die anstehenden Züge der Station: Zugnummer, Zielbahnhof, Richtung (nächste Station), Abfahrtszeit und Gleis (wird erst angezeigt, sobald sich der Zug tatsächlich in der Station befindet).
+Jede Station verfügt über eine live **Abfahrtstafel**, die über die Burger-Menü-Option **Abfahrtstafel** geöffnet wird. Sie öffnet sich in einem neuen Browserfenster/-tab und zeigt die anstehenden Züge der Station: Zugnummer, Zielbahnhof, Richtung (nächste Station), Aktuell in (die Station, an der sich der Zug derzeit physisch befindet, derselbe Wert wie in der Spalte "Zuletzt" der Fahrdienstleiter-Ansicht — leer, wenn der Zug noch nicht in der Anlage ist), Abfahrtszeit und Gleis (wird erst angezeigt, sobald sich der Zug tatsächlich in der Station befindet).
 
-Züge, die sich aktuell in der Station befinden, werden immer zuerst aufgeführt, gefolgt von den übrigen Zügen, sortiert nach planmäßiger Abfahrtszeit. Die Tafel aktualisiert sich live bei Ankunft, Abfahrt oder Gleisänderung eines Zuges — eine manuelle Aktualisierung ist nicht erforderlich. Sie erfordert keine Anmeldung und eignet sich daher für einen eigenen Bildschirm oder einen zweiten Monitor an der Station.
+Züge, die sich aktuell in der Station befinden, werden immer zuerst aufgeführt, gefolgt von den übrigen Zügen, sortiert nach planmäßiger Abfahrtszeit — ein Zug behält seine oberste Position auch, solange er der nächsten Station angeboten oder von ihr angenommen wurde, und verschwindet erst nach der tatsächlichen Abfahrt von der Tafel. Züge, die an der angezeigten Station enden, werden nie aufgeführt, da sie von dort nie abfahren. Die Tafel aktualisiert sich live bei Ankunft, Abfahrt oder Gleisänderung eines Zuges — eine manuelle Aktualisierung ist nicht erforderlich. Sie erfordert keine Anmeldung und eignet sich daher für einen eigenen Bildschirm oder einen zweiten Monitor an der Station.
 
 ---
 
@@ -2077,9 +2077,9 @@ Bármikor rákattinthat a vonat nevére a forgalomirányítói nézetben. Ez a m
 
 ### Indulási tábla
 
-Minden állomáshoz tartozik egy élő **indulási tábla**, amely a hamburger menü **Indulási tábla** opciójával nyitható meg. Új böngészőablakban/lapon nyílik meg, és megjeleníti az állomás soron következő vonatait: vonatszám, végállomás, irány (következő állomás), indulási idő és vágány (csak akkor jelenik meg, ha a vonat ténylegesen az állomáson tartózkodik).
+Minden állomáshoz tartozik egy élő **indulási tábla**, amely a hamburger menü **Indulási tábla** opciójával nyitható meg. Új böngészőablakban/lapon nyílik meg, és megjeleníti az állomás soron következő vonatait: vonatszám, végállomás, irány (következő állomás), Jelenleg itt (az állomás, ahol a vonat jelenleg fizikailag tartózkodik, ugyanaz az érték, mint a forgalomirányítói nézet "Utolsó" oszlopában — üres, ha a vonat még nincs hozzáadva a pályahálózathoz), indulási idő és vágány (csak akkor jelenik meg, ha a vonat ténylegesen az állomáson tartózkodik).
 
-Az állomáson jelenleg tartózkodó vonatok mindig elöl szerepelnek, őket a menetrend szerinti indulási idő alapján rendezett többi vonat követi. A tábla élőben frissül a vonat érkezésekor, indulásakor vagy vágányváltáskor — kézi frissítésre nincs szükség. Nem igényel bejelentkezést, így külön kijelzőre vagy az állomás második monitorára is alkalmas.
+Az állomáson jelenleg tartózkodó vonatok mindig elöl szerepelnek, őket a menetrend szerinti indulási idő alapján rendezett többi vonat követi — egy vonat megtartja a legfelső pozícióját akkor is, amíg fel van ajánlva vagy el van fogadva a következő állomás felé, és csak a tényleges indulás után tűnik el a tábláról. A megjelenített állomáson végző vonatok soha nem szerepelnek a táblán, mivel onnan sosem indulnak tovább. A tábla élőben frissül a vonat érkezésekor, indulásakor vagy vágányváltáskor — kézi frissítésre nincs szükség. Nem igényel bejelentkezést, így külön kijelzőre vagy az állomás második monitorára is alkalmas.
 
 ---
 
