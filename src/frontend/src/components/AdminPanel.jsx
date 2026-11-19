@@ -696,10 +696,10 @@ export default function AdminPanel() {
   }
 
   async function deleteTimetable(filename) {
-    if (!window.confirm('Delete timetable "' + filename + '"?')) return
+    if (!window.confirm(t(lang, 'admin_timetable_delete_confirm', { name: filename }))) return
     const res = await fetch('/api/admin/timetables/' + encodeURIComponent(filename), { method: 'DELETE', headers: authHeader() })
     if (res.ok) {
-      setTimetableMsg('Deleted')
+      setTimetableMsg(t(lang, 'admin_timetable_deleted'))
       await loadTimetables()
     }
   }
@@ -858,7 +858,7 @@ export default function AdminPanel() {
                 >
                   {librarySounds.map(f => <option key={f} value={f}>{f}</option>)}
                 </select>
-                <button onClick={() => playSound(defaultAlertSound)} className="btn-touch w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 flex items-center justify-center" title="Play">
+                <button onClick={() => playSound(defaultAlertSound)} className="btn-touch w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 flex items-center justify-center" title={t(lang, 'action_play')}>
                   <span className="text-sm font-semibold">▶</span>
                 </button>
                 {defaultAlertMsg && <span className={`text-sm ${defaultAlertMsg.startsWith('✓') ? 'text-green-400' : 'text-red-400'}`}>{defaultAlertMsg}</span>}
@@ -873,7 +873,7 @@ export default function AdminPanel() {
                         {isDefault && <span className="text-[10px] uppercase tracking-wide text-gray-500">{t(lang, 'admin_sounds_default')}</span>}
                       </div>
                       <div className="flex items-center gap-2">
-                        <button onClick={() => playSound(filename)} className="btn-touch w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 flex items-center justify-center" title="Play">
+                        <button onClick={() => playSound(filename)} className="btn-touch w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 flex items-center justify-center" title={t(lang, 'action_play')}>
                           <span className="text-sm font-semibold">▶</span>
                         </button>
                         {!isDefault && (
@@ -914,10 +914,10 @@ export default function AdminPanel() {
                   <div key={filename} className="flex items-center justify-between gap-3 rounded-lg border border-gray-800 bg-gray-950/50 px-3 py-2">
                     <span className="text-sm text-gray-200 font-mono truncate">{filename}</span>
                     <div className="flex items-center gap-2">
-                      <button onClick={() => window.open('/timetable-viewer?file=' + encodeURIComponent(filename), '_blank')} className="btn-touch w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 flex items-center justify-center" title="Open">
+                      <button onClick={() => window.open('/timetable-viewer?file=' + encodeURIComponent(filename), '_blank')} className="btn-touch w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 flex items-center justify-center" title={t(lang, 'action_open')}>
                         <ExternalLink className="w-3.5 h-3.5" />
                       </button>
-                      <button onClick={() => deleteTimetable(filename)} className="btn-touch w-8 h-8 rounded-lg bg-red-800 hover:bg-red-700 text-white flex items-center justify-center" title="Delete">
+                      <button onClick={() => deleteTimetable(filename)} className="btn-touch w-8 h-8 rounded-lg bg-red-800 hover:bg-red-700 text-white flex items-center justify-center" title={t(lang, 'delete')}>
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
@@ -1155,7 +1155,7 @@ export default function AdminPanel() {
                                     onChange={e => updateShortcut(nb, e.target.value || null)}
                                     className={`flex-1 bg-gray-800 border rounded px-2 py-1 text-sm focus:outline-none focus:border-gray-400 ${isUnresolved ? 'border-amber-600 text-amber-300' : 'border-gray-700 text-gray-300'}`}
                                   >
-                                    <option value="">{resolvedName ? `auto: ${resolvedName}` : '— select station —'}</option>
+                                    <option value="">{resolvedName ? `auto: ${resolvedName}` : t(lang, 'admin_add_neighbor_select')}</option>
                                     {Object.entries(layout.stations)
                                       .sort((a, b) => a[1].name.localeCompare(b[1].name))
                                       .map(([sid, stn]) => (
@@ -1167,7 +1167,7 @@ export default function AdminPanel() {
                               </div>
                             )
                           })}
-                          {allNeighbors.length === 0 && <p className="text-gray-600 text-xs">No neighbors detected.</p>}
+                          {allNeighbors.length === 0 && <p className="text-gray-600 text-xs">{t(lang, 'admin_no_neighbors_detected')}</p>}
                         </div>
                       </div>
 

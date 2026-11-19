@@ -217,9 +217,11 @@ function getCurrentModelMinutes() {
   return total < 0 ? total + 24 * 60 : total
 }
 
-/** Format model minutes as HH:MM string */
+/** Format model minutes as HH:MM string. Always truncates (floors) the seconds component
+ *  to "00" rather than rounding, so the displayed minute only advances once the full
+ *  model-minute has elapsed — matching minutesToHHMM() on the frontend. */
 function formatModelTime(minutes) {
-  const total = Math.round(minutes) % (24 * 60)
+  const total = Math.floor(((minutes % (24 * 60)) + 24 * 60) % (24 * 60))
   const h = Math.floor(total / 60)
   const m = total % 60
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
@@ -2963,6 +2965,18 @@ io.on('connection', (socket) => {
     ts.lastStation = prevStationId
     ts.offeredFrom = null
     ts.active = true // now active at the new station
+    // Track is local to each station, predefined by that station's own layout/timetable setup
+    // (train.platform), and must never leak in from the previous station — ts.track may still
+    // hold A's custom track number or a multi-slot block-slot encoding ("1".."N"), neither of
+    // which means anything at B. If B pre-selected a track while the train was en route (see
+    // train:updateArrivalTrack), apply that; otherwise reset to B's own predefined platform.
+    if (ts.nextTrack) {
+      ts.track = ts.nextTrack
+      ts.nextTrack = null
+    } else {
+      const destTrain = state.layout?.stations?.[stationId]?.trains?.find(t => t.id === trainKey)
+      ts.track = destTrain?.platform || ''
+    }
 
     if (passThroughAcceptedBy) {
       // Next station already accepted — stay in 'accepted' so departure can proceed directly
@@ -3101,6 +3115,7 @@ io.on('connection', (socket) => {
       ts.acceptedBy = intermediaryId
       ts.offeredFrom = null
       ts.offeredTo = null
+      ts.nextTrack = null // C's pre-selected arrival track no longer applies — B is now the acceptor
       ts.fwdBlockKey = null
       ts.fwdBlockNeighborId = null
       ts.fwd2BlockKey = null
@@ -3192,6 +3207,7 @@ io.on('connection', (socket) => {
       ts.acceptedBy = stationId
       ts.offeredFrom = null
       ts.offeredTo = null
+      ts.nextTrack = null // C's pre-selected arrival track no longer applies — B is now the acceptor
       ts.fwdBlockKey = null
       ts.fwdBlockNeighborId = null
       ts.fwd2BlockKey = null
@@ -3214,6 +3230,7 @@ io.on('connection', (socket) => {
     ts.fwdBlockNeighborId = null
     ts.fwd2BlockKey = null
     ts.fwd2BlockNeighborId = null
+    ts.nextTrack = null // the cancelling station's pre-selected arrival track no longer applies
 
     // Clear route block between origin and accepting station (non-intermediary cases)
     if (isOriginRecall) {
@@ -3309,6 +3326,7 @@ io.on('connection', (socket) => {
       ts.acceptedBy = null
       ts.offeredFrom = null
       ts.offeredTo = null
+      ts.endedAtMinutes = getCurrentModelMinutes()
     } else {
       // Reset state — train can be re-added at any station (failsafe)
       ts.status = 'arrived'
@@ -3319,6 +3337,7 @@ io.on('connection', (socket) => {
       ts.offeredTo = null
       ts.stationId = stationId
       ts.lastStation = stationId
+      ts.endedAtMinutes = getCurrentModelMinutes()
     }
 
     saveState()
@@ -3331,7 +3350,28 @@ io.on('connection', (socket) => {
     if (!sess || sess.stationId !== stationId) return
     const ts = state.trainStates[trainKey]
     if (!ts) return
+    // Track is local to the station the train is physically/actively at right now — never let a
+    // station that doesn't currently hold the train (e.g. the destination before arrival, or an
+    // unrelated station) overwrite what another station is displaying as the live track.
+    if (ts.stationId !== stationId || !ts.active) return
     ts.track = track
+    saveState()
+    io.emit('train:updated', { trainId: trainKey, trainState: ts })
+  })
+
+  // Lets a station that has accepted an incoming train pre-select the track it will arrive on,
+  // while it is still en route. Stored separately from ts.track (the train's CURRENT track,
+  // still owned/displayed by the departing station until arrival) so the two stations' inputs
+  // never collide; applied to ts.track automatically the moment arrival is confirmed.
+  socket.on('train:updateArrivalTrack', ({ token, stationId, trainKey, track }) => {
+    const sess = getSession(token)
+    if (!sess || sess.stationId !== stationId) return
+    const ts = state.trainStates[trainKey]
+    if (!ts) return
+    const isAcceptedInbound = ts.acceptedBy === stationId && ts.stationId !== stationId &&
+      (ts.status === 'accepted' || ts.status === 'departed')
+    if (!isAcceptedInbound) return
+    ts.nextTrack = track
     saveState()
     io.emit('train:updated', { trainId: trainKey, trainState: ts })
   })
@@ -3568,5 +3608,6 @@ if (require.main === module) {
     // TimeKeeper protocol helpers — exported for unit testing
     parseMRclock, parseCafebahn, buildMRclock, buildCafebahn, applyExternalTime,
     getTKClientSocket: () => tkClientSocket, getTKServerSocket: () => tkServerSocket,
+    formatModelTime, getCurrentModelMinutes,
   }
 }

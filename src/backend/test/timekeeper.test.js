@@ -18,6 +18,7 @@
  * 14.  buildCafebahn — paused packet parses back correctly
  * 15.  applyExternalTime — running updates state.clock
  * 16.  applyExternalTime — paused updates state.clock
+ * 16b. formatModelTime — truncates seconds to "00" instead of rounding
  * 17.  MRclock client → UDP loopback integration
  * 18.  Cafebahn client → UDP loopback integration
  * 19.  MRclock server → UDP loopback integration
@@ -53,6 +54,7 @@ const {
   server, state, loadState,
   parseMRclock, parseCafebahn, buildMRclock, buildCafebahn, applyExternalTime,
   getTKClientSocket, getTKServerSocket,
+  formatModelTime,
 } = require('../server')
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -381,6 +383,31 @@ describe('16. applyExternalTime — paused', async () => {
     assert.equal(state.clock.running, false)
     assert.ok(Math.abs(state.clock.pausedAtMinutes - 480) < 1)
     assert.equal(state.clock.realStartMs, null)
+  })
+})
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 16b: formatModelTime — always truncates seconds to "00" (floors, not rounds)
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('16b. formatModelTime — truncates seconds instead of rounding', async () => {
+  test('does not round up to the next minute once seconds pass 30', () => {
+    // 630.9 minutes = 10:30:54 — rounding would show 10:31, flooring must show 10:30
+    assert.equal(formatModelTime(630.9), '10:30')
+  })
+
+  test('shows the exact minute when there is no fractional component', () => {
+    assert.equal(formatModelTime(630), '10:30')
+  })
+
+  test('only advances to the next minute once a full model-minute has elapsed', () => {
+    assert.equal(formatModelTime(630.0001), '10:30')
+    assert.equal(formatModelTime(630.9999), '10:30')
+    assert.equal(formatModelTime(631), '10:31')
+  })
+
+  test('wraps correctly past midnight with a fractional component', () => {
+    assert.equal(formatModelTime(24 * 60 + 5.7), '00:05')
   })
 })
 

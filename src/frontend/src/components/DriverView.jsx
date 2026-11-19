@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext'
 import { t, translations } from '../i18n'
 import { resolveNeighborId } from '../utils'
 import { resolveNextNeighborId as resolveNextNeighborIdShared, resolvePrevNeighborId as resolvePrevNeighborIdShared, ringableNeighbors, computeActiveNeighborTargets, canAddMoreTrains as canAddMoreTrainsShared } from '../utils/simplifiedDriverSlots'
+import { timeToMinutes } from '../utils/trainSort'
 
 function getModelMinutes(clock) {
   if (!clock || !clock.running || !clock.realStartMs) {
@@ -40,6 +41,8 @@ export default function DriverView() {
   const stationId = session?.stationId
   const [showMenu, setShowMenu] = useState(false)
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(null) // trainKey pending confirmation, or null
+  const [removeAuthPassword, setRemoveAuthPassword] = useState('')
+  const [removeAuthError, setRemoveAuthError] = useState(false)
   const [showAddExtra, setShowAddExtra] = useState(false)
   const [extraTrainId, setExtraTrainId] = useState('')
   const [currentTime, setCurrentTime] = useState('--:--')
@@ -101,6 +104,10 @@ export default function DriverView() {
   // menu, persisted locally.
   const [showAssignments, setShowAssignments] = useState(() => localStorage.getItem('mb_dd_driver_showAssignments') === 'true')
   const [showNextStation, setShowNextStation] = useState(() => localStorage.getItem('mb_dd_driver_showNextStation') === 'true')
+
+  // Font size — scales the whole main content area (train buttons/cards), persisted locally.
+  const FONT_SCALES = [['0.8', 'S'], ['1', 'M'], ['1.2', 'L'], ['1.4', 'XL']]
+  const [fontScale, setFontScale] = useState(() => localStorage.getItem('mb_dd_driver_fontScale') || '1')
   const [assignmentMap, setAssignmentMap] = useState({}) // trainId → person name(s)
 
   const buildAssignmentMap = useCallback((circulations) => {
@@ -137,6 +144,29 @@ export default function DriverView() {
     sock.on('assignments:updated', handler)
     return () => sock.off('assignments:updated', handler)
   }, [socket, buildAssignmentMap])
+
+  useEffect(() => {
+    const sock = socket?.current
+    if (!sock) return
+    const errorHandler = ({ trainKey }) => {
+      if (trainKey === showRemoveConfirm) setRemoveAuthError(true)
+    }
+    const closeModal = ({ trainKey, trainId }) => {
+      if ((trainKey ?? trainId) === showRemoveConfirm) {
+        setShowRemoveConfirm(null)
+        setRemoveAuthPassword('')
+        setRemoveAuthError(false)
+      }
+    }
+    sock.on('train:removeError', errorHandler)
+    sock.on('train:deleted', closeModal)
+    sock.on('train:updated', closeModal)
+    return () => {
+      sock.off('train:removeError', errorHandler)
+      sock.off('train:deleted', closeModal)
+      sock.off('train:updated', closeModal)
+    }
+  }, [socket, showRemoveConfirm])
 
   // Multiple simultaneous trains can be active at this station when its section to a neighbor
   // uses multiple parallel block tracks (slots) — each slot may carry an independent train.
@@ -175,6 +205,34 @@ export default function DriverView() {
   )
   const hasMoreUpcoming = (upcomingPage + 1) * UPCOMING_PAGE_SIZE < upcomingTrainsAll.length
   const hasPrevUpcoming = upcomingPage > 0
+
+  // Trains whose circulation was ended by the driver — either prematurely mid-route (inactive,
+  // not done) or properly closed out at the terminus via "End circulation" (inactive, done) —
+  // don't reappear in the "upcoming trains" list at a non-origin station, since they can't be
+  // re-added there. Surface them in a dedicated collapsible panel, sorted by scheduled arrival.
+  const [showEndedEarly, setShowEndedEarly] = useState(false)
+  const [selectedEndedEarly, setSelectedEndedEarly] = useState(null) // trainKey, or null
+  const endedEarlyTrains = useMemo(() => {
+    return (stationData?.trains || [])
+      .filter(tr => {
+        if (!tr.prevStation || tr.isExtra) return false
+        const ts = trainStates?.[tr.id]
+        return !!ts && ts.stationId === stationId && !ts.active
+      })
+      // Most recently ended (by model time) first. Fall back to scheduled arrival time for
+      // legacy trainStates saved before endedAtMinutes was introduced.
+      .sort((a, b) => {
+        const endA = trainStates?.[a.id]?.endedAtMinutes ?? timeToMinutes(a.arrTime)
+        const endB = trainStates?.[b.id]?.endedAtMinutes ?? timeToMinutes(b.arrTime)
+        return endB - endA
+      })
+  }, [stationData, trainStates, stationId])
+
+  useEffect(() => {
+    if (selectedEndedEarly && !endedEarlyTrains.some(tr => tr.id === selectedEndedEarly)) {
+      setSelectedEndedEarly(null)
+    }
+  }, [endedEarlyTrains, selectedEndedEarly])
 
   // Neighbors for extra train destination picker — resolve abbreviations to real station IDs/names
   const allNeighbors = useMemo(() => {
@@ -350,6 +408,19 @@ export default function DriverView() {
                 ))}
               </div>
             </div>
+            <div>
+              <p className="text-xs text-gray-500 mb-1">{tm('header_menu_font_size')}</p>
+              <div className="grid grid-cols-4 gap-1">
+                {FONT_SCALES.map(([scale, label]) => (
+                  <button
+                    key={scale}
+                    onClick={() => { setFontScale(scale); localStorage.setItem('mb_dd_driver_fontScale', scale) }}
+                    className={`py-1 rounded text-sm font-semibold transition-colors ${fontScale === scale ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}
+                    data-testid={`driver-menu-fontsize-${label}`}
+                  >{label}</button>
+                ))}
+              </div>
+            </div>
             {/* Show driver / next station in brackets on the train buttons — independent toggles */}
             <div className="px-0 py-0 space-y-1">
               <button
@@ -397,7 +468,7 @@ export default function DriverView() {
         </div>
       )}
 
-      <main className="flex-1 flex flex-col items-center justify-center p-6 gap-6">
+      <main className="flex-1 flex flex-col items-center justify-center p-6 gap-6" style={{ zoom: fontScale }}>
         {hasAnyActive && (
           <div className={`w-full ${(incomingEntries.length + myEntries.length) > 1 ? 'max-w-5xl grid grid-cols-1 sm:grid-cols-2 gap-6 items-start' : 'max-w-sm flex flex-col gap-4'}`}>
             {incomingEntries.map(([trainKey]) => {
@@ -622,19 +693,87 @@ export default function DriverView() {
         )}
       </main>
 
+      {/* ── Ended-early circulations panel — collapsible, right edge of screen ── */}
+      <div className="fixed right-0 top-1/2 -translate-y-1/2 z-40 flex items-stretch" data-testid="driver-ended-early-panel">
+        <button
+          onClick={() => setShowEndedEarly(v => !v)}
+          className="w-7 min-h-20 rounded-l-lg bg-gray-800 hover:bg-gray-700 text-gray-300 flex items-center justify-center text-lg shadow-lg"
+          aria-label={tm('driver_ended_early_title')}
+          data-testid="driver-ended-early-toggle"
+        >
+          {showEndedEarly ? '▶' : '◀'}
+        </button>
+        {showEndedEarly && (
+          <div className="w-64 max-h-[75vh] overflow-y-auto bg-gray-900 border border-gray-700 border-r-0 rounded-l-xl shadow-2xl p-3 space-y-2">
+            <p className="text-xs text-gray-500 uppercase tracking-wider">{tm('driver_ended_early_title')}</p>
+            {endedEarlyTrains.length === 0 && (
+              <p className="text-sm text-gray-500">{tm('driver_ended_early_none')}</p>
+            )}
+            {endedEarlyTrains.map(tr => {
+              const isSelected = selectedEndedEarly === tr.id
+              const ts = trainStates?.[tr.id]
+              const notes = tr.notes || null
+              const freightItems = parseFreightItems(tr.freightIds)
+              return (
+                <div key={tr.id} className="space-y-1">
+                  <button
+                    onClick={() => setSelectedEndedEarly(isSelected ? null : tr.id)}
+                    className={`w-full text-left px-2 py-1.5 rounded text-sm flex items-center justify-between gap-2 ${
+                      isSelected ? 'bg-blue-700 text-white' : 'bg-gray-800 hover:bg-gray-700 text-gray-200'
+                    }`}
+                    data-testid={`driver-ended-early-item-${tr.id}`}
+                  >
+                    <span className="font-semibold">{tr.trainId}</span>
+                    {tr.arrTime && <span className="text-xs opacity-80">{tr.arrTime}</span>}
+                  </button>
+                  {isSelected && (
+                    <div className="px-2 py-2 rounded bg-gray-800 border border-gray-700 text-xs text-gray-300 space-y-1" data-testid={`driver-ended-early-info-${tr.id}`}>
+                      {tr.arrTime && <p><span className="text-gray-500">{tm('driver_ended_early_arrival')}:</span> {tr.arrTime}</p>}
+                      {ts?.lastStation && (
+                        <p><span className="text-gray-500">{tm('driver_ended_early_last_station')}:</span> {layout?.stations?.[ts.lastStation]?.name || ts.lastStation}</p>
+                      )}
+                      {notes && <p className="text-yellow-200">{notes}</p>}
+                      {freightItems.map(item => (
+                        <p key={item.id} className="text-yellow-200"><span className="font-semibold">{item.id}:</span> {item.text}</p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
       {showRemoveConfirm && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 max-w-sm w-full space-y-4">
-            <p className="text-gray-100 text-sm">{tm('driver_remove_confirm')}</p>
+            <p className="text-gray-100 text-sm font-semibold">{tm('action_remove_auth_title')}</p>
+            <div>
+              <label className="block text-xs text-gray-500 mb-1">{tm('action_remove_auth_label')}</label>
+              <input
+                type="password"
+                autoFocus
+                className="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-gray-100 focus:outline-none focus:border-gray-400"
+                value={removeAuthPassword}
+                onChange={e => { setRemoveAuthPassword(e.target.value); setRemoveAuthError(false) }}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    emit('train:remove', { stationId, trainKey: showRemoveConfirm, permanent: false, removalPassword: removeAuthPassword })
+                  }
+                }}
+                data-testid="driver-remove-auth-password"
+              />
+              {removeAuthError && <p className="text-red-400 text-xs mt-1">{tm('action_remove_auth_error')}</p>}
+            </div>
             <div className="flex gap-3">
               <button
-                onClick={() => setShowRemoveConfirm(null)}
+                onClick={() => { setShowRemoveConfirm(null); setRemoveAuthPassword(''); setRemoveAuthError(false) }}
                 className="flex-1 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm font-medium"
               >{tm('cancel_btn')}</button>
               <button
                 onClick={() => {
-                  emit('train:remove', { stationId, trainKey: showRemoveConfirm, permanent: false })
-                  setShowRemoveConfirm(null)
+                  emit('train:remove', { stationId, trainKey: showRemoveConfirm, permanent: false, removalPassword: removeAuthPassword })
                 }}
                 className="flex-1 py-2 rounded-lg bg-red-700 hover:bg-red-600 text-white text-sm font-semibold"
                 data-testid="driver-remove-confirm-btn"

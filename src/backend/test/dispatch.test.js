@@ -2062,6 +2062,28 @@ describe('25. Train removal requires credentials for mid-route, not for terminus
     } finally { sA.disconnect(); sB.disconnect(); state.removalPassword = '' }
   })
 
+  // Regression test: the simplified driver view's confirm dialog for mid-route removal was
+  // not sending removalPassword at all, so the server always rejected it (invalid_credentials)
+  // and the train silently stayed active — the "ended trains" panel in the simplified view (which
+  // lists trains with stationId===here, !active, !done, and a non-empty prevStation in the
+  // layout) therefore never had anything to show because the removal itself never took effect.
+  test('mid-route: authorized removal leaves state matching the "ended trains" panel criteria', async () => {
+    const { sA, sB, tA, tB } = await setupTrainAtStb()
+    try {
+      sB.emit('train:remove', { token: tB, stationId: 'stb', trainKey: 'train:tp1', permanent: false, removalPassword: REMOVAL_PW })
+      await waitForTS(sB, 'train:tp1', ts => !ts?.active, 5000)
+
+      const ts = state.trainStates['train:tp1']
+      const layoutTrain = state.layout.stations.stb.trains.find(t => t.id === 'train:tp1')
+      assert.ok(layoutTrain?.prevStation, 'train entry at stb must have a prevStation (mid-route, not origin)')
+      assert.equal(ts.stationId, 'stb', 'ended train must remain parked at the removal station')
+      assert.equal(ts.active, false, 'ended train must be inactive')
+      assert.equal(ts.done, false, 'ended train must not be marked done (recoverable, not terminal)')
+      assert.equal(ts.lastStation, 'stb', 'lastStation must reflect the removal station')
+      assert.equal(typeof ts.endedAtMinutes, 'number', 'endedAtMinutes must be recorded so the panel can sort by it (most recent first)')
+    } finally { sA.disconnect(); sB.disconnect(); state.removalPassword = '' }
+  })
+
   test('terminus: removal without credentials succeeds (no credentials required at end station)', async () => {
     await new Promise(r => setTimeout(r, 200))
     injectTestLayout()
@@ -2099,7 +2121,18 @@ describe('25. Train removal requires credentials for mid-route, not for terminus
       // Remove without credentials — must succeed at terminus
       sC.emit('train:remove', { token: tC, stationId: 'stc', trainKey: 'train:tp1', permanent: true })
       await waitForTS(sC, 'train:tp1', ts => ts?.done, 5000)
-      assert.ok(state.trainStates['train:tp1']?.done, 'train must be done after terminus removal without credentials')
+      const doneTs = state.trainStates['train:tp1']
+      assert.ok(doneTs?.done, 'train must be done after terminus removal without credentials')
+
+      // Regression: the simplified view's "Ended trains" panel at the terminus relies on the
+      // train staying parked here (stationId unchanged) and inactive once "End circulation" is
+      // used — it must list this train even though done=true (unlike a mid-route removal, a
+      // terminus "End circulation" always sets done=true, not just active=false).
+      const layoutTrain = state.layout.stations.stc.trains.find(t => t.id === 'train:tp1')
+      assert.ok(layoutTrain?.prevStation, 'terminus train entry must still have a prevStation (arrived from stb)')
+      assert.equal(doneTs.stationId, 'stc', 'ended terminus train must remain parked at stc')
+      assert.equal(doneTs.active, false, 'ended terminus train must be inactive')
+      assert.equal(typeof doneTs.endedAtMinutes, 'number', 'endedAtMinutes must be recorded for terminus closures too')
     } finally { sA.disconnect(); sB.disconnect(); sC.disconnect(); state.removalPassword = '' }
   })
 
@@ -2950,5 +2983,120 @@ describe('31. Departure board: public /api/departures/:stationId endpoint', asyn
       assert.deepEqual(res.body.rows.map(r => r.trainId), ['TP1'], 'must still appear on its own origin station\'s board right after being added')
       assert.equal(res.body.rows[0].inStation, true)
     } finally { sock.disconnect() }
+  })
+})
+
+// ─── 32. Pre-arrival track selection ─────────────────────────────────────────
+describe('32. Accepting station can pre-select the track a train will arrive on', async () => {
+  test('B sets nextTrack while waiting; it is applied to track only on arrival', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+
+      // B (not yet arrived) pre-selects the track it will arrive on
+      sB.emit('train:updateArrivalTrack', { token: tB, stationId: 'stb', trainKey: 'train:tp1', track: '4' })
+      const preArrival = await waitForTS(sB, 'train:tp1', ts => ts?.nextTrack === '4')
+      // Must not leak into the live/current track shown at A before the train has arrived
+      assert.notEqual(preArrival.track, '4')
+
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const ts = await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb' && ts?.status === 'arrived')
+      assert.equal(ts.track, '4', 'pre-selected track must be applied to the live track on arrival')
+      assert.equal(ts.nextTrack, null, 'nextTrack must be cleared after being applied')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('a station other than the acceptor cannot set nextTrack', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+
+      // A is not the acceptor of anything yet — attempt should be ignored
+      sA.emit('train:updateArrivalTrack', { token: tA, stationId: 'sta', trainKey: 'train:tp1', track: '9' })
+      await new Promise(r => setTimeout(r, 200))
+      assert.equal(state.trainStates['train:tp1'].nextTrack, undefined)
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('cancelling the acceptance clears a pre-selected nextTrack', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+
+      sB.emit('train:updateArrivalTrack', { token: tB, stationId: 'stb', trainKey: 'train:tp1', track: '7' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.nextTrack === '7')
+
+      sB.emit('train:cancelAccept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const ts = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'arrived')
+      assert.equal(ts.acceptedBy, null)
+      assert.equal(ts.nextTrack, null, 'nextTrack set by the cancelling station must not linger')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('track is local: on arrival (no pre-selection) it resets to the destination\'s own predefined platform, not the origin\'s track', async () => {
+    injectTestLayout()
+    // Give A and B distinct predefined platforms for this train in their own layout config
+    state.layout.stations.sta.trains.find(t => t.id === 'train:tp1').platform = '1'
+    state.layout.stations.stb.trains.find(t => t.id === 'train:tp1').platform = '5'
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.track === '1')
+
+      // A sets a custom dispatcher track before offering — must not follow the train to B
+      sA.emit('train:updateTrack', { token: tA, stationId: 'sta', trainKey: 'train:tp1', track: '3' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.track === '3')
+
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const ts = await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb' && ts?.status === 'arrived')
+      assert.equal(ts.track, '5', 'track must reset to the destination station\'s own predefined platform')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  test('train:updateTrack is rejected from a station that does not currently hold the train', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+
+      // B does not hold this train (ts.stationId === 'sta') — its update attempt must be ignored
+      sB.emit('train:updateTrack', { token: tB, stationId: 'stb', trainKey: 'train:tp1', track: '9' })
+      await new Promise(r => setTimeout(r, 200))
+      assert.notEqual(state.trainStates['train:tp1'].track, '9')
+
+      // A (the actual holder) can still update it normally
+      sA.emit('train:updateTrack', { token: tA, stationId: 'sta', trainKey: 'train:tp1', track: '2' })
+      const ts = await waitForTS(sA, 'train:tp1', ts => ts?.track === '2')
+      assert.equal(ts.track, '2')
+    } finally { sA.disconnect(); sB.disconnect() }
   })
 })

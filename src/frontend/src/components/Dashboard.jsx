@@ -6,7 +6,7 @@ import { getActiveTrainKeys, getTrainActivityFlags, sortTrainsForDashboard } fro
 import {
   Menu, X, Plus, Minus, Check, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
   Info, Trash2, Bell, Undo2, LogOut, Globe, Train, MessageSquare, Send, BarChart2, ListCollapse,
-  Moon, Sun, Users, ArrowUpToLine, RotateCcw, Table2
+  Moon, Sun, Users, ArrowUpToLine, RotateCcw, Table2, Clock
 } from 'lucide-react'
 import TrainLog from './TrainLog'
 import ExtraTrainModal from './ExtraTrainModal'
@@ -499,10 +499,18 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
   const [showExtraOffer, setShowExtraOffer] = useState(false)
   const [showSlotPicker, setShowSlotPicker] = useState(false) // multi-block slot picker
   const [track, setTrack] = useState(ts?.track || train.platform || '')
+  // Track pre-selected by THIS station while the train is still en route (accepted, not yet
+  // arrived) — kept separate from `track`/ts.track so it never overwrites the departing
+  // station's own current-track display; applied to ts.track automatically on arrival.
+  const [arrivalTrack, setArrivalTrack] = useState(ts?.nextTrack || train.platform || '')
 
   useEffect(() => {
     if (ts?.track !== undefined) setTrack(ts.track)
   }, [ts?.track])
+
+  useEffect(() => {
+    setArrivalTrack(ts?.nextTrack || train.platform || '')
+  }, [ts?.nextTrack])
 
   useEffect(() => {
     const sock = socket.current
@@ -584,7 +592,7 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
             <span className="font-bold text-gray-600">{train.trainId}</span>
             {showAssignments && (
               <span className="ml-1 text-xs text-gray-600 font-normal">
-                ({assignmentMap?.[train.trainId] || 'Unassigned'})
+                ({assignmentMap?.[train.trainId] || t(l, 'roster_unassigned')})
               </span>
             )}
           </td>
@@ -698,6 +706,10 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
   function doTrackChange(v) {
     setTrack(v)
     emit('train:updateTrack', { stationId, trainKey, track: v })
+  }
+  function doArrivalTrackChange(v) {
+    setArrivalTrack(v)
+    emit('train:updateArrivalTrack', { stationId, trainKey, track: v })
   }
 
   const isTerminus = !train.nextStation && !isExtra
@@ -849,7 +861,7 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
           </span>
           {showAssignments && (
             <span className="ml-1 text-xs text-gray-500 font-normal">
-              ({assignmentMap?.[train.trainId] || 'Unassigned'})
+              ({assignmentMap?.[train.trainId] || t(l, 'roster_unassigned')})
             </span>
           )}
         </td>
@@ -872,6 +884,28 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
                 className="w-14 bg-gray-800 border border-gray-600 rounded px-1 py-0.5 text-gray-100 focus:outline-none focus:border-gray-400 text-center"
                 value={track}
                 onChange={e => doTrackChange(e.target.value)}
+                maxLength={4}
+              />
+            )
+          ) : isAcceptedInbound ? (
+            trackOptions.length > 0 ? (
+              <select
+                className="w-14 bg-gray-800 border border-gray-600 rounded px-1 py-0.5 text-gray-100 focus:outline-none focus:border-gray-400 text-center"
+                value={arrivalTrack}
+                title={t(l, 'arrival_track_preselect')}
+                onChange={e => doArrivalTrackChange(e.target.value)}
+              >
+                <option value="">—</option>
+                {trackOptions.map(opt => (
+                  <option key={opt} value={opt}>{opt}</option>
+                ))}
+              </select>
+            ) : (
+              <input
+                className="w-14 bg-gray-800 border border-gray-600 rounded px-1 py-0.5 text-gray-100 focus:outline-none focus:border-gray-400 text-center"
+                value={arrivalTrack}
+                title={t(l, 'arrival_track_preselect')}
+                onChange={e => doArrivalTrackChange(e.target.value)}
                 maxLength={4}
               />
             )
@@ -1487,6 +1521,15 @@ export default function Dashboard() {
     return () => clearInterval(id)
   }, [clock])
 
+  // When the clock is paused, keep the header "live" by alternating the centred
+  // display between the actual time and a "PAUSED" label every ~3 seconds.
+  const [showPausedLabel, setShowPausedLabel] = useState(false)
+  useEffect(() => {
+    if (clock?.running) { setShowPausedLabel(false); return }
+    const id = setInterval(() => setShowPausedLabel(v => !v), 3000)
+    return () => clearInterval(id)
+  }, [clock?.running])
+
   function openTimetable(filename) {
     const winName = 'mb_tt_' + filename.replace(/[^a-zA-Z0-9]/g, '_')
     const existing = timetableWindowsRef.current[filename]
@@ -1718,7 +1761,7 @@ export default function Dashboard() {
       <div className="min-h-screen flex items-center justify-center text-gray-400">
         <div className="text-center">
           <Train className="w-12 h-12 mx-auto mb-4 text-gray-600" />
-          <p>Stanice nenalezena</p>
+          <p>{t(lang, 'station_not_found')}</p>
           <button onClick={() => persistSession(null)} className="mt-4 text-sm text-gray-400 hover:text-gray-200">{t(lang, 'header_menu_logoff')}</button>
         </div>
       </div>
@@ -1823,7 +1866,7 @@ export default function Dashboard() {
   return (
     <div className="h-screen flex flex-col bg-gray-950 overflow-hidden">
       {/* ── Header ─────────────────────────────────────────────────────────── */}
-      <header className="flex items-center gap-3 px-3 py-2 bg-gray-900 border-b border-gray-800 sticky top-0 z-30">
+      <header className="relative flex items-center gap-3 px-3 py-2 bg-gray-900 border-b border-gray-800 sticky top-0 z-30">
         <img src="/images/moduly-brno-logo.png" alt="Moduly Brno" className="h-9 object-contain flex-shrink-0" />
         <div style={{width:'1ex'}} className="flex-shrink-0" />
         <div className="flex-1 min-w-0">
@@ -1832,6 +1875,15 @@ export default function Dashboard() {
             <span className={`${station.phoneFontSize || 'text-sm'} text-gray-200 font-mono`}>{station.phone}</span>
           )}
         </div>
+
+        {/* ── Model clock — centred in header ── */}
+        <span
+          className={`hidden sm:block absolute left-1/2 -translate-x-1/2 font-mono font-bold text-3xl tracking-wider pointer-events-none ${
+            clock?.running ? 'text-green-400' : 'text-gray-400'
+          }`}
+        >
+          {!clock?.running && showPausedLabel ? t(lang, 'admin_clock_paused').toUpperCase() : modelTimeStr}
+        </span>
 
         {timetables.length === 1 && (
           <button
@@ -1890,7 +1942,9 @@ export default function Dashboard() {
         </button>
 
         <div className="text-xs text-gray-500 flex-shrink-0 font-mono flex items-center gap-1.5">
-          <span className={`font-medium ${clock?.running ? 'text-green-400' : 'text-gray-400'}`}>{modelTimeStr}</span>
+          <span className={`sm:hidden font-medium ${clock?.running ? 'text-green-400' : 'text-gray-400'}`}>
+            {!clock?.running && showPausedLabel ? t(lang, 'admin_clock_paused').toUpperCase() : modelTimeStr}
+          </span>
           <span title={connected ? t(lang, 'status_connected') : t(lang, 'status_disconnected')}
             className={`w-2 h-2 rounded-full flex-shrink-0 ${connected ? 'bg-green-500' : 'bg-red-500 animate-pulse'}`}
           />
@@ -1929,6 +1983,17 @@ export default function Dashboard() {
               <Table2 className="w-4 h-4 text-gray-400" />
               {t(lang, 'header_menu_departure_board')}
             </button>
+            <div className="border-t border-gray-800" />
+
+            {/* Full-width: current time speed (accelerator) info */}
+            <div className="w-full px-4 py-3 text-sm text-gray-200 flex items-center gap-3">
+              <Clock className="w-4 h-4 text-gray-400 flex-shrink-0" />
+              <span className="flex-1">{t(lang, 'admin_clock_accelerator')}</span>
+              <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${clock?.running ? 'bg-green-900 text-green-300' : 'bg-gray-700 text-gray-400'}`}>
+                {clock?.running ? t(lang, 'admin_clock_running') : t(lang, 'admin_clock_paused')}
+              </span>
+              <span className="font-mono font-semibold text-gray-100">{clock?.accelerator ?? 1}×</span>
+            </div>
             <div className="border-t border-gray-800" />
 
             {/* Two-column settings grid */}
@@ -1970,10 +2035,10 @@ export default function Dashboard() {
 
                 {/* Row colours */}
                 <div className="px-3 py-2">
-                  <span className="text-xs text-gray-500 uppercase tracking-wider block mb-2">Row colours</span>
+                  <span className="text-xs text-gray-500 uppercase tracking-wider block mb-2">{t(lang, 'header_menu_row_colours')}</span>
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
-                      <span className="flex-1 text-xs text-gray-400">In station</span>
+                      <span className="flex-1 text-xs text-gray-400">{t(lang, 'row_color_in_station')}</span>
                       <input
                         type="color"
                         value={colorInStation}
@@ -1982,18 +2047,18 @@ export default function Dashboard() {
                           localStorage.setItem(`dispatcher_color_instation_${curTheme}`, e.target.value)
                         }}
                         className="w-8 h-7 rounded cursor-pointer border border-gray-700 bg-transparent p-0"
-                        title="In-station train colour"
+                        title={t(lang, 'row_color_in_station_title')}
                       />
                       {colorInStation !== defaultInStation && (
                         <button
                           onClick={() => { setColorInStation(defaultInStation); localStorage.removeItem(`dispatcher_color_instation_${curTheme}`) }}
                           className="text-xs text-gray-500 hover:text-gray-200"
-                          title="Reset to default"
+                          title={t(lang, 'row_color_reset_title')}
                         >↺</button>
                       )}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="flex-1 text-xs text-gray-400">Incoming</span>
+                      <span className="flex-1 text-xs text-gray-400">{t(lang, 'row_color_incoming')}</span>
                       <input
                         type="color"
                         value={colorIncoming}
@@ -2002,13 +2067,13 @@ export default function Dashboard() {
                           localStorage.setItem(`dispatcher_color_incoming_${curTheme}`, e.target.value)
                         }}
                         className="w-8 h-7 rounded cursor-pointer border border-gray-700 bg-transparent p-0"
-                        title="Incoming train colour"
+                        title={t(lang, 'row_color_incoming_title')}
                       />
                       {colorIncoming !== defaultIncoming && (
                         <button
                           onClick={() => { setColorIncoming(defaultIncoming); localStorage.removeItem(`dispatcher_color_incoming_${curTheme}`) }}
                           className="text-xs text-gray-500 hover:text-gray-200"
-                          title="Reset to default"
+                          title={t(lang, 'row_color_reset_title')}
                         >↺</button>
                       )}
                     </div>

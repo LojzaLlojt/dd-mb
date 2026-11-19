@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [vxx-yy-zz]
+
+### Added
+
+- Dashboard: when accepting an incoming train offer, the accepting station can now pre-select the track the train will arrive on while it is still en route (not only after it physically arrives). The pre-selected track is applied automatically the moment arrival is confirmed.
+- Dashboard: the model clock is now shown larger and centred in the dispatcher header. When paused, it alternates every ~3 seconds between the actual time and a "PAUSED" label so the header still looks "live".
+- Dashboard: the burger menu now shows the current time speed (accelerator) and running/paused status.
+- Simplified (driver) view: the burger menu now includes a font-size (S/M/L/XL) selector that scales the whole train-button/card area, matching the dispatcher view's font-size control.
+- Simplified (driver) view: a new collapsible panel on the right edge of the screen lists trains whose circulation was ended early by the driver (removed mid-route, not at the terminus) — collapsed by default, expandable via an arrow, sorted by scheduled arrival time, with per-train info shown on click.
+
+### Fixed
+
+- Track numbers no longer leak between stations: on arrival, a train's track now resets to the destination station's own predefined track (from its layout/timetable setup) unless the destination pre-selected one, instead of carrying over the departing station's custom track or internal block-slot number.
+- Closed a server-side gap where a station could overwrite another station's live track for a train it did not currently hold.
+- Hardcoded "Unassigned" roster label and several other untranslated admin/dispatcher strings now use the translation system in all 6 languages.
+- Fixed a session/socket bug where alert sounds (and other room-targeted events like incoming offers and station messages) silently stopped working after a WebSocket reconnect (e.g. idle/backgrounded tab, network blip, or a server restart during a layout reset) — the client now re-joins its station/role rooms on every reconnect instead of only once at login, so a logoff/login was previously needed to restore notifications.
+- Model-clock time (used for the activity log and server-side display) no longer rounds up to the next minute early; it now truncates ("floors") the seconds component to "00", matching the frontend clock display, so a newly-set or running time no longer appears to jump to the next minute after only a few moments.
+- Simplified (driver) view: mid-route "ended trains" removal was silently rejected by the server because the confirm dialog never sent the required removal password, so the train stayed active and the new "Ended trains" panel always appeared empty. The dialog now prompts for the removal password (same as the dispatcher view) and the panel correctly lists trains once authorized.
+- Simplified (driver) view: the "Ended trains" panel now also lists trains properly closed out via the terminus "End circulation" button (not just premature mid-route removals) — it previously excluded them because they are marked `done`.
+- Simplified (driver) view: the "Ended trains" panel now sorts by the model-time moment each circulation actually ended (most recent first), instead of by scheduled arrival time.
+
 ## [v26-11-05]
 
 ### Added

@@ -94,7 +94,18 @@ export function AppProvider({ children }) {
     const socket = io({ path: '/socket.io', transports: ['websocket', 'polling'] })
     socketRef.current = socket
 
-    socket.on('connect', () => setConnected(true))
+    socket.on('connect', () => {
+      setConnected(true)
+      // Re-join station/role rooms on every (re)connect — a fresh underlying
+      // connection (e.g. after an idle tab, network blip, or server restart)
+      // gets a new socket id with no room membership, so without this the
+      // server's room-targeted emits (incoming offers, station alerts,
+      // messages) would silently stop reaching this client even though
+      // broadcast-to-all events keep working.
+      if (sessionRef.current) {
+        socket.emit('client:join', { token: sessionRef.current.token, stationId: sessionRef.current.stationId })
+      }
+    })
     socket.on('disconnect', () => setConnected(false))
 
     socket.on('layout:full', (data) => {
