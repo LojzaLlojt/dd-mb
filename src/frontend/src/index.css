@@ -65,6 +65,12 @@ body {
 .row-upcoming {
   @apply opacity-70;
 }
+/* Thick bottom border marking trains that have departed and been confirmed-arrived at the next
+   station — must out-specificity the generic `.train-table-wrapper tbody tr` border rule below. */
+.train-table-wrapper tbody tr.row-delimiter {
+  border-bottom-width: 4px !important;
+  border-bottom-color: rgb(107 114 128) !important; /* gray-500 */
+}
 
 /* Train sheet table */
 .train-table-wrapper tbody tr {

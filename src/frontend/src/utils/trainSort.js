@@ -35,6 +35,17 @@ export function isTrainDoneForStation(ts, stationId) {
   return false
 }
 
+// A train has genuinely departed this station AND the next station has confirmed its arrival
+// (status moved past the merely-'departed'/in-transit/retractable state) once `lastStation` is
+// set to this station (only set on real departure — see isTrainDoneForStation above) and the
+// status is no longer 'departed'. Used to draw a "departed trains delimiter" between settled
+// trains and trains still pending at this station.
+export function hasDepartedAndArrivedNext(ts, stationId) {
+  if (!ts) return false
+  if (ts.lastStation !== stationId) return false
+  return ts.status !== 'departed'
+}
+
 export function getTrainActivityFlags(train, ts, stationId) {
   const isDone = isTrainDoneForStation(ts, stationId)
   const isActive = !!(ts?.active && ts?.stationId === stationId && !ts?.done)

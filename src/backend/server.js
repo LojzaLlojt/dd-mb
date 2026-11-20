@@ -13,6 +13,7 @@ const AdmZip = require('adm-zip')
 const PORT = process.env.PORT || 3000
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123'
 const ROSTER_PASSWORD = process.env.ROSTER_PASSWORD || 'rosters'
+const CLOCK_ADMIN_PASSWORD = process.env.CLOCK_ADMIN_PASSWORD || 'clock123'
 const STATE_FILE = process.env.STATE_FILE || path.join(__dirname, 'layout_state.json')
 const DIST_DIR = path.join(__dirname, '../../dist')
 const IMAGES_DIR = path.join(__dirname, '../../images')
@@ -21,6 +22,9 @@ const TIMETABLES_DIR = path.join(__dirname, '../../timetables')
 const DEFAULT_ALERT_SOUND = 'Default Alert1.mp3'
 const ADMIN_TIMEOUT_MS = 15 * 60 * 1000   // 15 min
 const DISPATCHER_TIMEOUT_MS = 24 * 60 * 60 * 1000 // 24 h
+// Clock-admin sessions (delegated, password-only access to the model clock — see the public
+// /clock view) are intentionally never idle-timed-out: effectively a 100-year timeout.
+const CLOCK_ADMIN_TIMEOUT_MS = 100 * 365 * 24 * 60 * 60 * 1000
 
 if (!fs.existsSync(SOUNDS_DIR)) fs.mkdirSync(SOUNDS_DIR, { recursive: true })
 if (!fs.existsSync(TIMETABLES_DIR)) fs.mkdirSync(TIMETABLES_DIR, { recursive: true })
@@ -70,6 +74,7 @@ let state = {
   rosterPassword: '',   // empty = use env ROSTER_PASSWORD fallback
   adminPassword: '',    // empty = use env ADMIN_PASSWORD fallback
   removalPassword: '',  // empty = fall back to effective adminPassword
+  clockAdminPassword: '', // empty = use env CLOCK_ADMIN_PASSWORD fallback — delegated clock-only admin access (see /clock view)
 }
 
 // ─── Persistence ──────────────────────────────────────────────────────────────
@@ -94,6 +99,7 @@ function saveState() {
       rosterPassword: state.rosterPassword,
       adminPassword: state.adminPassword,
       removalPassword: state.removalPassword,
+      clockAdminPassword: state.clockAdminPassword,
     }
     fs.writeFileSync(STATE_FILE, JSON.stringify(toSave, null, 2))
   } catch (e) {
@@ -168,6 +174,7 @@ function loadState() {
       if (typeof data.rosterPassword === 'string') state.rosterPassword = data.rosterPassword
       if (typeof data.adminPassword === 'string') state.adminPassword = data.adminPassword
       if (typeof data.removalPassword === 'string') state.removalPassword = data.removalPassword
+      if (typeof data.clockAdminPassword === 'string') state.clockAdminPassword = data.clockAdminPassword
       console.log('State loaded from disk.')
     }
   } catch (e) {
@@ -176,10 +183,15 @@ function loadState() {
 }
 
 // ─── Session helpers ──────────────────────────────────────────────────────────
+function sessionTimeoutMs(role) {
+  if (role === 'admin') return ADMIN_TIMEOUT_MS
+  if (role === 'clockadmin') return CLOCK_ADMIN_TIMEOUT_MS
+  return DISPATCHER_TIMEOUT_MS
+}
+
 function createSession(role, stationId) {
   const token = uuidv4()
-  const timeoutMs = role === 'admin' ? ADMIN_TIMEOUT_MS : DISPATCHER_TIMEOUT_MS
-  state.sessions[token] = { role, stationId, expiresAt: Date.now() + timeoutMs }
+  state.sessions[token] = { role, stationId, expiresAt: Date.now() + sessionTimeoutMs(role) }
   return token
 }
 
@@ -188,7 +200,7 @@ function getSession(token) {
   if (!s) return null
   if (Date.now() > s.expiresAt) { delete state.sessions[token]; return null }
   // Refresh timeout on any activity (idle timeout for both roles)
-  const timeoutMs = s.role === 'admin' ? ADMIN_TIMEOUT_MS : DISPATCHER_TIMEOUT_MS
+  const timeoutMs = sessionTimeoutMs(s.role)
   s.expiresAt = Date.now() + timeoutMs
   return s
 }
@@ -585,6 +597,38 @@ function normalizeTrainKey(trainId) {
   return trainId.replace(/[^a-zA-Z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/, '')
 }
 
+// Each station's `trains` array is keyed by normalizeTrainKey(trainId) globally across the whole
+// layout (see normalizeTrainKey usage above) — two rows for the same train number at the same
+// station (e.g. two separate runs of "R 503" through Mutěnice at different times) collapse onto
+// the same id, so only one of them is ever reachable via `station.trains.find(t => t.id === key)`
+// and `trainStates[key]` can only track one of them at a time. This silently breaks dispatch
+// (wrong arrival/departure time, wrong neighbor, offers routed to the wrong run) instead of
+// failing loudly, so reject such layouts at import time instead.
+//
+// Checks every station (not just the first offending one) so a single import attempt reports
+// all duplicate train IDs in the whole layout at once.
+function validateLayoutTrains(layout) {
+  const duplicateIds = new Set() // normalized id -> dedup across stations, keep raw trainId for display
+  const idToTrainId = new Map()
+  for (const station of Object.values(layout.stations || {})) {
+    const seen = new Set()
+    for (const tr of station.trains || []) {
+      if (seen.has(tr.id)) {
+        duplicateIds.add(tr.id)
+        idToTrainId.set(tr.id, tr.trainId)
+      }
+      seen.add(tr.id)
+    }
+  }
+  if (duplicateIds.size > 0) {
+    const names = [...duplicateIds].map(id => idToTrainId.get(id))
+    const err = new Error(`Duplicate trains: ${names.join(', ')}`)
+    err.isLayoutValidationError = true // expected/user-facing — logged without a stack trace
+    throw err
+  }
+  return layout
+}
+
 function sanitizeSoundFilename(filename) {
   const translit = {
     ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss',
@@ -711,7 +755,7 @@ function buildLayoutFromCsvZip(zipBuffer) {
     }
   }
 
-  return { id: uuidv4(), stations, infoBoxes: {} }
+  return validateLayoutTrains({ id: uuidv4(), stations, infoBoxes: {} })
 }
 
 function buildLayoutFromZip(zipBuffer) {
@@ -739,7 +783,7 @@ function buildLayoutFromZip(zipBuffer) {
       trains,
     }
   }
-  return { id: uuidv4(), stations, infoBoxes: {} }
+  return validateLayoutTrains({ id: uuidv4(), stations, infoBoxes: {} })
 }
 
 function buildInitialRouteBlocks(layout) {
@@ -1544,14 +1588,17 @@ app.use('/sounds', express.static(SOUNDS_DIR))
 app.use('/timetables', express.static(TIMETABLES_DIR))
 
 // ─── Auth middleware ──────────────────────────────────────────────────────────
+// `role` may be a single role string (e.g. 'admin'), an array of acceptable roles
+// (e.g. ['admin', 'clockadmin']), or omitted/undefined to just require any valid session.
 function requireAuth(role) {
+  const allowedRoles = Array.isArray(role) ? role : (role ? [role] : null)
   return (req, res, next) => {
     const authHeader = req.headers.authorization || ''
     const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : ''
     const token = req.headers['x-auth-token'] || bearerToken || req.query.token
     const sess = getSession(token)
     if (!sess) return res.status(401).json({ error: 'Unauthorized' })
-    if (role === 'admin' && sess.role !== 'admin') return res.status(403).json({ error: 'Forbidden' })
+    if (allowedRoles && !allowedRoles.includes(sess.role)) return res.status(403).json({ error: 'Forbidden' })
     req.session = sess
     req.token = token
     next()
@@ -1575,6 +1622,12 @@ api.post('/login', (req, res) => {
     if (password !== effectiveRosterPw) return res.status(401).json({ error: 'Invalid credentials' })
     const token = createSession('roster', null)
     return res.json({ token, role: 'roster', stationId: null })
+  }
+  if (role === 'clockadmin') {
+    const effectiveClockAdminPw = state.clockAdminPassword || CLOCK_ADMIN_PASSWORD
+    if (password !== effectiveClockAdminPw) return res.status(401).json({ error: 'Invalid credentials' })
+    const token = createSession('clockadmin', null)
+    return res.json({ token, role: 'clockadmin', stationId: null })
   }
   // Dispatcher
   if (!state.layout) return res.status(400).json({ error: 'No layout imported' })
@@ -1701,6 +1754,10 @@ api.post('/admin/import', requireAuth('admin'), upload.single('zipfile'), (req, 
     req.io.emit('layout:full', { layout: state.layout, trainStates: state.trainStates, routeBlocks: state.routeBlocks, globalLog: [], messages: [], shortcutMap: state.shortcutMap, defaultAlertSound: state.defaultAlertSound })
     res.json({ ok: true, stationCount: Object.keys(layout.stations).length })
   } catch (e) {
+    if (e.isLayoutValidationError) {
+      console.error('Import error:', e.message)
+      return res.status(400).json({ error: e.message })
+    }
     console.error('Import error:', e)
     res.status(500).json({ error: e.message })
   }
@@ -1838,13 +1895,29 @@ api.patch('/admin/removal-password', requireAuth('admin'), (req, res) => {
   res.json({ ok: true })
 })
 
+// Admin: Set clock-admin password — grants delegated, password-only access to the model
+// clock controls (time/accelerator/start/pause) via the public /clock view, without sharing
+// the global admin password. Empty string = revert to env CLOCK_ADMIN_PASSWORD fallback.
+api.patch('/admin/clock-admin-password', requireAuth('admin'), (req, res) => {
+  const { password } = req.body
+  state.clockAdminPassword = typeof password === 'string' ? password.trim() : ''
+  saveState()
+  res.json({ ok: true })
+})
+
 // Admin: Get current password settings
 api.get('/admin/passwords', requireAuth('admin'), (req, res) => {
   const stations = {}
   for (const id of Object.keys(state.layout?.stations || {})) {
     stations[id] = !!(state.stationConfig[id]?.password)
   }
-  res.json({ rosterPassword: state.rosterPassword, adminPassword: state.adminPassword, removalPassword: state.removalPassword, stations })
+  res.json({
+    rosterPassword: state.rosterPassword,
+    adminPassword: state.adminPassword,
+    removalPassword: state.removalPassword,
+    clockAdminPassword: state.clockAdminPassword,
+    stations,
+  })
 })
 
 // Admin: Update station properties (left/right neighbors as arrays, phone, phoneFontSize, hiddenStation)
@@ -2118,12 +2191,12 @@ api.post('/admin/advance-time', requireAuth('admin'), (req, res) => {
 })
 
 // Admin: Model clock — GET current state
-api.get('/admin/clock', requireAuth('admin'), (req, res) => {
+api.get('/admin/clock', requireAuth(['admin', 'clockadmin']), (req, res) => {
   res.json({ ...state.clock, serverNowMs: Date.now() })
 })
 
 // Admin: Model clock — set initial time and/or accelerator, start clock
-api.post('/admin/clock', requireAuth('admin'), (req, res) => {
+api.post('/admin/clock', requireAuth(['admin', 'clockadmin']), (req, res) => {
   const { time, accelerator } = req.body
   if (time !== undefined) {
     if (!/^\d{1,2}:\d{2}$/.test(time)) return res.status(400).json({ error: 'Use HH:MM format' })
@@ -2148,7 +2221,7 @@ api.post('/admin/clock', requireAuth('admin'), (req, res) => {
 })
 
 // Admin: Model clock — start/resume
-api.post('/admin/clock/start', requireAuth('admin'), (req, res) => {
+api.post('/admin/clock/start', requireAuth(['admin', 'clockadmin']), (req, res) => {
   if (state.clock.running) return res.json({ ok: true })
   state.clock.initialMinutes = state.clock.pausedAtMinutes ?? state.clock.initialMinutes
   state.clock.realStartMs = Date.now()
@@ -2159,7 +2232,7 @@ api.post('/admin/clock/start', requireAuth('admin'), (req, res) => {
 })
 
 // Admin: Model clock — pause
-api.post('/admin/clock/pause', requireAuth('admin'), (req, res) => {
+api.post('/admin/clock/pause', requireAuth(['admin', 'clockadmin']), (req, res) => {
   if (!state.clock.running) return res.json({ ok: true })
   state.clock.pausedAtMinutes = getCurrentModelMinutes()
   state.clock.running = false
@@ -2169,11 +2242,11 @@ api.post('/admin/clock/pause', requireAuth('admin'), (req, res) => {
   res.json({ ok: true })
 })
 
-api.get('/admin/timekeeper', requireAuth('admin'), (req, res) => {
+api.get('/admin/timekeeper', requireAuth(['admin', 'clockadmin']), (req, res) => {
   res.json({ ...state.timekeeper })
 })
 
-api.post('/admin/timekeeper', requireAuth('admin'), (req, res) => {
+api.post('/admin/timekeeper', requireAuth(['admin', 'clockadmin']), (req, res) => {
   const { mode, protocol, address, port, interval } = req.body
   if (mode !== undefined) state.timekeeper.mode = mode
   if (protocol !== undefined) state.timekeeper.protocol = protocol
@@ -3258,16 +3331,34 @@ io.on('connection', (socket) => {
     // Can retract if departed but next station hasn't confirmed arrival
     if (!ts || ts.stationId !== stationId || ts.status !== 'departed') return
 
-    ts.status = 'arrived'
-    ts.lastStation = stationId
+    const acceptedById = ts.acceptedBy
 
     // Clear the departed route block so the block is freed
     const depBlockKey = ts.blockKey || ts.blockNeighborId
     if (depBlockKey && ts.blockNeighborId) clearRouteBlockKeyed(stationId, ts.blockNeighborId, depBlockKey, ts.trainId)
     else clearRouteBlock(stationId, null, ts.trainId)
 
+    ts.status = 'arrived'
+    ts.lastStation = stationId
+    // Clear the acceptor's inbound/block bookkeeping — otherwise the accepting station's UI keeps
+    // showing the train as "incoming" (accepted-inbound row colour) even though it never arrives,
+    // since that indicator is driven purely by these fields, not by ts.status.
+    ts.acceptedBy = null
+    ts.offeredFrom = null
+    ts.offeredTo = null
+    ts.blockKey = null
+    ts.blockNeighborId = null
+    ts.fwdBlockKey = null
+    ts.fwdBlockNeighborId = null
+    ts.fwd2BlockKey = null
+    ts.fwd2BlockNeighborId = null
+    ts.nextTrack = null // the accepting station's pre-selected arrival track no longer applies
+
     saveState()
     io.emit('train:updated', { trainId: trainKey, trainState: ts })
+    if (acceptedById) {
+      io.to(`station:${acceptedById}`).emit('train:accepted_cancelled', { trainKey, byStation: stationId })
+    }
     addLogEntry(io, { stationId, trainId: ts.trainId, from: stationId, to: '', status: 'retracted' })
   })
 
@@ -3605,6 +3696,7 @@ if (require.main === module) {
 } else {
   // Exported for testing — caller calls server.listen() and loadState() manually
   module.exports = { server, state, loadState, buildInitialRouteBlocks, applyStationConfig,
+    buildLayoutFromZip,
     // TimeKeeper protocol helpers — exported for unit testing
     parseMRclock, parseCafebahn, buildMRclock, buildCafebahn, applyExternalTime,
     getTKClientSocket: () => tkClientSocket, getTKServerSocket: () => tkServerSocket,

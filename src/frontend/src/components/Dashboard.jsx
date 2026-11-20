@@ -2,11 +2,11 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
 import { t } from '../i18n'
 import { resolveNeighborId } from '../utils'
-import { getActiveTrainKeys, getTrainActivityFlags, sortTrainsForDashboard } from '../utils/trainSort'
+import { getActiveTrainKeys, getTrainActivityFlags, sortTrainsForDashboard, hasDepartedAndArrivedNext } from '../utils/trainSort'
 import {
   Menu, X, Plus, Minus, Check, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
   Info, Trash2, Bell, Undo2, LogOut, Globe, Train, MessageSquare, Send, BarChart2, ListCollapse,
-  Moon, Sun, Users, ArrowUpToLine, RotateCcw, Table2, Clock
+  Moon, Sun, Users, ArrowUpToLine, RotateCcw, Table2, Clock, SeparatorHorizontal
 } from 'lucide-react'
 import TrainLog from './TrainLog'
 import ExtraTrainModal from './ExtraTrainModal'
@@ -272,6 +272,13 @@ function InfoModal({ train, ts, infoBoxes, stations, onClose, lang: l }) {
   const rejectedByName = rejectedById
     ? (stations?.[rejectedById]?.name || rejectedById)
     : null
+
+  useEffect(() => {
+    const handleKeyDown = e => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
   return (
     <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
       <div className="bg-gray-900 border border-gray-700 rounded-xl p-6 max-w-sm w-full space-y-4">
@@ -464,7 +471,7 @@ function MessagingModal({ stationId, stationName, messages, allStations, onSend,
 }
 
 // ─── Train Row ────────────────────────────────────────────────────────────────
-function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, onIncomingOffer, collapsed, onToggleCollapse, onHighlight, highlightedTrainId, shortcutMap, stationRouteBlocks, assignmentMap, showAssignments, defaultAlertSound, activeOnTop, isFirstActive, isLastActive, onMoveUp, onMoveDown }) {
+function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, onIncomingOffer, collapsed, onToggleCollapse, onHighlight, highlightedTrainId, shortcutMap, stationRouteBlocks, assignmentMap, showAssignments, defaultAlertSound, activeOnTop, isFirstActive, isLastActive, onMoveUp, onMoveDown, departedDelimiter }) {
   const { socket } = useApp()
   const trainKey = train.id
   const isExtra = !!train.isExtra || !!ts?.isExtra
@@ -535,7 +542,9 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
   }, [socket, trainKey])
 
   // Row style
+  const isDelimiterRow = departedDelimiter && activeOnTop && hasDepartedAndArrivedNext(ts, stationId)
   let rowClass = 'border-b border-gray-800 transition-colors'
+  if (isDelimiterRow) rowClass += ' row-delimiter'
   if (isDone) rowClass += ' row-done'
   else if (!isTrainActive && canAddTrain) rowClass += ' row-upcoming'
   else if (isOfferedToMe) rowClass += ' row-offered-in'
@@ -1293,6 +1302,8 @@ export default function Dashboard() {
   const [modelTimeStr, setModelTimeStr] = useState('00:00')
   const [showAssignments, setShowAssignments] = useState(() => localStorage.getItem('dispatcher_showAssignments') === 'true')
   const [activeOnTop, setActiveOnTop] = useState(() => localStorage.getItem('dispatcher_activeOnTop') === 'true')
+  // Enabled by default — only an explicit 'false' turns it off
+  const [departedDelimiter, setDepartedDelimiter] = useState(() => localStorage.getItem('dispatcher_departedDelimiter') !== 'false')
   const [assignmentMap, setAssignmentMap] = useState({}) // { trainId: personName }
   const [availableSounds, setAvailableSounds] = useState([])
 
@@ -2178,6 +2189,25 @@ export default function Dashboard() {
                     </button>
                   </div>
                 )}
+
+                {activeOnTop && (
+                  <div className="px-3 py-2">
+                    <button
+                      onClick={() => {
+                        const next = !departedDelimiter
+                        setDepartedDelimiter(next)
+                        localStorage.setItem('dispatcher_departedDelimiter', String(next))
+                      }}
+                      className="w-full flex items-center gap-2 text-sm text-gray-400 hover:text-gray-200"
+                    >
+                      <SeparatorHorizontal className="w-4 h-4 shrink-0" />
+                      <span className="flex-1 text-left text-xs">{t(lang, 'menu_departed_delimiter')}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${departedDelimiter ? 'bg-blue-700 text-white' : 'bg-gray-700 text-gray-400'}`}>
+                        {departedDelimiter ? 'ON' : 'OFF'}
+                      </span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -2410,6 +2440,7 @@ export default function Dashboard() {
                     isLastActive={isInActiveGroup && activeIdx === activeTrainKeys.length - 1}
                     onMoveUp={() => handleMoveActive(train.id, 'up')}
                     onMoveDown={() => handleMoveActive(train.id, 'down')}
+                    departedDelimiter={departedDelimiter}
                   />
                 )
               })}

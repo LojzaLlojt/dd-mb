@@ -501,6 +501,8 @@ export default function AdminPanel() {
   const [adminPasswordMsg, setAdminPasswordMsg] = useState('')
   const [removalPasswordInput, setRemovalPasswordInput] = useState('')
   const [removalPasswordMsg, setRemovalPasswordMsg] = useState('')
+  const [clockAdminPasswordInput, setClockAdminPasswordInput] = useState('')
+  const [clockAdminPasswordMsg, setClockAdminPasswordMsg] = useState('')
   const [stationPasswordMap, setStationPasswordMap] = useState({}) // { stationId: hasCustomPassword }
   const [stationPasswordInputs, setStationPasswordInputs] = useState({}) // { stationId: value }
   const [stationPasswordMsgs, setStationPasswordMsgs] = useState({}) // { stationId: msg }
@@ -570,6 +572,7 @@ export default function AdminPanel() {
       setRosterPasswordInput(data.rosterPassword || '')
       setAdminPasswordInput(data.adminPassword || '')
       setRemovalPasswordInput(data.removalPassword || '')
+      setClockAdminPasswordInput(data.clockAdminPassword || '')
       setStationPasswordMap(data.stations || {})
     } catch {}
   }
@@ -740,6 +743,17 @@ export default function AdminPanel() {
     })
     setRemovalPasswordMsg(res.ok ? '✓' : '✗')
     setTimeout(() => setRemovalPasswordMsg(''), 2000)
+  }
+
+  async function saveClockAdminPassword() {
+    setClockAdminPasswordMsg('')
+    const res = await fetch('/api/admin/clock-admin-password', {
+      method: 'PATCH',
+      headers: { ...authHeader(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: clockAdminPasswordInput }),
+    })
+    setClockAdminPasswordMsg(res.ok ? '✓' : '✗')
+    setTimeout(() => setClockAdminPasswordMsg(''), 2000)
   }
 
   async function saveStationPassword(stationId) {
@@ -1373,6 +1387,28 @@ export default function AdminPanel() {
               {removalPasswordMsg && <span className={`text-sm ${removalPasswordMsg === '✓' ? 'text-green-400' : 'text-red-400'}`}>{removalPasswordMsg}</span>}
             </div>
             <p className="text-xs text-gray-600 mt-1">{t(lang, 'admin_removal_password_hint')}</p>
+          </div>
+
+          {/* Clock admin password (delegated access to public /clock view controls) */}
+          <div>
+            <label className="block text-xs text-gray-500 mb-1">{t(lang, 'admin_clock_admin_password')}</label>
+            <div className="flex gap-2 items-center">
+              <input
+                type="password"
+                className="flex-1 bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-gray-100 focus:outline-none focus:border-gray-400"
+                placeholder={t(lang, 'admin_clock_admin_password_placeholder')}
+                value={clockAdminPasswordInput}
+                onChange={e => setClockAdminPasswordInput(e.target.value)}
+              />
+              <button
+                onClick={saveClockAdminPassword}
+                className="btn-touch px-3 py-1.5 bg-blue-700 hover:bg-blue-600 text-white text-sm font-semibold rounded-lg"
+              >
+                {t(lang, 'admin_password_save')}
+              </button>
+              {clockAdminPasswordMsg && <span className={`text-sm ${clockAdminPasswordMsg === '✓' ? 'text-green-400' : 'text-red-400'}`}>{clockAdminPasswordMsg}</span>}
+            </div>
+            <p className="text-xs text-gray-600 mt-1">{t(lang, 'admin_clock_admin_password_hint')}</p>
           </div>
         </section>
 

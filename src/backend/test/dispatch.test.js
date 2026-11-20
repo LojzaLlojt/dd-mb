@@ -31,7 +31,7 @@ process.env.STATE_FILE = TEST_STATE_FILE
 // Remove any leftover test state file before requiring the server
 if (fs.existsSync(TEST_STATE_FILE)) fs.unlinkSync(TEST_STATE_FILE)
 
-const { server, state } = require('../server')
+const { server, state, buildLayoutFromZip } = require('../server')
 
 // ─── Test layout ──────────────────────────────────────────────────────────────
 // Three stations: sta → stb → stc (linear, lowercase IDs to match resolveNeighborId normalization)
@@ -608,6 +608,42 @@ describe('9. Retract (recall after departure)', async () => {
       const ts = await waitForTS(sA, 'train:tp1', ts => ts?.status === 'arrived' && ts?.stationId === 'sta')
       assert.equal(ts.status, 'arrived')
       assert.equal(ts.stationId, 'sta')
+    } finally { sA.disconnect(); sB.disconnect() }
+  })
+
+  // Regression test: B's dashboard colours a train row "accepted-inbound" purely from
+  // ts.acceptedBy/ts.blockNeighborId/ts.fwdBlockNeighborId (see getTrainActivityFlags in
+  // utils/trainSort.js), independent of ts.status. Before this fix, train:retract only reset
+  // ts.status back to 'arrived' at the origin but left those acceptor-side fields pointing at B,
+  // so B kept showing the train as "incoming" even though it was retracted and never arrives.
+  test('after A retracts a departed train, B\'s acceptor-side fields are cleared (no stale "incoming" row)', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted')
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+
+      // Sanity: B is indeed marked as the acceptor/inbound holder before the retract
+      const beforeTs = state.trainStates['train:tp1']
+      assert.equal(beforeTs.acceptedBy, 'stb')
+      assert.equal(beforeTs.blockNeighborId, 'stb')
+
+      const cancelledProm = waitFor(sB, 'train:accepted_cancelled')
+      const tsProm = waitForTS(sA, 'train:tp1', ts => ts?.status === 'arrived' && ts?.stationId === 'sta')
+      sA.emit('train:retract', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      const [, ts] = await Promise.all([cancelledProm, tsProm])
+
+      assert.equal(ts.acceptedBy, null, 'acceptedBy must be cleared so B no longer treats itself as the acceptor')
+      assert.equal(ts.blockNeighborId, null, 'blockNeighborId must be cleared (drives the "accepted-inbound" row colour)')
+      assert.equal(ts.blockKey, null, 'blockKey must be cleared')
+      assert.equal(ts.fwdBlockNeighborId, null, 'fwdBlockNeighborId must be cleared')
     } finally { sA.disconnect(); sB.disconnect() }
   })
 })
@@ -3098,5 +3134,272 @@ describe('32. Accepting station can pre-select the track a train will arrive on'
       const ts = await waitForTS(sA, 'train:tp1', ts => ts?.track === '2')
       assert.equal(ts.track, '2')
     } finally { sA.disconnect(); sB.disconnect() }
+  })
+})
+
+// ─── 33. Layout import: duplicate train ID validation ─────────────────────────
+describe('33. Layout import rejects duplicate train IDs within a station', () => {
+  const AdmZip = require('adm-zip')
+
+  function makeCsvZip(stationFiles) {
+    // stationFiles: { 'Station.csv': ['Station Name', 'Vlak;Z;Příjezd;Kol.;Odjezd;Do;Konec;Poznámky', ...rows] }
+    const zip = new AdmZip()
+    for (const [filename, lines] of Object.entries(stationFiles)) {
+      zip.addFile(filename, Buffer.from(lines.join('\n'), 'utf8'))
+    }
+    return zip.toBuffer()
+  }
+
+  test('rejects a CSV layout with the same train ID twice in one station (real-world "R 503" case)', () => {
+    const buf = makeCsvZip({
+      'Mutenice.csv': [
+        'Mutěnice',
+        'Vlak;Z;Příjezd;Kol.;Odjezd;Do;Konec;Poznámky',
+        'R 503;Pavl;11:37;1;11:37;SN_KAR;SN_KAR; ',
+        'R 503;Pavl;14:56;1;14:56;SN_KAR;SN_Ves; ',
+      ],
+    })
+    assert.throws(
+      () => buildLayoutFromZip(buf),
+      /Duplicate trains: R 503/,
+      'import must be rejected and name the duplicate train'
+    )
+  })
+
+  test('accepts a CSV layout where the same train ID appears once per distinct station', () => {
+    const buf = makeCsvZip({
+      'StatA.csv': [
+        'StatA',
+        'Vlak;Z;Příjezd;Kol.;Odjezd;Do;Konec;Poznámky',
+        'R 503;Pavl;11:37;1;11:37;StatB;StatB; ',
+      ],
+      'StatB.csv': [
+        'StatB',
+        'Vlak;Z;Příjezd;Kol.;Odjezd;Do;Konec;Poznámky',
+        'R 503;StatA;12:00;1;12:05;Pavl;Pavl; ',
+      ],
+    })
+    const layout = buildLayoutFromZip(buf)
+    assert.equal(Object.keys(layout.stations).length, 2)
+  })
+
+  test('rejects the actual provided import/layout_bad.zip fixture and reports every duplicate train across all stations, listed only once each', () => {
+    const fixturePath = path.join(__dirname, '..', '..', '..', 'import', 'layout_bad.zip')
+    if (!fs.existsSync(fixturePath)) return // fixture not present in this checkout — skip
+    const buf = fs.readFileSync(fixturePath)
+    // "R 503" is duplicated within Mutěnice, SN Hodonín, SN Karviná and Velké Pavlovice, and
+    // "Pn 47327" is duplicated within SN Karviná, SN Veselí and Čejč — both must be named exactly
+    // once each in the error, regardless of how many stations they each occur in.
+    assert.throws(() => buildLayoutFromZip(buf), /Duplicate trains: R 503, Pn 47327$/)
+  })
+
+  test('admin import endpoint returns an error and does not replace the current layout', async () => {
+    injectTestLayout()
+    const before = JSON.stringify(state.layout)
+
+    const loginRes = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'admin', password: process.env.ADMIN_PASSWORD }),
+    })
+    const { token } = await loginRes.json()
+    assert.ok(token, 'admin login must succeed')
+
+    const buf = makeCsvZip({
+      'Mutenice.csv': [
+        'Mutěnice',
+        'Vlak;Z;Příjezd;Kol.;Odjezd;Do;Konec;Poznámky',
+        'R 503;Pavl;11:37;1;11:37;SN_KAR;SN_KAR; ',
+        'R 503;Pavl;14:56;1;14:56;SN_KAR;SN_Ves; ',
+      ],
+    })
+    const fd = new FormData()
+    fd.append('zipfile', new Blob([buf], { type: 'application/zip' }), 'layout.zip')
+    const res = await fetch(`${BASE_URL}/api/admin/import`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: fd,
+    })
+    const data = await res.json()
+    assert.ok(!res.ok, 'import must not succeed')
+    assert.match(data.error, /^Duplicate trains: /)
+    assert.equal(JSON.stringify(state.layout), before, 'layout must be unchanged after a rejected import')
+  })
+})
+
+describe('34. Clock admin: delegated, password-configurable login for the public /clock view', () => {
+  async function adminLogin() {
+    const res = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'admin', password: process.env.ADMIN_PASSWORD }),
+    })
+    const { token } = await res.json()
+    assert.ok(token, 'admin login must succeed')
+    return token
+  }
+
+  test('logs in as clockadmin with the default password', async () => {
+    // Reset to the default (empty => env fallback 'clock123') in case an earlier test changed it
+    const adminToken = await adminLogin()
+    await fetch(`${BASE_URL}/api/admin/clock-admin-password`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: '' }),
+    })
+
+    const res = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'clockadmin', password: 'clock123' }),
+    })
+    const data = await res.json()
+    assert.ok(res.ok, 'default-password login must succeed')
+    assert.equal(data.role, 'clockadmin')
+    assert.ok(data.token)
+  })
+
+  test('rejects an incorrect clockadmin password', async () => {
+    const res = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'clockadmin', password: 'wrong-password' }),
+    })
+    assert.equal(res.status, 401)
+  })
+
+  test('admin can set a custom clockadmin password, which is then required for login', async () => {
+    const adminToken = await adminLogin()
+    const patchRes = await fetch(`${BASE_URL}/api/admin/clock-admin-password`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'delegate-secret' }),
+    })
+    assert.ok(patchRes.ok)
+
+    // Old default password no longer works
+    const oldRes = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'clockadmin', password: 'clock123' }),
+    })
+    assert.equal(oldRes.status, 401)
+
+    // New custom password works
+    const newRes = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'clockadmin', password: 'delegate-secret' }),
+    })
+    const newData = await newRes.json()
+    assert.ok(newRes.ok)
+    assert.ok(newData.token)
+
+    // Confirm it's reflected in GET /admin/passwords
+    const passRes = await fetch(`${BASE_URL}/api/admin/passwords`, { headers: { Authorization: `Bearer ${adminToken}` } })
+    const passData = await passRes.json()
+    assert.equal(passData.clockAdminPassword, 'delegate-secret')
+
+    // Reset back to default for subsequent tests
+    await fetch(`${BASE_URL}/api/admin/clock-admin-password`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${adminToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: '' }),
+    })
+  })
+
+  test('clockadmin session can use the model-clock endpoints (GET/POST /admin/clock, start, pause)', async () => {
+    const res = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'clockadmin', password: 'clock123' }),
+    })
+    const { token } = await res.json()
+    assert.ok(token)
+    const authHeader = { Authorization: `Bearer ${token}` }
+
+    const getRes = await fetch(`${BASE_URL}/api/admin/clock`, { headers: authHeader })
+    assert.ok(getRes.ok, 'clockadmin must be able to read clock state')
+
+    const postRes = await fetch(`${BASE_URL}/api/admin/clock`, {
+      method: 'POST',
+      headers: { ...authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ time: '08:30', accelerator: 2 }),
+    })
+    assert.ok(postRes.ok, 'clockadmin must be able to set the model clock')
+
+    const startRes = await fetch(`${BASE_URL}/api/admin/clock/start`, { method: 'POST', headers: authHeader })
+    assert.ok(startRes.ok, 'clockadmin must be able to start the clock')
+
+    const pauseRes = await fetch(`${BASE_URL}/api/admin/clock/pause`, { method: 'POST', headers: authHeader })
+    assert.ok(pauseRes.ok, 'clockadmin must be able to pause the clock')
+  })
+
+  test('clockadmin session can read and update the TimeKeeper (time-sync) configuration', async () => {
+    const res = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'clockadmin', password: 'clock123' }),
+    })
+    const { token } = await res.json()
+    const authHeader = { Authorization: `Bearer ${token}` }
+
+    const getRes = await fetch(`${BASE_URL}/api/admin/timekeeper`, { headers: authHeader })
+    assert.ok(getRes.ok, 'clockadmin must be able to read timekeeper config')
+    const before = await getRes.json()
+
+    const postRes = await fetch(`${BASE_URL}/api/admin/timekeeper`, {
+      method: 'POST',
+      headers: { ...authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'off', protocol: 'mrclock', address: '239.50.50.20', port: 2000, interval: 10000 }),
+    })
+    assert.ok(postRes.ok, 'clockadmin must be able to update timekeeper config')
+
+    // Restore prior config to avoid side effects on other tests
+    await fetch(`${BASE_URL}/api/admin/timekeeper`, {
+      method: 'POST',
+      headers: { ...authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify(before),
+    })
+  })
+
+  test('clockadmin session is forbidden from unrelated admin-only endpoints', async () => {
+    const res = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'clockadmin', password: 'clock123' }),
+    })
+    const { token } = await res.json()
+    const authHeader = { Authorization: `Bearer ${token}` }
+
+    const passwordsRes = await fetch(`${BASE_URL}/api/admin/passwords`, { headers: authHeader })
+    assert.equal(passwordsRes.status, 403)
+
+    const rosterPwRes = await fetch(`${BASE_URL}/api/admin/roster-password`, {
+      method: 'PATCH',
+      headers: { ...authHeader, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: 'x' }),
+    })
+    assert.equal(rosterPwRes.status, 403)
+  })
+
+  test('clockadmin session is not subject to the short admin idle timeout', async () => {
+    const res = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'clockadmin', password: 'clock123' }),
+    })
+    const { token } = await res.json()
+    const sess = state.sessions[token]
+    assert.ok(sess, 'session must be tracked server-side')
+    // Must be comfortably longer than the 15-minute admin timeout — effectively "no timeout"
+    const remainingMs = sess.expiresAt - Date.now()
+    assert.ok(remainingMs > 60 * 60 * 1000, `expected a very long session, got ${remainingMs}ms remaining`)
+  })
+
+  test('an admin session (not clockadmin) can still use the model-clock endpoints', async () => {
+    const adminToken = await adminLogin()
+    const res = await fetch(`${BASE_URL}/api/admin/clock`, { headers: { Authorization: `Bearer ${adminToken}` } })
+    assert.ok(res.ok)
   })
 })

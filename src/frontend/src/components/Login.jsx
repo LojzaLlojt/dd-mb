@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useApp } from '../context/AppContext'
 import { t } from '../i18n'
-import { LogIn, Train, Users, Moon, Sun } from 'lucide-react'
+import { LogIn, Train, Users, Moon, Sun, Clock as ClockIcon } from 'lucide-react'
 
 const LANGUAGES = ['CZ', 'SK', 'PL', 'DE', 'HU', 'EN']
 
@@ -55,7 +55,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-gray-950 flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-sm">
+      <div className="w-full max-w-lg">
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
           <img src="/images/moduly-brno-logo.png" alt="Moduly Brno" className="h-20 object-contain mb-4" />
@@ -88,7 +88,7 @@ export default function Login() {
         {/* Mode toggle */}
         <div className="flex rounded-lg overflow-hidden border border-gray-700 mb-6">
           <button
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'dispatcher' ? activeTab : inactiveTab}`}
+            className={`flex-1 py-2 px-1 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${mode === 'dispatcher' ? activeTab : inactiveTab}`}
             onClick={() => {
               const s = stations.find(st => st.id === stationId)
               setMode('dispatcher')
@@ -100,18 +100,27 @@ export default function Login() {
             {t(lang, 'login_select_station')}
           </button>
           <button
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'roster' ? activeTab : inactiveTab}`}
+            className={`flex-1 py-2 px-1 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${mode === 'roster' ? activeTab : inactiveTab}`}
             onClick={() => { setMode('roster'); setError(''); setPassword('') }}
           >
             <Users className="inline w-4 h-4 mr-1" />
             {t(lang, 'roster_nav')}
           </button>
           <button
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'admin' ? activeTab : inactiveTab}`}
+            className={`flex-1 py-2 px-1 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap ${mode === 'admin' ? activeTab : inactiveTab}`}
             onClick={() => { setMode('admin'); setError(''); setPassword('') }}
           >
             {t(lang, 'login_admin')}
           </button>
+          <a
+            href="/clock"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`flex-1 py-2 px-1 text-xs sm:text-sm font-medium transition-colors whitespace-nowrap text-center ${inactiveTab}`}
+          >
+            <ClockIcon className="inline w-4 h-4 mr-1" />
+            {t(lang, 'login_clock_link')}
+          </a>
         </div>
 
         <form onSubmit={handleSubmit} className="bg-gray-900 rounded-xl p-6 space-y-4 border border-gray-800">
