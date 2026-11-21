@@ -114,6 +114,7 @@ export function sortTrainsForDashboard({
   activeOnTop = false,
   manualOrder = [],
   nowMin = 0,
+  departedDelimiter = false,
 }) {
   const regularTrains = trains.filter(t => !t.isExtra)
   const visibleExtraTrains = getVisibleExtraTrains(trains, trainStates, stationId, incomingOffers)
@@ -123,9 +124,24 @@ export function sortTrainsForDashboard({
   }
 
   const allVisibleTrains = [...regularTrains, ...visibleExtraTrains]
-  const doneGroup = allVisibleTrains
-    .filter(train => isTrainDoneForStation(trainStates[train.id], stationId))
-    .sort(timeSort)
+  // When the "departed trains delimiter" is enabled, split the done group in two so that trains
+  // whose leg is fully finished or permanently removed (no delimiter marker — see
+  // hasDepartedAndArrivedNext below) always sort above the ones that merely departed this
+  // station and had their arrival confirmed at the next one (which do get the delimiter border).
+  // Without this split, pure chronological sorting could place a delimiter-marked row above a
+  // finished/removed one, which looks wrong ("done" should always read as more final).
+  const doneGroup = departedDelimiter
+    ? [
+        ...allVisibleTrains
+          .filter(train => isTrainDoneForStation(trainStates[train.id], stationId) && !hasDepartedAndArrivedNext(trainStates[train.id], stationId))
+          .sort(timeSort),
+        ...allVisibleTrains
+          .filter(train => isTrainDoneForStation(trainStates[train.id], stationId) && hasDepartedAndArrivedNext(trainStates[train.id], stationId))
+          .sort(timeSort),
+      ]
+    : allVisibleTrains
+        .filter(train => isTrainDoneForStation(trainStates[train.id], stationId))
+        .sort(timeSort)
 
   const activeRegular = regularTrains
     .filter(train => !isTrainDoneForStation(trainStates[train.id], stationId) && isTrainActiveAtStation(train, trainStates[train.id], stationId))

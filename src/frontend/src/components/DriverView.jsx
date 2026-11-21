@@ -357,7 +357,11 @@ export default function DriverView() {
         ? 'bg-red-950'
         : myEntries.length > 0 && myEntries.every(([, ts]) => ts.status === 'arrived') && incomingEntries.length === 0
           ? 'bg-green-950'
-          : 'bg-yellow-950'
+          // Accepted by the adjacent station — distinct green background (same as "all arrived")
+          // instead of the generic "offered" amber/orange, since this is no longer pending.
+          : myEntries.some(([, ts]) => ts.status === 'accepted')
+            ? 'bg-green-950'
+            : 'bg-yellow-950'
 
   return (
     <div className={`min-h-screen flex flex-col ${bgClass} transition-colors duration-500`} data-testid="driver-view">

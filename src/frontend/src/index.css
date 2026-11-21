@@ -162,9 +162,12 @@ body {
 [data-theme="light"] button.bg-yellow-800,
 [data-theme="light"] button.bg-amber-700 { color: #ffffff; }
 [data-theme="light"] button.bg-red-900\/60 { color: #991b1b; }
-[data-theme="light"] div.bg-green-950,
-[data-theme="light"] div.bg-yellow-950,
-[data-theme="light"] div.bg-red-950 { background-color: inherit; }
+/* Driver view full-page status background — was forced to `inherit` (i.e. no tint at all) in
+   light theme, so "offered" (orange/amber) and "accepted" (green) states were invisible there
+   even though they showed correctly in dark theme. Use matching light pastel tints instead. */
+[data-theme="light"] div.bg-green-950  { background-color: #4ade80; } /* green-400 — darker/more visible still */
+[data-theme="light"] div.bg-yellow-950 { background-color: #ffedd5; } /* orange-100 */
+[data-theme="light"] div.bg-red-950    { background-color: #fef2f2; } /* red-50 */
 
 /* ── Text remaps ──────────────────────────────────────────────────────── */
 [data-theme="light"] .text-gray-100 { color: #0d1117; }
@@ -205,6 +208,10 @@ body {
 [data-theme="light"] .text-red-500    { color: #dc2626; }
 [data-theme="light"] .text-yellow-200 { color: #78350f; }
 [data-theme="light"] .text-yellow-300 { color: #78350f; }
+/* Driver view "train info" (notes/freight) box: bg-yellow-900/40 is a semi-transparent dark
+   overlay meant to sit on a dark page background — over light theme's bright backgrounds it
+   produced a muddy, low-contrast panel. Use the same plain white panel color as other cards. */
+[data-theme="light"] .bg-yellow-900\/40 { background-color: #ffffff; }
 [data-theme="light"] .text-amber-300  { color: #92400e; }
 [data-theme="light"] .text-amber-400  { color: #b45309; }
 [data-theme="light"] .text-amber-500  { color: #92400e; }

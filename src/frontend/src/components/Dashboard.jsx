@@ -1749,7 +1749,8 @@ export default function Dashboard() {
     activeOnTop,
     manualOrder,
     nowMin: getModelMinutes(clock),
-  }), [station?.trains, trainStates, stationId, incomingOffers, activeOnTop, manualOrder, clock])
+    departedDelimiter,
+  }), [station?.trains, trainStates, stationId, incomingOffers, activeOnTop, manualOrder, clock, departedDelimiter])
 
   const activeTrainKeys = useMemo(() => (
     activeOnTop ? getActiveTrainKeys(sortedTrains, trainStates, stationId) : []
@@ -2384,6 +2385,20 @@ export default function Dashboard() {
                         doneKeys.forEach(k => next.add(k))
                         return next
                       })
+                      // With "Active on top" sorting, collapsing the done trains pushes the first
+                      // active train further up the (now shorter) list — bring it into view. If
+                      // there are no active trains at all, fall back to the first undone train.
+                      if (activeOnTop) {
+                        const targetKey = activeTrainKeys.length > 0
+                          ? activeTrainKeys[0]
+                          : sortedTrains.find(t => !doneKeys.includes(t.id))?.id
+                        if (targetKey) {
+                          setTimeout(() => {
+                            const el = document.getElementById(`train-row-${targetKey}`)
+                            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                          }, 50)
+                        }
+                      }
                     }}
                     title={t(lang, 'collapse_done')}
                     className="flex items-center justify-center w-8 h-6 rounded text-gray-600 hover:text-gray-300 hover:bg-gray-700 transition-colors mx-auto"

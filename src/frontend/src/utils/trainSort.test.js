@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { isTrainDoneForStation } from './trainSort.js'
+import { isTrainDoneForStation, hasDepartedAndArrivedNext, sortTrainsForDashboard } from './trainSort.js'
 
 test('isTrainDoneForStation: globally done train is done everywhere', () => {
   assert.equal(isTrainDoneForStation({ done: true }, 'sta'), true)
@@ -39,4 +39,46 @@ test('isTrainDoneForStation: done once it has actually departed from this exact 
     lastStation: 'stb', active: true, done: false,
   }
   assert.equal(isTrainDoneForStation(ts, 'stb'), true)
+})
+
+test('hasDepartedAndArrivedNext: true once arrival at the next station is confirmed, false while merely departed/in-transit', () => {
+  assert.equal(hasDepartedAndArrivedNext({ lastStation: 'sta', status: 'arrived' }, 'sta'), true)
+  assert.equal(hasDepartedAndArrivedNext({ lastStation: 'sta', status: 'done' }, 'sta'), true)
+  assert.equal(hasDepartedAndArrivedNext({ lastStation: 'sta', status: 'departed' }, 'sta'), false)
+  assert.equal(hasDepartedAndArrivedNext({ lastStation: 'stb', status: 'arrived' }, 'sta'), false)
+  assert.equal(hasDepartedAndArrivedNext(undefined, 'sta'), false)
+})
+
+test('sortTrainsForDashboard: with the departed-trains delimiter enabled, a finished/permanently-removed train sorts above a merely departed-and-confirmed one, even with a later scheduled time', () => {
+  // "finished" (train:remove with permanent:true): status/done='done', but lastStation was set
+  // by an earlier real departure elsewhere — NOT this station — so it gets no delimiter border.
+  const finishedLate = { id: 'late_finished', depTime: '23:50' }
+  // "merely departed, next station confirmed arrival": lastStation === this station, status
+  // advanced past 'departed' — this DOES get the delimiter border underneath it.
+  const passedThroughEarly = { id: 'early_passed', depTime: '05:10' }
+  const trainStates = {
+    late_finished: { stationId: 'sta', status: 'done', done: true, lastStation: 'prevSta' },
+    early_passed: { stationId: 'nextSta', status: 'arrived', done: false, lastStation: 'sta' },
+  }
+
+  const withDelimiter = sortTrainsForDashboard({
+    trains: [passedThroughEarly, finishedLate],
+    trainStates,
+    stationId: 'sta',
+    activeOnTop: true,
+    departedDelimiter: true,
+  })
+  assert.deepEqual(withDelimiter.map(t => t.id), ['late_finished', 'early_passed'],
+    'the finished/removed train must sort above the merely-departed one despite its later time')
+
+  // Without the delimiter toggle, fall back to plain chronological order within the done group.
+  const withoutDelimiter = sortTrainsForDashboard({
+    trains: [passedThroughEarly, finishedLate],
+    trainStates,
+    stationId: 'sta',
+    activeOnTop: true,
+    departedDelimiter: false,
+  })
+  assert.deepEqual(withoutDelimiter.map(t => t.id), ['early_passed', 'late_finished'],
+    'without the toggle, plain chronological sort applies within the done group')
 })
