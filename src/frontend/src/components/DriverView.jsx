@@ -104,6 +104,8 @@ export default function DriverView() {
   // menu, persisted locally.
   const [showAssignments, setShowAssignments] = useState(() => localStorage.getItem('mb_dd_driver_showAssignments') === 'true')
   const [showNextStation, setShowNextStation] = useState(() => localStorage.getItem('mb_dd_driver_showNextStation') === 'true')
+  // Show train info (notes/freight) on the basic-view upcoming-trains buttons — enabled by default.
+  const [showTrainInfo, setShowTrainInfo] = useState(() => localStorage.getItem('mb_dd_driver_showTrainInfo') !== 'false')
 
   // Font size — scales the whole main content area (train buttons/cards), persisted locally.
   const FONT_SCALES = [['0.8', 'S'], ['1', 'M'], ['1.2', 'L'], ['1.4', 'XL']]
@@ -455,6 +457,20 @@ export default function DriverView() {
                   {showNextStation ? 'ON' : 'OFF'}
                 </span>
               </button>
+              <button
+                onClick={() => {
+                  const next = !showTrainInfo
+                  setShowTrainInfo(next)
+                  localStorage.setItem('mb_dd_driver_showTrainInfo', String(next))
+                }}
+                className="w-full flex items-center gap-2 text-sm text-gray-400 hover:text-gray-200"
+                data-testid="driver-menu-show-train-info"
+              >
+                <span className="flex-1 text-left text-xs">{tm('menu_show_train_info')}</span>
+                <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${showTrainInfo ? 'bg-blue-700 text-white' : 'bg-gray-700 text-gray-400'}`}>
+                  {showTrainInfo ? 'ON' : 'OFF'}
+                </span>
+              </button>
             </div>
             {/* Add extra train — only when block is free */}
             {!hasAnyActive && (
@@ -602,7 +618,7 @@ export default function DriverView() {
                           data-testid={`driver-retract-btn-${trainKey}`}
                         >{tm('driver_retract_offer')}</button>
                         <button
-                          onClick={() => emit('train:departureConfirmed', { stationId, trainKey })}
+                          onClick={() => emit('train:departureConfirmed', { stationId, trainKey, autoAssign: false })}
                           className="w-full min-h-16 rounded-xl bg-green-700 hover:bg-green-600 text-white text-xl font-semibold shadow-md transition-colors"
                           data-testid={`driver-depart-btn-${trainKey}`}
                         >{tm('driver_confirm_departure')}</button>
@@ -617,7 +633,9 @@ export default function DriverView() {
                       <button
                         onClick={() => {
                           if (isTerminus) {
-                            emit('train:remove', { stationId, trainKey, permanent: true })
+                            // "Automatic train assignment" defaults to disabled here (no burger-menu
+                            // toggle exposed in this view — that's a dispatcher-only setting).
+                            emit('train:remove', { stationId, trainKey, permanent: true, autoAssign: false })
                           } else if (isOrigin) {
                             // Standard procedure: retract any pending offer to the neighbor first so its
                             // route block/incoming indicator clears, then remove the train from the layout.
@@ -650,6 +668,8 @@ export default function DriverView() {
                 <div className="grid grid-cols-2 gap-3">
                   {upcomingTrains.map(tr => {
                     const suffix = assignmentSuffix(tr)
+                    const notes = tr.notes || null
+                    const freightItems = parseFreightItems(tr.freightIds)
                     return (
                       <button
                         key={tr.id}
@@ -658,6 +678,11 @@ export default function DriverView() {
                         data-testid={`driver-train-btn-${tr.id}`}
                       >
                         <span>{tr.trainId}</span>
+                        {showTrainInfo && (notes || freightItems.length > 0) && (
+                          <span className="text-xs font-normal opacity-80 text-yellow-200 text-center" data-testid={`driver-train-btn-info-${tr.id}`}>
+                            {[notes, ...freightItems.map(item => `${item.id}: ${item.text}`)].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
                         {tr.depTime && <span className="text-base font-normal opacity-80">({tr.depTime})</span>}
                         {suffix && <span className="text-xs font-normal opacity-80" data-testid={`driver-train-btn-assignments-${tr.id}`}>({suffix})</span>}
                       </button>

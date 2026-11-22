@@ -31,7 +31,7 @@ process.env.STATE_FILE = TEST_STATE_FILE
 // Remove any leftover test state file before requiring the server
 if (fs.existsSync(TEST_STATE_FILE)) fs.unlinkSync(TEST_STATE_FILE)
 
-const { server, state, buildLayoutFromZip } = require('../server')
+const { server, state, buildLayoutFromZip, checkAutoMidnightReset, performAutomaticMidnightReset, syncMidnightResetBaseline } = require('../server')
 
 // ─── Test layout ──────────────────────────────────────────────────────────────
 // Three stations: sta → stb → stc (linear, lowercase IDs to match resolveNeighborId normalization)
@@ -188,6 +188,9 @@ function injectTestLayout() {
   state.routeBlocks = {}
   state.stationConfig = {}
   state.sessions = {}
+  state.pendingAutoAssignments = {}
+  state.autoMidnightReset = false
+  state.originalLayout = null
   for (const [sid, st] of Object.entries(state.layout.stations)) {
     state.routeBlocks[sid] = {}
     for (const nb of [...(st.left || []), ...(st.right || [])]) {
@@ -3401,5 +3404,299 @@ describe('34. Clock admin: delegated, password-configurable login for the public
     const adminToken = await adminLogin()
     const res = await fetch(`${BASE_URL}/api/admin/clock`, { headers: { Authorization: `Bearer ${adminToken}` } })
     assert.ok(res.ok)
+  })
+})
+
+describe('35. Automatic train assignment: next-circulation-leg auto-add with inherited track', () => {
+  test('auto-adds the follow-on train with the ended train\'s actual (custom) track when circulation ends via train:remove', async () => {
+    injectTestLayout()
+    // stc is TP1's terminus. Add a fresh-origin follow-on train TP2 at stc (same station, new
+    // circulation leg) with a different default platform, and give TP1 notes referencing it.
+    state.layout.stations.stc.trains.push({
+      id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: '', platform: '2', depTime: '0:41',
+    })
+    const tp1AtStc = state.layout.stations.stc.trains.find(t => t.id === 'train:tp1')
+    tp1AtStc.notes = 'HV: HV_PN6 na TP2 (0:41), Souprava: PN_MIX2 na TP2 (0:41)'
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'offered', 5000)
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'accepted', 5000)
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.stationId === 'stb' || ts?.status === 'departed', 5000)
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.active && ts?.stationId === 'stb', 5000)
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.status === 'offered', 5000)
+      sC.emit('train:accept', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sC, 'train:tp1', ts => ts?.status === 'accepted', 5000)
+      sB.emit('train:departureConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stc' || ts?.status === 'departed', 5000)
+      sC.emit('train:arrivalConfirmed', { token: tC, stationId: 'stc', trainKey: 'train:tp1' })
+      await waitForTS(sC, 'train:tp1', ts => ts?.active && ts?.stationId === 'stc', 5000)
+
+      // Give TP1 a custom track (different from its default platform '1') at stc, to prove the
+      // follow-on train inherits the *actual* track, not just the layout-predefined platform.
+      sC.emit('train:updateTrack', { token: tC, stationId: 'stc', trainKey: 'train:tp1', track: '5' })
+      await waitForTS(sC, 'train:tp1', ts => ts?.track === '5', 5000)
+
+      // End TP1's circulation permanently at its terminus, with auto-assign enabled — TP2 must
+      // be added to the layout automatically, with no manual "Add" click needed.
+      const tp2Wait = waitForTS(sC, 'train:tp2', ts => ts?.active, 5000)
+      sC.emit('train:remove', { token: tC, stationId: 'stc', trainKey: 'train:tp1', permanent: true, autoAssign: true })
+      await waitForTS(sC, 'train:tp1', ts => ts?.done, 5000)
+      await tp2Wait
+
+      const tp2 = state.trainStates['train:tp2']
+      assert.equal(tp2.track, '5', 'follow-on train must inherit the ended train\'s actual track')
+      assert.equal(tp2.stationId, 'stc', 'follow-on train must be auto-added at the same station')
+      assert.equal(state.pendingAutoAssignments.stc, undefined, 'no pending assignment should remain once auto-added')
+    } finally { sA.disconnect(); sB.disconnect(); sC.disconnect() }
+  })
+
+  test('auto-adds with the predefined (layout default) platform when the ended train was never given a custom track', async () => {
+    injectTestLayout()
+    state.layout.stations.stc.trains.push({
+      id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: '', platform: '2', depTime: '0:41',
+    })
+    state.layout.stations.stc.trains.find(t => t.id === 'train:tp1').notes = 'HV: HV_PN6 na TP2 (0:41)'
+
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      // TP1 sitting at stc, never had train:updateTrack called — track still equals its own
+      // predefined layout platform ('1').
+      state.trainStates['train:tp1'] = {
+        trainKey: 'train:tp1', trainId: 'TP1', stationId: 'stc', status: 'arrived',
+        lastStation: 'stb', track: '1', active: true, done: false,
+      }
+      const tp2Wait = waitForTS(sC, 'train:tp2', ts => ts?.active, 5000)
+      sC.emit('train:remove', { token: tC, stationId: 'stc', trainKey: 'train:tp1', permanent: true, autoAssign: true })
+      await waitForTS(sC, 'train:tp1', ts => ts?.done, 5000)
+      await tp2Wait
+
+      const tp2 = state.trainStates['train:tp2']
+      assert.equal(tp2.track, '1', 'follow-on train must inherit the predefined platform ("1"), not its own default ("2")')
+    } finally { sC.disconnect() }
+  })
+
+  test('auto-assignment/auto-add is skipped when the toggle (autoAssign) is off', async () => {
+    injectTestLayout()
+    state.layout.stations.stc.trains.push({
+      id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: '', platform: '2', depTime: '0:41',
+    })
+    state.layout.stations.stc.trains.find(t => t.id === 'train:tp1').notes = 'HV: HV_PN6 na TP2 (0:41)'
+
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      // Fast-track TP1 straight onto stc for this toggle-off check (full relay already verified above)
+      state.trainStates['train:tp1'] = {
+        trainKey: 'train:tp1', trainId: 'TP1', stationId: 'stc', status: 'arrived',
+        lastStation: 'stb', track: '5', active: true, done: false,
+      }
+      sC.emit('train:remove', { token: tC, stationId: 'stc', trainKey: 'train:tp1', permanent: true, autoAssign: false })
+      await waitForTS(sC, 'train:tp1', ts => ts?.done, 5000)
+
+      assert.equal(state.pendingAutoAssignments.stc, undefined, 'no pending assignment must be recorded when autoAssign is false')
+      assert.equal(state.trainStates['train:tp2']?.active, undefined, 'follow-on train must not be auto-added when autoAssign is false')
+
+      // Still manually addable afterward, using its own default platform.
+      sC.emit('train:add', { token: tC, stationId: 'stc', trainKey: 'train:tp2' })
+      await waitForTS(sC, 'train:tp2', ts => ts?.active, 5000)
+      const tp2 = state.trainStates['train:tp2']
+      assert.equal(tp2.track, '2', 'without auto-assign, follow-on train must use its own default platform')
+    } finally { sC.disconnect() }
+  })
+
+  test('auto-adds via the "End circulation" departure-confirm flow (train:departureConfirmed), not just train:remove', async () => {
+    injectTestLayout()
+    state.layout.stations.stc.trains.push({
+      id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: '', platform: '2', depTime: '0:41',
+    })
+    state.layout.stations.stc.trains.find(t => t.id === 'train:tp1').notes = 'HV: HV_PN6 na TP2 (0:41)'
+
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      // TP1 arrived at its terminus (stc), with a custom track assigned, status 'arrived' so the
+      // dispatcher's "End circulation" (Departure column) button is enabled for it.
+      state.trainStates['train:tp1'] = {
+        trainKey: 'train:tp1', trainId: 'TP1', stationId: 'stc', status: 'arrived',
+        lastStation: 'stb', track: '5', active: true, done: false,
+      }
+      // This is the actual event the Dashboard's "End circulation" button emits for a terminus
+      // train (not train:remove) — must also trigger the auto-add.
+      const tp2Wait = waitForTS(sC, 'train:tp2', ts => ts?.active, 5000)
+      sC.emit('train:departureConfirmed', { token: tC, stationId: 'stc', trainKey: 'train:tp1', autoAssign: true })
+      await waitForTS(sC, 'train:tp1', ts => ts?.done, 5000)
+      await tp2Wait
+
+      const tp2 = state.trainStates['train:tp2']
+      assert.equal(tp2.track, '5', 'follow-on train must inherit the actual track from the departureConfirmed-ended train')
+    } finally { sC.disconnect() }
+  })
+
+  test('does not auto-add a follow-on train that is already active elsewhere', async () => {
+    injectTestLayout()
+    state.layout.stations.stc.trains.push({
+      id: 'train:tp2', trainId: 'TP2', prevStation: '', nextStation: '', platform: '2', depTime: '0:41',
+    })
+    state.layout.stations.stc.trains.find(t => t.id === 'train:tp1').notes = 'HV: HV_PN6 na TP2 (0:41)'
+
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      // TP2 is already running (e.g. added earlier at a different station) when TP1 ends.
+      state.trainStates['train:tp2'] = {
+        trainKey: 'train:tp2', trainId: 'TP2', stationId: 'sta', status: 'arrived',
+        lastStation: null, track: '7', active: true, done: false,
+      }
+      state.trainStates['train:tp1'] = {
+        trainKey: 'train:tp1', trainId: 'TP1', stationId: 'stc', status: 'arrived',
+        lastStation: 'stb', track: '5', active: true, done: false,
+      }
+      sC.emit('train:remove', { token: tC, stationId: 'stc', trainKey: 'train:tp1', permanent: true, autoAssign: true })
+      await waitForTS(sC, 'train:tp1', ts => ts?.done, 5000)
+
+      const tp2 = state.trainStates['train:tp2']
+      assert.equal(tp2.stationId, 'sta', 'already-active follow-on train must be left alone, not moved/re-added')
+      assert.equal(tp2.track, '7', 'already-active follow-on train\'s track must not be overwritten')
+    } finally { sC.disconnect() }
+  })
+})
+
+describe('36. Automatic day switch at midnight', () => {
+  test('a continuous clock tick through 00:00 triggers a layout reset and roster day switch when enabled', async () => {
+    injectTestLayout()
+    state.originalLayout = JSON.parse(JSON.stringify(state.layout))
+    // Simulate a day already in progress: an active train not present in the original layout.
+    state.trainStates['train:tp1'] = {
+      trainKey: 'train:tp1', trainId: 'TP1', stationId: 'sta', status: 'arrived',
+      lastStation: null, track: '1', active: true, done: false,
+    }
+    state.autoMidnightReset = true
+    state.circulations = [{ id: 'c1', person: 'Alice', trains: [{ label: 'TP1' }] }]
+    state.nextDayAssignments = { c1: 'Bob' }
+    state.rosterHistory = []
+
+    // First sample, close to the end of the day — establishes the baseline (no trigger yet).
+    state.clock = { initialMinutes: 1439, accelerator: 1, running: true, realStartMs: Date.now(), pausedAtMinutes: 1439 }
+    checkAutoMidnightReset(server._io)
+    assert.equal(state.trainStates['train:tp1']?.active, true, 'must not trigger on the very first sample')
+
+    // Second sample — model time has naturally wrapped past midnight.
+    state.clock.initialMinutes = 2
+    state.clock.realStartMs = Date.now()
+    checkAutoMidnightReset(server._io)
+
+    assert.equal(state.trainStates['train:tp1'], undefined, 'trainStates must be cleared by the layout reset')
+    assert.equal(state.circulations[0].person, 'Bob', 'circulation must be switched to its next-day assignment')
+    assert.equal(state.rosterHistory.length, 1, 'a stats snapshot must be recorded')
+    assert.deepEqual(state.nextDayAssignments, {}, 'next-day assignments must be cleared after switching')
+  })
+
+  test('does not trigger when the "Automatic day switch" toggle is disabled', async () => {
+    injectTestLayout()
+    state.originalLayout = JSON.parse(JSON.stringify(state.layout))
+    state.trainStates['train:tp1'] = {
+      trainKey: 'train:tp1', trainId: 'TP1', stationId: 'sta', status: 'arrived',
+      lastStation: null, track: '1', active: true, done: false,
+    }
+    state.autoMidnightReset = false
+    state.circulations = [{ id: 'c1', person: 'Alice', trains: [{ label: 'TP1' }] }]
+    state.nextDayAssignments = { c1: 'Bob' }
+    state.rosterHistory = []
+
+    state.clock = { initialMinutes: 1439, accelerator: 1, running: true, realStartMs: Date.now(), pausedAtMinutes: 1439 }
+    checkAutoMidnightReset(server._io)
+    state.clock.initialMinutes = 2
+    state.clock.realStartMs = Date.now()
+    checkAutoMidnightReset(server._io)
+
+    assert.equal(state.trainStates['train:tp1']?.active, true, 'layout must be untouched when the toggle is off')
+    assert.equal(state.circulations[0].person, 'Alice', 'roster must not be switched when the toggle is off')
+    assert.equal(state.rosterHistory.length, 0, 'no stats snapshot must be recorded when the toggle is off')
+  })
+
+  test('does not trigger when the clock is not running (paused) even if sampled near midnight', async () => {
+    injectTestLayout()
+    state.originalLayout = JSON.parse(JSON.stringify(state.layout))
+    state.trainStates['train:tp1'] = {
+      trainKey: 'train:tp1', trainId: 'TP1', stationId: 'sta', status: 'arrived',
+      lastStation: null, track: '1', active: true, done: false,
+    }
+    state.autoMidnightReset = true
+    state.rosterHistory = []
+
+    state.clock = { initialMinutes: 1439, accelerator: 1, running: false, realStartMs: null, pausedAtMinutes: 1439 }
+    checkAutoMidnightReset(server._io)
+    state.clock.pausedAtMinutes = 2
+    checkAutoMidnightReset(server._io)
+
+    assert.equal(state.trainStates['train:tp1']?.active, true, 'a paused clock must never trigger the automatic switch')
+    assert.equal(state.rosterHistory.length, 0)
+  })
+
+  test('manually setting the time to 00:00 (via the admin clock endpoint) does not trigger a day switch', async () => {
+    injectTestLayout()
+    state.originalLayout = JSON.parse(JSON.stringify(state.layout))
+    state.trainStates['train:tp1'] = {
+      trainKey: 'train:tp1', trainId: 'TP1', stationId: 'sta', status: 'arrived',
+      lastStation: null, track: '1', active: true, done: false,
+    }
+    state.autoMidnightReset = true
+    state.rosterHistory = []
+
+    // Clock running, close to end of day — establishes the baseline.
+    state.clock = { initialMinutes: 1438, accelerator: 1, running: true, realStartMs: Date.now(), pausedAtMinutes: 1438 }
+    checkAutoMidnightReset(server._io)
+
+    const loginRes = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'admin', password: process.env.ADMIN_PASSWORD }),
+    })
+    const { token } = await loginRes.json()
+    assert.ok(token, 'admin login must succeed')
+
+    // Dispatcher manually sets the model clock to 00:00 — must NOT be treated as a continuous
+    // midnight crossing (the endpoint re-syncs the baseline internally).
+    const setRes = await fetch(`${BASE_URL}/api/admin/clock`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ time: '00:00' }),
+    })
+    assert.equal(setRes.status, 200)
+
+    checkAutoMidnightReset(server._io)
+
+    assert.equal(state.trainStates['train:tp1']?.active, true, 'manually setting 00:00 must not reset the layout')
+    assert.equal(state.rosterHistory.length, 0, 'manually setting 00:00 must not trigger a roster day switch')
+  })
+
+  test('/admin/midnight-reset GET/PATCH reads and updates the setting', async () => {
+    injectTestLayout()
+    const loginRes = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'admin', password: process.env.ADMIN_PASSWORD }),
+    })
+    const { token } = await loginRes.json()
+
+    const getRes1 = await fetch(`${BASE_URL}/api/admin/midnight-reset`, { headers: { Authorization: `Bearer ${token}` } })
+    assert.deepEqual(await getRes1.json(), { enabled: false }, 'must default to false')
+
+    const patchRes = await fetch(`${BASE_URL}/api/admin/midnight-reset`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: true }),
+    })
+    assert.deepEqual(await patchRes.json(), { ok: true, enabled: true })
+
+    const getRes2 = await fetch(`${BASE_URL}/api/admin/midnight-reset`, { headers: { Authorization: `Bearer ${token}` } })
+    assert.deepEqual(await getRes2.json(), { enabled: true })
   })
 })

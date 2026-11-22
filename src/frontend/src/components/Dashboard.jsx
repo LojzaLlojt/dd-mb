@@ -6,7 +6,7 @@ import { getActiveTrainKeys, getTrainActivityFlags, sortTrainsForDashboard, hasD
 import {
   Menu, X, Plus, Minus, Check, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
   Info, Trash2, Bell, Undo2, LogOut, Globe, Train, MessageSquare, Send, BarChart2, ListCollapse,
-  Moon, Sun, Users, ArrowUpToLine, RotateCcw, Table2, Clock, SeparatorHorizontal
+  Moon, Sun, Users, ArrowUpToLine, RotateCcw, Table2, Clock, SeparatorHorizontal, Wand2
 } from 'lucide-react'
 import TrainLog from './TrainLog'
 import ExtraTrainModal from './ExtraTrainModal'
@@ -471,7 +471,7 @@ function MessagingModal({ stationId, stationName, messages, allStations, onSend,
 }
 
 // ─── Train Row ────────────────────────────────────────────────────────────────
-function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, onIncomingOffer, collapsed, onToggleCollapse, onHighlight, highlightedTrainId, shortcutMap, stationRouteBlocks, assignmentMap, showAssignments, defaultAlertSound, activeOnTop, isFirstActive, isLastActive, onMoveUp, onMoveDown, departedDelimiter }) {
+function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, onIncomingOffer, collapsed, onToggleCollapse, onHighlight, highlightedTrainId, shortcutMap, stationRouteBlocks, assignmentMap, showAssignments, defaultAlertSound, activeOnTop, isFirstActive, isLastActive, onMoveUp, onMoveDown, departedDelimiter, autoTrainAssignment }) {
   const { socket } = useApp()
   const trainKey = train.id
   const isExtra = !!train.isExtra || !!ts?.isExtra
@@ -694,11 +694,11 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
     if (ok) emit('train:arrivalConfirmed', { stationId, trainKey })
   }
   function doDeparture() {
-    if (canDeparture) emit('train:departureConfirmed', { stationId, trainKey })
+    if (canDeparture) emit('train:departureConfirmed', { stationId, trainKey, autoAssign: autoTrainAssignment })
   }
   function doPassThrough() {
     emit('train:arrivalConfirmed', { stationId, trainKey })
-    emit('train:departureConfirmed', { stationId, trainKey })
+    emit('train:departureConfirmed', { stationId, trainKey, autoAssign: autoTrainAssignment })
   }
   function doRetract() { setShowConfirm('retract') }
   function doCancelAccept() { setShowConfirm('cancelAccept') }
@@ -1027,7 +1027,7 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
           message={t(l, 'action_remove_confirm')}
           onConfirm={() => {
             const atTerminus = !train.nextStation && !isExtra
-            emit('train:remove', { stationId, trainKey, permanent: isExtra || atTerminus || removePermanent })
+            emit('train:remove', { stationId, trainKey, permanent: isExtra || atTerminus || removePermanent, autoAssign: autoTrainAssignment })
             setShowConfirm(null)
             setRemovePermanent(false)
           }}
@@ -1078,7 +1078,7 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
           error={removeAuthError}
           onConfirm={(password) => {
             setRemoveAuthError(false)
-            emit('train:remove', { stationId, trainKey, permanent: removePermanent, removalPassword: password })
+            emit('train:remove', { stationId, trainKey, permanent: removePermanent, removalPassword: password, autoAssign: autoTrainAssignment })
             // Modal stays open; closes on train:updated/deleted or shows error on train:removeError
           }}
           onCancel={() => { setShowRemoveAuth(false); setRemovePermanent(false); setRemoveAuthError(false) }}
@@ -1304,6 +1304,7 @@ export default function Dashboard() {
   const [activeOnTop, setActiveOnTop] = useState(() => localStorage.getItem('dispatcher_activeOnTop') === 'true')
   // Enabled by default — only an explicit 'false' turns it off
   const [departedDelimiter, setDepartedDelimiter] = useState(() => localStorage.getItem('dispatcher_departedDelimiter') !== 'false')
+  const [autoTrainAssignment, setAutoTrainAssignment] = useState(() => localStorage.getItem('dispatcher_autoTrainAssignment') !== 'false')
   const [assignmentMap, setAssignmentMap] = useState({}) // { trainId: personName }
   const [availableSounds, setAvailableSounds] = useState([])
 
@@ -2209,6 +2210,23 @@ export default function Dashboard() {
                     </button>
                   </div>
                 )}
+
+                <div className="px-3 py-2">
+                  <button
+                    onClick={() => {
+                      const next = !autoTrainAssignment
+                      setAutoTrainAssignment(next)
+                      localStorage.setItem('dispatcher_autoTrainAssignment', String(next))
+                    }}
+                    className="w-full flex items-center gap-2 text-sm text-gray-400 hover:text-gray-200"
+                  >
+                    <Wand2 className="w-4 h-4 shrink-0" />
+                    <span className="flex-1 text-left text-xs">{t(lang, 'menu_auto_train_assignment')}</span>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${autoTrainAssignment ? 'bg-blue-700 text-white' : 'bg-gray-700 text-gray-400'}`}>
+                      {autoTrainAssignment ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -2456,6 +2474,7 @@ export default function Dashboard() {
                     onMoveUp={() => handleMoveActive(train.id, 'up')}
                     onMoveDown={() => handleMoveActive(train.id, 'down')}
                     departedDelimiter={departedDelimiter}
+                    autoTrainAssignment={autoTrainAssignment}
                   />
                 )
               })}

@@ -36,6 +36,24 @@ function ClockSection({ authHeader, lang: l }) {
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
   const [displayTime, setDisplayTime] = useState('00:00')
+  const [autoMidnightReset, setAutoMidnightReset] = useState(false)
+
+  useEffect(() => {
+    fetch('/api/admin/midnight-reset', { headers: authHeader() })
+      .then(r => r.json()).then(d => setAutoMidnightReset(!!d.enabled)).catch(() => {})
+  }, [])
+
+  async function handleToggleMidnightReset() {
+    const next = !autoMidnightReset
+    setAutoMidnightReset(next)
+    try {
+      await fetch('/api/admin/midnight-reset', {
+        method: 'PATCH',
+        headers: { ...authHeader(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled: next }),
+      })
+    } catch { setAutoMidnightReset(!next) }
+  }
 
   // Sync form fields when clock state arrives
   useEffect(() => {
@@ -162,6 +180,20 @@ function ClockSection({ authHeader, lang: l }) {
           {msg.ok ? '✓' : `Error: ${msg.error}`}
         </p>
       )}
+
+      {/* Automatic day switch at midnight — admin-only, default off */}
+      <div className="flex items-center justify-between bg-gray-800 rounded-lg px-3 py-2">
+        <div>
+          <p className="text-sm text-gray-200 font-medium">{t(l, 'admin_auto_midnight_reset')}</p>
+          <p className="text-xs text-gray-500 mt-0.5">{t(l, 'admin_auto_midnight_reset_desc')}</p>
+        </div>
+        <button
+          onClick={handleToggleMidnightReset}
+          className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${autoMidnightReset ? 'bg-blue-600' : 'bg-gray-600'}`}
+        >
+          <span className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform transition duration-200 ${autoMidnightReset ? 'translate-x-5' : 'translate-x-0'}`} />
+        </button>
+      </div>
     </section>
   )
 }

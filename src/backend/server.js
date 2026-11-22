@@ -54,6 +54,11 @@ let state = {
     realStartMs: null,   // real timestamp (Date.now()) when clock was last started/resumed
     pausedAtMinutes: 0,  // model minutes captured at last pause
   },
+  // "Automatic day switch at midnight": when enabled, and the model clock continuously ticks
+  // through 00:00 (not a manual time set), the layout is reset and rosters are switched to the
+  // next day (with a stats snapshot saved), same as the admin's manual "Reset layout" and
+  // "Switch day" actions combined. Admin-portal-configurable, defaults to off.
+  autoMidnightReset: false,
   timekeeper: {
     mode: 'off',               // 'off' | 'client' | 'server'
     protocol: 'mrclock',       // 'cafebahn' | 'mrclock'
@@ -75,6 +80,11 @@ let state = {
   adminPassword: '',    // empty = use env ADMIN_PASSWORD fallback
   removalPassword: '',  // empty = fall back to effective adminPassword
   clockAdminPassword: '', // empty = use env CLOCK_ADMIN_PASSWORD fallback — delegated clock-only admin access (see /clock view)
+  // "Automatic train assignment" feature: when a circulation is permanently ended at its
+  // terminus and its notes reference a follow-on train (same loco/consist), the follow-on
+  // train's track is pre-assigned to match. Keyed by stationId -> array of
+  // { trainId, depTime, track }, consumed (and removed) the next time a matching train is added.
+  pendingAutoAssignments: {},
 }
 
 // ─── Persistence ──────────────────────────────────────────────────────────────
@@ -90,6 +100,7 @@ function saveState() {
       stationConfig: state.stationConfig,
       shortcutMap: state.shortcutMap,
       clock: state.clock,
+      autoMidnightReset: state.autoMidnightReset,
       timekeeper: state.timekeeper,
       circulations: state.circulations,
       nextDayAssignments: state.nextDayAssignments,
@@ -100,6 +111,7 @@ function saveState() {
       adminPassword: state.adminPassword,
       removalPassword: state.removalPassword,
       clockAdminPassword: state.clockAdminPassword,
+      pendingAutoAssignments: state.pendingAutoAssignments,
     }
     fs.writeFileSync(STATE_FILE, JSON.stringify(toSave, null, 2))
   } catch (e) {
@@ -175,6 +187,8 @@ function loadState() {
       if (typeof data.adminPassword === 'string') state.adminPassword = data.adminPassword
       if (typeof data.removalPassword === 'string') state.removalPassword = data.removalPassword
       if (typeof data.clockAdminPassword === 'string') state.clockAdminPassword = data.clockAdminPassword
+      if (data.pendingAutoAssignments && typeof data.pendingAutoAssignments === 'object' && !Array.isArray(data.pendingAutoAssignments)) state.pendingAutoAssignments = data.pendingAutoAssignments
+      if (typeof data.autoMidnightReset === 'boolean') state.autoMidnightReset = data.autoMidnightReset
       console.log('State loaded from disk.')
     }
   } catch (e) {
@@ -227,6 +241,35 @@ function getCurrentModelMinutes() {
   const modelElapsedMinutes = (realElapsedMs / 60000) * c.accelerator
   const total = (c.initialMinutes + modelElapsedMinutes) % (24 * 60)
   return total < 0 ? total + 24 * 60 : total
+}
+
+// ─── Automatic midnight day switch ─────────────────────────────────────────────
+// See state.autoMidnightReset / performAutomaticMidnightReset. Tracks the last polled model
+// time so a continuous forward tick through 00:00 can be distinguished from an explicit manual
+// time set (which immediately re-syncs this baseline via syncMidnightResetBaseline()).
+let lastModelMinutesForMidnightCheck = null
+
+function syncMidnightResetBaseline() {
+  lastModelMinutesForMidnightCheck = getCurrentModelMinutes()
+}
+
+function checkAutoMidnightReset(io) {
+  if (!state.autoMidnightReset || !state.clock.running) {
+    lastModelMinutesForMidnightCheck = null
+    return
+  }
+  const current = getCurrentModelMinutes()
+  if (lastModelMinutesForMidnightCheck === null) {
+    lastModelMinutesForMidnightCheck = current
+    return
+  }
+  // A continuous tick through midnight shows up as the sampled value dropping by nearly a full
+  // day (e.g. 23:59 → 00:01); anything smaller is a backward time change within the same day,
+  // not a midnight crossing.
+  if (current < lastModelMinutesForMidnightCheck && (lastModelMinutesForMidnightCheck - current) > (24 * 60 - 10)) {
+    performAutomaticMidnightReset(io)
+  }
+  lastModelMinutesForMidnightCheck = current
 }
 
 /** Format model minutes as HH:MM string. Always truncates (floors) the seconds component
@@ -595,6 +638,160 @@ function scheduleHiddenExpire(io, trainKey, delayMs = 3 * 60 * 1000) {
 
 function normalizeTrainKey(trainId) {
   return trainId.replace(/[^a-zA-Z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/, '')
+}
+
+// Parses the "next train" (same physical consist/locomotive) referenced in a train's free-text
+// `notes` field, used by the "Automatic train assignment" feature. Notes are translated and may
+// contain several labeled parts (loco info, wagon/consist info, ...) but every part that refers
+// to a follow-on train uses the same shape: "<label> <connector word> <nextTrainId> (<depTime>)
+// [, ...]" — e.g. "HV: HV_PN6 na Pn 42001 (0:41), Souprava: PN_MIX2 na Pn 42001 (0:41)" (Czech
+// "na" ≈ English "to" ≈ other languages' equivalent). The connector word itself is NOT matched —
+// it varies by language and we'd otherwise need to maintain a translation list — instead we
+// recognize the train ID itself by its shape (a short letter class code + a number, e.g. "Pn
+// 42001", "R 503", "TP1") sitting directly in front of the "(<depTime>)" parenthetical.
+function parseNextTrainFromNotes(notes) {
+  if (!notes) return null
+  const match = /(\p{L}{1,6}\s?\d+)\s*\(([^)]+)\)/u.exec(notes)
+  if (!match) return null
+  const trainId = match[1].trim()
+  const depTime = match[2].trim()
+  if (!trainId || !depTime) return null
+  return { trainId, depTime }
+}
+
+// Normalizes "H:MM"/"HH:MM" time strings (e.g. "0:41" vs "00:41") for comparison purposes only.
+function normalizeTimeStr(value) {
+  return (value || '').trim().split(':').map(part => String(parseInt(part, 10) || 0)).join(':')
+}
+
+// Normalizes a display train ID for comparison (case/whitespace-insensitive) — notes reference
+// the train by its human-readable trainId text (e.g. "Pn 42001"), not the internal layout key.
+function normalizeTrainIdText(value) {
+  return (value || '').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+// Looks up (and consumes) a pending "Automatic train assignment" entry for this train being
+// added at this station — see parseNextTrainFromNotes / train:remove. Returns the track to use,
+// or null if there's no matching pending assignment.
+function consumePendingAutoAssignment(stationId, train) {
+  const pending = state.pendingAutoAssignments[stationId]
+  if (!pending || pending.length === 0) return null
+  const trainId = normalizeTrainIdText(train.trainId)
+  const depTime = normalizeTimeStr(train.depTime)
+  const idx = pending.findIndex(p => p.trainId === trainId && p.depTime === depTime)
+  if (idx === -1) return null
+  const [entry] = pending.splice(idx, 1)
+  if (pending.length === 0) delete state.pendingAutoAssignments[stationId]
+  return entry.track
+}
+
+// Records a pending "Automatic train assignment" entry for a train that has just permanently
+// ended its circulation at its own terminus (whether via train:remove or the terminus
+// "end circulation" path of train:departureConfirmed) — see parseNextTrainFromNotes /
+// consumePendingAutoAssignment. If its notes reference a follow-on train (same loco/consist),
+// that train's track is pre-assigned to match this one's actual track, ready for the moment
+// it's added at this same station.
+function recordPendingAutoAssignment(io, stationId, layoutTrain, ts) {
+  const nextTrain = parseNextTrainFromNotes(layoutTrain?.notes)
+  if (!nextTrain) return
+  const track = ts.track || layoutTrain?.platform || ''
+  if (!track) return
+  const trainId = normalizeTrainIdText(nextTrain.trainId)
+  const depTime = normalizeTimeStr(nextTrain.depTime)
+
+  // If the follow-on train is already present in this station's layout (the normal case — same
+  // station, fresh origin leg) and not already active elsewhere, add it to the layout immediately
+  // with the inherited track, rather than merely queuing the assignment for a later manual add.
+  const station = state.layout?.stations[stationId]
+  const candidate = station?.trains.find(t =>
+    normalizeTrainIdText(t.trainId) === trainId &&
+    normalizeTimeStr(t.depTime) === depTime &&
+    !state.trainStates[t.id]?.active)
+  if (candidate) {
+    addTrainToStation(io, stationId, candidate.id, { autoTrack: track })
+    return
+  }
+
+  // Fallback: train not found/available yet at this moment — queue it so a later manual
+  // "Add" (or a subsequent train:add once it becomes available) still picks up the track.
+  state.pendingAutoAssignments[stationId] = state.pendingAutoAssignments[stationId] || []
+  state.pendingAutoAssignments[stationId].push({ trainId, depTime, track })
+}
+
+// Adds a train to a station's active layout — shared by the manual train:add action and the
+// "Automatic train assignment" auto-add path (see recordPendingAutoAssignment). `autoTrack`, when
+// given, overrides the usual pending-assignment/default-platform track resolution.
+function addTrainToStation(io, stationId, trainKey, { autoTrack } = {}) {
+  const station = state.layout?.stations[stationId]
+  if (!station) return false
+  const train = station.trains.find(t => t.id === trainKey)
+  if (!train) return false
+  // Prevent double-add
+  if (state.trainStates[trainKey]?.active) return false
+
+  // If train's origin is a hidden station, create it as an incoming offer from that station
+  const prevStationId = resolveNeighborId(train.prevStation, state.layout.stations)
+  if (prevStationId && isHiddenStation(prevStationId)) {
+    const trainState = {
+      trainKey,
+      trainId: train.trainId,
+      stationId: prevStationId,   // owned by hidden origin
+      status: 'offered',
+      lastStation: prevStationId,
+      track: autoTrack || train.platform,
+      offeredTo: stationId,
+      offeredFrom: prevStationId,
+      acceptedBy: null,
+      active: true,
+      done: false,
+    }
+    state.trainStates[trainKey] = trainState
+    // Set route block between hidden station and target station.
+    // Key from A's perspective = stationId (accepting station); store block metadata on ts
+    // so accept and arrival handlers can find the right keys without recomputing.
+    trainState.blockKey = stationId
+    trainState.blockNeighborId = stationId
+    updateRouteBlock(prevStationId, stationId, { trainId: train.trainId, status: 'offered', fromStationId: prevStationId })
+    saveState()
+    io.emit('train:updated', { trainId: trainKey, trainState })
+    io.to(`station:${stationId}`).emit('train:incomingOffer', {
+      trainKey,
+      trainId: train.trainId,
+      fromStation: prevStationId,
+      fromName: state.layout.stations[prevStationId]?.name || prevStationId,
+    })
+    addLogEntry(io, { stationId: prevStationId, trainId: train.trainId, from: prevStationId, to: stationId, status: 'offered' })
+    return true
+  }
+
+  const trainState = {
+    trainKey,
+    trainId: train.trainId,
+    stationId,
+    status: 'arrived', // always arrived when added — dispatcher can offer forward
+    // Only set lastStation when the train genuinely came from a previous station. Falling back
+    // to `stationId` here (the station it's just been added TO) would make
+    // isTrainDoneForStation() immediately treat it as "done"/departed from this very station —
+    // hiding it from both the departure board and the Dashboard's own controls right after add.
+    lastStation: train.prevStation || null,
+    track: autoTrack || consumePendingAutoAssignment(stationId, train) || train.platform,
+    offeredTo: null,
+    offeredFrom: null,
+    acceptedBy: null,
+    active: true,
+    done: false,
+  }
+  state.trainStates[trainKey] = trainState
+  saveState()
+  io.emit('train:updated', { trainId: trainKey, trainState })
+  addLogEntry(io, {
+    stationId,
+    trainId: train.trainId,
+    from: resolveNeighborId(train.prevStation, state.layout.stations) || stationId,
+    to: resolveNeighborId(train.nextStation, state.layout.stations) || '',
+    status: 'arrived',
+  })
+  return true
 }
 
 // Each station's `trains` array is keyed by normalizeTrainKey(trainId) globally across the whole
@@ -1793,11 +1990,34 @@ api.post('/admin/reset', requireAuth('admin'), (req, res) => {
   state.clock.pausedAtMinutes = 0
   state.clock.running = false
   state.clock.realStartMs = null
+  syncMidnightResetBaseline()
   saveState()
   req.io.emit('layout:reset', { layout: state.layout, trainStates: state.trainStates, routeBlocks: state.routeBlocks, messages: [] })
   broadcastClock(req.io)
   res.json({ ok: true })
 })
+
+// "Automatic day switch at midnight" — see state.autoMidnightReset / checkAutoMidnightReset.
+// Resets the layout to its original/imported state (same as the manual "Reset layout" action)
+// but, unlike that manual action, leaves the model clock untouched (still running, continuing
+// forward past 00:00) since this fires mid-flow rather than as an explicit operator reset.
+function performAutomaticMidnightReset(io) {
+  if (state.originalLayout) {
+    state.layout = JSON.parse(JSON.stringify(state.originalLayout))
+    applyStationConfig(state.layout)
+    state.trainStates = {}
+    state.routeBlocks = buildInitialRouteBlocks(state.layout)
+    state.globalLog = []
+    state.messages = []
+    state.pendingAutoAssignments = {}
+  }
+  switchRosterDay()
+  saveState()
+  io.emit('layout:reset', { layout: state.layout, trainStates: state.trainStates, routeBlocks: state.routeBlocks, messages: [] })
+  io.emit('assignments:updated', { circulations: state.circulations })
+  io.emit('nextDay:updated', { assignments: {} })
+  console.log('Automatic midnight day switch: layout reset and rosters switched.')
+}
 
 api.post('/admin/timetables', requireAuth('admin'), timetableUpload.single('svgfile'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No SVG file uploaded' })
@@ -2215,6 +2435,9 @@ api.post('/admin/clock', requireAuth(['admin', 'clockadmin']), (req, res) => {
     state.clock.realStartMs = Date.now()
     state.clock.initialMinutes = state.clock.pausedAtMinutes
   }
+  // Explicit manual time set must never be mistaken for a continuous tick through midnight —
+  // re-sync the "automatic day switch" baseline to this new value immediately.
+  if (time !== undefined) syncMidnightResetBaseline()
   saveState()
   broadcastClock(req.io)
   res.json({ ok: true })
@@ -2240,6 +2463,22 @@ api.post('/admin/clock/pause', requireAuth(['admin', 'clockadmin']), (req, res) 
   saveState()
   broadcastClock(req.io)
   res.json({ ok: true })
+})
+
+// Admin: "Automatic day switch at midnight" — GET current setting
+api.get('/admin/midnight-reset', requireAuth('admin'), (req, res) => {
+  res.json({ enabled: state.autoMidnightReset })
+})
+
+// Admin: "Automatic day switch at midnight" — enable/disable
+api.patch('/admin/midnight-reset', requireAuth('admin'), (req, res) => {
+  const { enabled } = req.body
+  state.autoMidnightReset = !!enabled
+  // Start from a clean baseline whenever the toggle changes, so turning it on doesn't
+  // immediately fire off a stale/unrelated comparison.
+  syncMidnightResetBaseline()
+  saveState()
+  res.json({ ok: true, enabled: state.autoMidnightReset })
 })
 
 api.get('/admin/timekeeper', requireAuth(['admin', 'clockadmin']), (req, res) => {
@@ -2401,7 +2640,10 @@ api.get('/circulations/next-day', requireAuth(), (req, res) => {
   res.json({ assignments: state.nextDayAssignments })
 })
 
-api.post('/circulations/switch-day', requireAuth(), (req, res) => {
+// Builds a per-person stats snapshot for the current roster day, pushes it onto rosterHistory,
+// and switches all circulations' assigned person over to their next-day pre-assignment.
+// Shared by the manual /circulations/switch-day endpoint and the automatic midnight day switch.
+function switchRosterDay() {
   const statsByPerson = new Map()
 
   for (const circulation of state.circulations) {
@@ -2433,6 +2675,11 @@ api.post('/circulations/switch-day', requireAuth(), (req, res) => {
     circulation.person = typeof nextPerson === 'string' ? nextPerson.trim() : ''
   })
   state.nextDayAssignments = {}
+  return snapshot
+}
+
+api.post('/circulations/switch-day', requireAuth(), (req, res) => {
+  const snapshot = switchRosterDay()
   saveState()
   req.io.emit('assignments:updated', { circulations: state.circulations })
   req.io.emit('nextDay:updated', { assignments: {} })
@@ -2582,75 +2829,7 @@ io.on('connection', (socket) => {
   socket.on('train:add', ({ token, stationId, trainKey }) => {
     const sess = getSession(token)
     if (!sess || sess.stationId !== stationId) return
-    const station = state.layout?.stations[stationId]
-    if (!station) return
-    const train = station.trains.find(t => t.id === trainKey)
-    if (!train) return
-    // Prevent double-add
-    if (state.trainStates[trainKey]?.active) return
-
-    // If train's origin is a hidden station, create it as an incoming offer from that station
-    const prevStationId = resolveNeighborId(train.prevStation, state.layout.stations)
-    if (prevStationId && isHiddenStation(prevStationId)) {
-      const trainState = {
-        trainKey,
-        trainId: train.trainId,
-        stationId: prevStationId,   // owned by hidden origin
-        status: 'offered',
-        lastStation: prevStationId,
-        track: train.platform,
-        offeredTo: stationId,
-        offeredFrom: prevStationId,
-        acceptedBy: null,
-        active: true,
-        done: false,
-      }
-      state.trainStates[trainKey] = trainState
-      // Set route block between hidden station and target station.
-      // Key from A's perspective = stationId (accepting station); store block metadata on ts
-      // so accept and arrival handlers can find the right keys without recomputing.
-      trainState.blockKey = stationId
-      trainState.blockNeighborId = stationId
-      updateRouteBlock(prevStationId, stationId, { trainId: train.trainId, status: 'offered', fromStationId: prevStationId })
-      saveState()
-      io.emit('train:updated', { trainId: trainKey, trainState })
-      io.to(`station:${stationId}`).emit('train:incomingOffer', {
-        trainKey,
-        trainId: train.trainId,
-        fromStation: prevStationId,
-        fromName: state.layout.stations[prevStationId]?.name || prevStationId,
-      })
-      addLogEntry(io, { stationId: prevStationId, trainId: train.trainId, from: prevStationId, to: stationId, status: 'offered' })
-      return
-    }
-
-    const trainState = {
-      trainKey,
-      trainId: train.trainId,
-      stationId,
-      status: 'arrived', // always arrived when manually added — dispatcher can offer forward
-      // Only set lastStation when the train genuinely came from a previous station. Falling back
-      // to `stationId` here (the station it's just been added TO) would make
-      // isTrainDoneForStation() immediately treat it as "done"/departed from this very station —
-      // hiding it from both the departure board and the Dashboard's own controls right after add.
-      lastStation: train.prevStation || null,
-      track: train.platform,
-      offeredTo: null,
-      offeredFrom: null,
-      acceptedBy: null,
-      active: true,
-      done: false,
-    }
-    state.trainStates[trainKey] = trainState
-    saveState()
-    io.emit('train:updated', { trainId: trainKey, trainState })
-    addLogEntry(io, {
-      stationId,
-      trainId: train.trainId,
-      from: resolveNeighborId(train.prevStation, state.layout.stations) || stationId,
-      to: resolveNeighborId(train.nextStation, state.layout.stations) || '',
-      status: 'arrived',
-    })
+    addTrainToStation(io, stationId, trainKey)
   })
 
   socket.on('train:offer', ({ token, stationId, trainKey, destStationId, blockSlot }) => {
@@ -3083,7 +3262,7 @@ io.on('connection', (socket) => {
     addLogEntry(io, { stationId, trainId: ts.trainId, from: prevStationId, to: stationId, status: 'arrived' })
   })
 
-  socket.on('train:departureConfirmed', ({ token, stationId, trainKey }) => {
+  socket.on('train:departureConfirmed', ({ token, stationId, trainKey, autoAssign }) => {
     const sess = getSession(token)
     if (!sess || sess.stationId !== stationId) return
     const ts = state.trainStates[trainKey]
@@ -3113,6 +3292,12 @@ io.on('connection', (socket) => {
     }
 
     if (isTerminus) {
+      // "Automatic train assignment" — ending a terminus train's circulation this way (rather
+      // than via train:remove) is the normal dispatcher/"End circulation" flow; apply the same
+      // follow-on-train track pre-assignment here.
+      if (autoAssign && !ts.isExtra) {
+        recordPendingAutoAssignment(io, stationId, train, ts)
+      }
       ts.status = 'done'
       ts.done = true
       ts.active = false
@@ -3362,7 +3547,7 @@ io.on('connection', (socket) => {
     addLogEntry(io, { stationId, trainId: ts.trainId, from: stationId, to: '', status: 'retracted' })
   })
 
-  socket.on('train:remove', ({ token, stationId, trainKey, permanent, removalPassword }) => {
+  socket.on('train:remove', ({ token, stationId, trainKey, permanent, removalPassword, autoAssign }) => {
     const sess = getSession(token)
     if (!sess || sess.stationId !== stationId) return
     const ts = state.trainStates[trainKey]
@@ -3382,6 +3567,12 @@ io.on('connection', (socket) => {
         socket.emit('train:removeError', { trainKey, error: 'invalid_credentials' })
         return
       }
+    }
+
+    // "Automatic train assignment" — only valid for a train permanently ending its circulation
+    // at its own terminus (not mid-route removals/resets).
+    if (permanent && autoAssign && isTerminus && !ts.isExtra) {
+      recordPendingAutoAssignment(io, stationId, layoutTrain, ts)
     }
 
     // Clear any route blocks for this train — origin station's blocks
@@ -3693,6 +3884,9 @@ if (require.main === module) {
     console.log(`Admin password: ${ADMIN_PASSWORD}`)
     applyTimekeeperMode(io)
   })
+  // Poll for a continuous model-clock tick through midnight (see state.autoMidnightReset).
+  // Only started for the real running server — tests call checkAutoMidnightReset() directly.
+  setInterval(() => checkAutoMidnightReset(io), 2000).unref()
 } else {
   // Exported for testing — caller calls server.listen() and loadState() manually
   module.exports = { server, state, loadState, buildInitialRouteBlocks, applyStationConfig,
@@ -3701,5 +3895,7 @@ if (require.main === module) {
     parseMRclock, parseCafebahn, buildMRclock, buildCafebahn, applyExternalTime,
     getTKClientSocket: () => tkClientSocket, getTKServerSocket: () => tkServerSocket,
     formatModelTime, getCurrentModelMinutes,
+    // Automatic midnight day switch — exported for unit testing (avoids waiting on the real poll interval)
+    checkAutoMidnightReset, performAutomaticMidnightReset, switchRosterDay, syncMidnightResetBaseline,
   }
 }

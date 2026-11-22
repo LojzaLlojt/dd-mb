@@ -94,6 +94,7 @@ Controls the DD-MB internal clock — used when DD-MB is not synchronised to an 
 - **Initial time** – the starting time when the layout is loaded or reset.
 - **Speed** – playback speed from 0.5× to 10× in 0.5× steps.
 - Changes take effect immediately and are reflected in all dispatcher views.
+- **Automatic day switch at midnight** – disabled by default. When enabled, a continuous forward tick of the model clock through 00:00 automatically resets the layout to its originally imported state and switches rosters to the next day's assignments (saving a stats snapshot first) — equivalent to using the manual layout reset and "Switch day" actions together, but hands-free. The model clock itself keeps running (it is not stopped or reset). Deliberately setting the time to or near 00:00 by hand is never mistaken for this and does not trigger it — only a genuine continuous crossing does.
 
 ---
 
@@ -245,6 +246,7 @@ Ovládá interní hodiny DD-MB, pokud není synchronizace s externím zdrojem.
 
 - **Počáteční čas** – čas při načtení nebo resetu layoutu.
 - **Rychlost** – přehrávací rychlost od 0,5× do 10× s krokem 0,5×.
+- **Automatické přepnutí dne o půlnoci** – ve výchozím stavu vypnuto. Pokud je zapnuto, plynulý průchod modelových hodin přes 00:00 automaticky resetuje layout do jeho původně importovaného stavu a přepne turnusy na přiřazení pro další den (nejprve se uloží snímek statistik) — odpovídá současnému použití akcí Reset layoutu a Přepnout na nový den, ale bez zásahu obsluhy. Modelové hodiny přitom běží dál (nejsou zastaveny ani resetovány). Ruční nastavení času na nebo blízko 00:00 se za toto nikdy nepovažuje a tuto akci nespustí — spustí ji pouze skutečný plynulý průchod.
 
 ---
 
@@ -378,6 +380,8 @@ Umožňuje prejsť na konkrétny modelový čas (formát `HH:MM`). Vlaky, ktorý
 
 Ovláda interné hodiny DD-MB. Nastavte počiatočný čas a rýchlosť prehrávania (0,5× – 10×).
 
+- **Automatické prepnutie dňa o polnoci** – v predvolenom stave vypnuté. Ak je zapnuté, plynulý priebeh modelových hodín cez 00:00 automaticky resetuje layout do jeho pôvodne importovaného stavu a prepne turnusy na priradenia pre ďalší deň (najprv sa uloží snímka štatistík) — zodpovedá súčasnému použitiu akcií Reset layoutu a Prepnúť na nový deň, ale bez zásahu obsluhy. Modelové hodiny pritom bežia ďalej (nie sú zastavené ani resetované). Ručné nastavenie času na alebo blízko 00:00 sa za toto nikdy nepovažuje a túto akciu nespustí — spustí ju iba skutočný plynulý priebeh.
+
 ---
 
 ### Synchronizácia času
@@ -505,6 +509,8 @@ Umożliwia przejście do konkretnego czasu modelowego (format `HH:MM`). Pociągi
 ### Czas modelowy
 
 Steruje wewnętrznym zegarem DD-MB. Ustaw czas startowy i prędkość odtwarzania (0,5× – 10×).
+
+- **Automatyczne przełączenie dnia o północy** – domyślnie wyłączone. Gdy jest włączone, ciągłe przejście zegara modelowego przez 00:00 automatycznie resetuje układ do stanu pierwotnie zaimportowanego i przełącza turnusy na przypisania na kolejny dzień (najpierw zapisując migawkę statystyk) — odpowiada jednoczesnemu użyciu akcji Resetuj układ i Przełącz na nowy dzień, ale bez udziału obsługi. Zegar modelowy nadal działa (nie jest zatrzymywany ani resetowany). Ręczne ustawienie czasu na lub blisko 00:00 nigdy nie jest tak traktowane i nie wywołuje tej akcji — wywołuje ją wyłącznie rzeczywiste ciągłe przejście.
 
 ---
 
@@ -634,6 +640,8 @@ Ermöglicht das Vorrücken auf eine bestimmte Modellzeit (Format `HH:MM`). Züge
 
 Steuert die interne Uhr von DD-MB. Stellen Sie Startzeit und Wiedergabegeschwindigkeit (0,5× – 10×) ein.
 
+- **Automatischer Tageswechsel um Mitternacht** – standardmäßig deaktiviert. Wenn aktiviert, setzt ein durchgehendes Vorlaufen der Modelluhr über 00:00 Uhr das Layout automatisch auf seinen ursprünglich importierten Zustand zurück und schaltet die Turnusse auf die Zuweisungen des nächsten Tages um (wobei zuerst ein Statistik-Snapshot gespeichert wird) — gleichbedeutend mit der gemeinsamen Nutzung von Layout zurücksetzen und Auf nächsten Tag umschalten, jedoch ohne manuelles Eingreifen. Die Modelluhr selbst läuft dabei weiter (sie wird nicht gestoppt oder zurückgesetzt). Ein absichtliches manuelles Setzen der Zeit auf oder nahe 00:00 Uhr wird damit nie verwechselt und löst dies nicht aus — nur ein tatsächlich durchgehender Durchlauf tut dies.
+
 ---
 
 ### Zeitsynchronisation
@@ -761,6 +769,8 @@ Lehetővé teszi egy adott modellidőre (formátum: `HH:MM`) való ugrást. Az i
 ### Modellszemléleti idő
 
 A DD-MB belső óráját vezérli. Állítsa be a kezdési időt és a lejátszási sebességet (0,5× – 10×).
+
+- **Automatikus napváltás éjfélkor** – alapértelmezetten kikapcsolva. Ha be van kapcsolva, a modellóra folyamatos előrehaladása a 00:00 időponton automatikusan visszaállítja a layoutot az eredetileg importált állapotába, és a turnusokat a következő napi beosztásokra váltja (előtte elmentve egy statisztikai pillanatképet) — ez megfelel a Layout visszaállítása és a Váltás a következő napra műveletek együttes, kézi beavatkozás nélküli használatának. Maga a modellóra eközben tovább fut (nem áll meg és nem áll vissza). Az idő kézi beállítása 00:00-ra vagy annak közelébe sosem minősül ilyennek, és nem váltja ki ezt — csak egy valódi, folyamatos áthaladás teszi ezt.
 
 ---
 

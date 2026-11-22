@@ -23,6 +23,7 @@
 - [Train Notes and Freight Information](#train-notes-and-freight-information)
 - [Adding an Extra Train](#adding-an-extra-train)
 - [Removing a Train](#removing-a-train)
+- [Ended Trains Panel](#ended-trains-panel)
 
 ---
 
@@ -36,8 +37,10 @@ The burger menu contains:
 
 - A setting to display multiple languages at once (e.g. for international meetings).
 - A theme selector (dark/light).
+- Text size (S/M/L/XL) — scales the whole train-button/card area for readability.
 - Display assignments — shows the assigned driver next to each train.
 - Display next station — shows each train's next destination.
+- Show train info — shows the train's notes/freight info directly in the upcoming-trains list, between the train ID and scheduled departure time. Enabled by default.
 - Add extra train (only available while no train is active at the station).
 - Logoff.
 
@@ -111,7 +114,16 @@ A train can be removed from the active panel before it finishes its journey, for
 - At the end-of-line station — tapping "End circulation" removes the train permanently, since its journey is complete.
 - At any other (pass-through) station — tapping "Remove train" asks for confirmation first, since the train is already part of an active working between two stations.
 
+> [!NOTE]
+> The dispatcher-side "Automatic train assignment" feature (automatically adding a follow-on train at a terminus) is available here too, but defaults to **disabled** in this view; there is no burger-menu toggle for it here, as it is controlled from the Dashboard.
+
 ![image](./images/simplified/simplified_remove_confirm.png "Confirming removal of a train")
+
+### Ended Trains Panel
+
+A collapsible panel on the right edge of the screen lists trains whose circulation was ended early (removed mid-route, not at the terminus). It is collapsed by default — expand it with the arrow. Trains are sorted by the model-time moment their circulation actually ended, most recent first; click a train to see its details.
+
+Trains properly closed out via **End circulation** at a terminus are listed here too, not only trains removed mid-route.
 
 ---
 
@@ -127,6 +139,7 @@ A train can be removed from the active panel before it finishes its journey, for
 - [Poznámky k vlaku a informace o nákladu](#poznámky-k-vlaku-a-informace-o-nákladu)
 - [Přidání mimořádného vlaku](#přidání-mimořádného-vlaku)
 - [Odebrání vlaku](#odebrání-vlaku)
+- [Panel ukončených vlaků](#panel-ukončených-vlaků)
 
 ---
 
@@ -140,8 +153,10 @@ Burger menu obsahuje:
 
 - Nastavení pro zobrazení více jazyků najednou (např. pro mezinárodní setkání).
 - Výběr motivu (tmavý/světlý).
+- Velikost textu (S/M/L/XL) — zvětší celou oblast tlačítek/karet vlaků pro lepší čitelnost.
 - Zobrazit přiřazení — zobrazuje přiřazeného strojvedoucího u každého vlaku.
 - Zobrazit další stanici — zobrazuje příští cílovou stanici každého vlaku.
+- Zobrazit informace o vlaku — zobrazuje poznámky/informace o nákladu vlaku přímo v seznamu nadcházejících vlaků, mezi číslem vlaku a plánovaným časem odjezdu. Ve výchozím stavu zapnuto.
 - Přidat vlak navíc (dostupné pouze pokud ve stanici není aktivní žádný vlak).
 - Odhlásit.
 
@@ -215,7 +230,16 @@ Vlak lze z panelu aktivních vlaků odebrat ještě předtím, než dokončí sv
 - Na konečné stanici — klepnutím na „Ukončit oběh" se vlak natrvalo odebere, protože jeho jízda je u konce.
 - Na jakékoli jiné (průjezdné) stanici — klepnutí na „Odebrat vlak" si vyžádá potvrzení, protože vlak je již součástí aktivní jízdy mezi dvěma stanicemi.
 
+> [!NOTE]
+> Funkce „Automatické přiřazení vlaku" na straně výpravčího (automatické přidání navazujícího vlaku na koncové stanici) je dostupná i zde, ale v tomto zobrazení je ve výchozím stavu **vypnutá**; nenachází se zde přepínač v burger menu, protože se ovládá z Dashboardu.
+
 ![image](./images/simplified/simplified_remove_confirm.png "Potvrzení odebrání vlaku")
+
+### Panel ukončených vlaků
+
+Sbalitelný panel na pravém okraji obrazovky zobrazuje vlaky, jejichž oběh byl ukončen předčasně (odebrané uprostřed trasy, nikoli v koncové stanici). Ve výchozím stavu je sbalený — rozbalte jej pomocí šipky. Vlaky jsou seřazeny podle modelového času okamžiku, kdy jejich oběh skutečně skončil, od nejnovějšího; klepnutím na vlak zobrazíte jeho podrobnosti.
+
+Vlaky řádně ukončené pomocí „Ukončit oběh" na koncové stanici jsou zde uvedeny také, nejen vlaky odebrané uprostřed trasy.
 
 ---
 
@@ -231,6 +255,7 @@ Vlak lze z panelu aktivních vlaků odebrat ještě předtím, než dokončí sv
 - [Poznámky k vlaku a informácie o náklade](#poznámky-k-vlaku-a-informácie-o-náklade)
 - [Pridanie mimoriadneho vlaku](#pridanie-mimoriadneho-vlaku)
 - [Odobratie vlaku](#odobratie-vlaku)
+- [Panel ukončených vlakov](#panel-ukončených-vlakov)
 
 ---
 
@@ -244,8 +269,10 @@ Burger menu obsahuje:
 
 - Nastavenie na zobrazenie viacerých jazykov naraz (napr. pre medzinárodné stretnutia).
 - Výber motívu (tmavý/svetlý).
+- Veľkosť textu (S/M/L/XL) — zväčší celú oblasť tlačidiel/kariet vlakov pre lepšiu čitateľnosť.
 - Zobraziť priradenia — zobrazuje priradeného rušňovodiča pri každom vlaku.
 - Zobraziť ďalšiu stanicu — zobrazuje ďalšiu cieľovú stanicu každého vlaku.
+- Zobraziť informácie o vlaku — zobrazuje poznámky/informácie o náklade vlaku priamo v zozname nadchádzajúcich vlakov, medzi číslom vlaku a plánovaným časom odchodu. V predvolenom stave zapnuté.
 - Pridať vlak navyše (dostupné iba ak v stanici nie je aktívny žiadny vlak).
 - Odhlásiť.
 
@@ -319,7 +346,16 @@ Vlak možno z panela aktívnych vlakov odobrať ešte predtým, než dokončí s
 - Na konečnej stanici — klepnutím na „Ukončiť obeh" sa vlak natrvalo odoberie, pretože jeho jazda je ukončená.
 - Na akejkoľvek inej (prejazdnej) stanici — klepnutie na „Odstrániť vlak" si vyžiada potvrdenie, pretože vlak je už súčasťou aktívnej jazdy medzi dvoma stanicami.
 
+> [!NOTE]
+> Funkcia „Automatické priradenie vlaku" na strane výpravcu (automatické pridanie nadväzujúceho vlaku na koncovej stanici) je dostupná aj tu, ale v tomto zobrazení je v predvolenom stave **vypnutá**; nenachádza sa tu prepínač v burger menu, pretože sa ovláda z Dashboardu.
+
 ![image](./images/simplified/simplified_remove_confirm.png "Potvrdenie odobratia vlaku")
+
+### Panel ukončených vlakov
+
+Skladací panel na pravom okraji obrazovky zobrazuje vlaky, ktorých obeh bol ukončený predčasne (odobraté uprostred trasy, nie na konečnej stanici). V predvolenom stave je zbalený — rozbaľte ho pomocou šípky. Vlaky sú zoradené podľa modelového času okamihu, kedy ich obeh skutočne skončil, od najnovšieho; klepnutím na vlak zobrazíte jeho podrobnosti.
+
+Vlaky riadne ukončené pomocou „Ukončiť obeh" na konečnej stanici sú tu uvedené tiež, nielen vlaky odobraté uprostred trasy.
 
 ---
 
@@ -335,6 +371,7 @@ Vlak možno z panela aktívnych vlakov odobrať ešte predtým, než dokončí s
 - [Uwagi do pociągu i informacje o ładunku](#uwagi-do-pociągu-i-informacje-o-ładunku)
 - [Dodawanie dodatkowego pociągu](#dodawanie-dodatkowego-pociągu)
 - [Usuwanie pociągu](#usuwanie-pociągu)
+- [Panel zakończonych pociągów](#panel-zakończonych-pociągów)
 
 ---
 
@@ -348,8 +385,10 @@ Menu hamburgera zawiera:
 
 - Ustawienie wyświetlania wielu języków jednocześnie (np. na potrzeby spotkań międzynarodowych).
 - Wybór motywu (ciemny/jasny).
+- Rozmiar tekstu (S/M/L/XL) — skaluje cały obszar przycisków/kart pociągów dla lepszej czytelności.
 - Pokaż przypisania — wyświetla przypisanego maszynistę przy każdym pociągu.
 - Pokaż następną stację — wyświetla następny cel każdego pociągu.
+- Pokaż informacje o pociągu — wyświetla uwagi/informacje o ładunku pociągu bezpośrednio na liście nadchodzących pociągów, między numerem pociągu a planowym czasem odjazdu. Domyślnie włączone.
 - Dodaj dodatkowy pociąg (dostępne tylko wtedy, gdy na stacji nie ma aktywnego pociągu).
 - Wyloguj.
 
@@ -423,7 +462,16 @@ Pociąg można usunąć z panelu aktywnych pociągów, zanim zakończy swoją ja
 - Na stacji końcowej — dotknięcie „Zakończ kurs" usuwa pociąg na stałe, ponieważ jego jazda jest zakończona.
 - Na dowolnej innej (przejazdowej) stacji — dotknięcie „Usuń pociąg" wymaga najpierw potwierdzenia, ponieważ pociąg jest już częścią aktywnego przejazdu między dwiema stacjami.
 
+> [!NOTE]
+> Funkcja „Automatyczne przypisywanie pociągu" po stronie dyżurnego ruchu (automatyczne dodawanie kolejnego pociągu na stacji końcowej) jest dostępna również tutaj, ale w tym widoku jest domyślnie **wyłączona**; nie ma tu przełącznika w menu hamburger, ponieważ jest sterowana z Dashboardu.
+
 ![image](./images/simplified/simplified_remove_confirm.png "Potwierdzenie usunięcia pociągu")
+
+### Panel zakończonych pociągów
+
+Zwijany panel na prawej krawędzi ekranu wyświetla pociągi, których obieg został zakończony przedwcześnie (usunięte w trakcie trasy, nie na stacji końcowej). Domyślnie jest zwinięty — rozwiń go strzałką. Pociągi są posortowane według momentu czasu modelowego, w którym ich obieg rzeczywiście się zakończył, od najnowszego; kliknij pociąg, aby zobaczyć jego szczegóły.
+
+Pociągi prawidłowo zakończone za pomocą „Zakończ kurs" na stacji końcowej są tu również wymienione, nie tylko pociągi usunięte w trakcie trasy.
 
 ---
 
@@ -439,6 +487,7 @@ Pociąg można usunąć z panelu aktywnych pociągów, zanim zakończy swoją ja
 - [Zughinweise und Frachtinformationen](#zughinweise-und-frachtinformationen)
 - [Hinzufügen eines Extrazugs](#hinzufügen-eines-extrazugs)
 - [Entfernen eines Zuges](#entfernen-eines-zuges)
+- [Panel der beendeten Züge](#panel-der-beendeten-züge)
 
 ---
 
@@ -452,8 +501,10 @@ Das Burger-Menü enthält:
 
 - Eine Einstellung zur gleichzeitigen Anzeige mehrerer Sprachen (z. B. für internationale Treffen).
 - Eine Design-Auswahl (dunkel/hell).
+- Textgröße (S/M/L/XL) — skaliert den gesamten Bereich der Zugschaltflächen/-karten für bessere Lesbarkeit.
 - Zuweisungen anzeigen — zeigt den zugewiesenen Triebfahrzeugführer neben jedem Zug.
 - Nächste Station anzeigen — zeigt das nächste Ziel jedes Zuges.
+- Zuginformationen anzeigen — zeigt die Hinweise/Frachtinformationen des Zuges direkt in der Liste der anstehenden Züge, zwischen Zugnummer und geplanter Abfahrtszeit. Standardmäßig aktiviert.
 - Zusätzlichen Zug hinzufügen (nur verfügbar, solange an der Station kein Zug aktiv ist).
 - Abmelden.
 
@@ -527,7 +578,16 @@ Ein Zug kann aus dem Panel der aktiven Züge entfernt werden, bevor er seine Fah
 - Am Streckenendbahnhof — ein Tippen auf „Umlauf beenden" entfernt den Zug endgültig, da seine Fahrt abgeschlossen ist.
 - An jeder anderen (Durchgangs-)Station — ein Tippen auf „Zug entfernen" fragt zunächst nach einer Bestätigung, da der Zug bereits Teil einer aktiven Fahrt zwischen zwei Stationen ist.
 
+> [!NOTE]
+> Die Funktion „Automatische Zugzuweisung" auf Seiten des Fahrdienstleiters (automatisches Hinzufügen eines Anschlusszugs an einer Endstation) ist auch hier verfügbar, ist in dieser Ansicht jedoch standardmäßig **deaktiviert**; hierfür gibt es im Burger-Menü keinen Umschalter, da sie vom Dashboard aus gesteuert wird.
+
 ![image](./images/simplified/simplified_remove_confirm.png "Bestätigung der Zugentfernung")
+
+### Panel der beendeten Züge
+
+Ein einklappbares Panel am rechten Bildschirmrand listet Züge auf, deren Umlauf vorzeitig beendet wurde (unterwegs entfernt, nicht an der Endstation). Es ist standardmäßig eingeklappt — klappen Sie es mit dem Pfeil auf. Die Züge sind nach dem Modellzeit-Zeitpunkt sortiert, zu dem ihr Umlauf tatsächlich endete, der neueste zuerst; klicken Sie auf einen Zug, um dessen Details anzuzeigen.
+
+Züge, die an einer Endstation ordnungsgemäß per „Umlauf beenden" abgeschlossen wurden, werden hier ebenfalls aufgeführt, nicht nur unterwegs entfernte Züge.
 
 ---
 
@@ -543,6 +603,7 @@ Ein Zug kann aus dem Panel der aktiven Züge entfernt werden, bevor er seine Fah
 - [Vonat megjegyzések és rakományinformációk](#vonat-megjegyzések-és-rakományinformációk)
 - [Extra vonat hozzáadása](#extra-vonat-hozzáadása)
 - [Vonat eltávolítása](#vonat-eltávolítása)
+- [Befejezett vonatok panel](#befejezett-vonatok-panel)
 
 ---
 
@@ -556,8 +617,10 @@ A hamburger menü tartalma:
 
 - Beállítás több nyelv egyidejű megjelenítésére (pl. nemzetközi találkozókhoz).
 - Témaválasztó (sötét/világos).
+- Szövegméret (S/M/L/XL) — a jobb olvashatóság érdekében átméretezi a vonatgombok/kártyák teljes területét.
 - Hozzárendelések megjelenítése — az egyes vonatok mellett megjeleníti a hozzárendelt mozdonyvezetőt.
 - Következő állomás megjelenítése — megjeleníti az egyes vonatok következő célállomását.
+- Vonatinformáció megjelenítése — a vonat megjegyzéseit/rakományinformációit közvetlenül a következő vonatok listájában jeleníti meg, a vonatszám és a menetrend szerinti indulási idő között. Alapértelmezetten be van kapcsolva.
 - Extra vonat hozzáadása (csak akkor érhető el, ha az állomáson nincs aktív vonat).
 - Kijelentkezés.
 
@@ -631,4 +694,13 @@ Egy vonat eltávolítható az aktív vonatok paneljéről még azelőtt, hogy be
 - A végállomáson — a „Forgalom befejezése" gombra koppintva a vonat véglegesen eltávolításra kerül, mivel útja befejeződött.
 - Bármelyik más (áthaladó) állomáson — a „Vonat eltávolítása" gombra koppintva a rendszer először megerősítést kér, mivel a vonat már két állomás közötti aktív menet része.
 
+> [!NOTE]
+> A forgalomirányító oldali „Automatikus vonathozzárendelés" funkció (egy csatlakozó vonat automatikus hozzáadása a végállomáson) itt is elérhető, de ebben a nézetben alapértelmezetten **ki van kapcsolva**; itt nincs hozzá kapcsoló a hamburger menüben, mivel a Dashboardról van vezérelve.
+
 ![image](./images/simplified/simplified_remove_confirm.png "Vonat eltávolításának megerősítése")
+
+### Befejezett vonatok panel
+
+A képernyő jobb szélén egy összecsukható panel sorolja fel azokat a vonatokat, amelyek körforgása idő előtt ért véget (útközben eltávolítva, nem a végállomáson). Alapértelmezetten össze van csukva — a nyíllal nyitható ki. A vonatok a szerint vannak rendezve, hogy modellidőben mikor ért véget ténylegesen a körforgásuk, a legfrissebbel kezdve; egy vonatra kattintva megtekinthetők a részletei.
+
+Az itt felsorolt vonatok között szerepelnek a végállomáson a „Forgalom befejezése" gombbal szabályosan lezárt vonatok is, nem csak az útközben eltávolítottak.

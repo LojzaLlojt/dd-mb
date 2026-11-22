@@ -39,6 +39,8 @@ Switching is done via the **Switch to next day** option in the burger menu.
 
 After switching, the **Next Day** column is cleared and ready for the following day's preparation.
 
+An admin portal option, **Automatic day switch at midnight** (Model Time section, disabled by default), can also perform this switch automatically whenever the model clock continuously ticks through 00:00, without needing to click **Switch to next day** manually.
+
 ### Step 4 — Resetting Assignments
 
 If you need to clear the current day's assignments without saving them to statistics, use **Reset assignments** from the burger menu. To clear only the next-day pre-assignments without switching, use **Reset next day** from the burger menu.
@@ -91,6 +93,8 @@ Přepnutí se provádí přes možnost **Přepnout na nový den** v hamburger me
 ![image](./images/rosters/rosters_switch_day.png "Přepnutí turnusů na další den")
 
 Po přepnutí je sloupec **Příští den** vymazán a připraven k přípravě následujícího dne.
+
+Možnost v administrátorském portálu **Automatické přepnutí dne o půlnoci** (sekce Modelový čas, ve výchozím stavu vypnutá) umí toto přepnutí provést i automaticky, kdykoli modelové hodiny plynule projdou přes 00:00, bez nutnosti ručně klikat na **Přepnout na nový den**.
 
 ### Krok 4 — Resetování přiřazení
 
@@ -145,6 +149,8 @@ Prepnutie sa vykoná cez možnosť **Prepnúť na nový deň** v hamburger menu.
 
 Po prepnutí je stĺpec **Ďalší deň** vymazaný a pripravený na prípravu nasledujúceho dňa.
 
+Možnosť v administrátorskom portáli **Automatické prepnutie dňa o polnoci** (sekcia Modelový čas, v predvolenom stave vypnutá) dokáže toto prepnutie vykonať aj automaticky, kedykoľvek modelové hodiny plynule prejdú cez 00:00, bez potreby ručne klikať na **Prepnúť na nový deň**.
+
 ### Krok 4 — Resetovanie priradení
 
 Ak potrebujete vymazať priradenia aktuálneho dňa bez uloženia do štatistík, použite možnosť **Resetovať priradenia** z hamburger menu. Na vymazanie iba predbežných priradení ďalšieho dňa bez prepnutia použite **Resetovať ďalší deň** z hamburger menu.
@@ -197,6 +203,8 @@ Przełączenie odbywa się przez opcję **Przełącz na nowy dzień** w menu ham
 ![image](./images/rosters/rosters_switch_day.png "Przełączenie turnusów na następny dzień")
 
 Po przełączeniu kolumna **Następny dzień** jest czyszczona i gotowa do przygotowania kolejnego dnia.
+
+Opcja w portalu administratora **Automatyczne przełączenie dnia o północy** (sekcja Czas modelowy, domyślnie wyłączona) może wykonać to przełączenie również automatycznie, za każdym razem, gdy zegar modelowy płynnie przechodzi przez 00:00, bez konieczności ręcznego klikania opcji **Przełącz na nowy dzień**.
 
 ### Krok 4 — Resetowanie przypisań
 
@@ -251,6 +259,8 @@ Das Umschalten erfolgt über die Option **Auf nächsten Tag umschalten** im Burg
 
 Nach dem Umschalten wird die Spalte **Nächster Tag** geleert und ist für die Vorbereitung des folgenden Tages bereit.
 
+Eine Option im Admin-Portal, **Automatischer Tageswechsel um Mitternacht** (Abschnitt Modellzeit, standardmäßig deaktiviert), kann dieses Umschalten auch automatisch durchführen, sobald die Modelluhr durchgehend über 00:00 Uhr läuft, ohne dass **Auf nächsten Tag umschalten** manuell angeklickt werden muss.
+
 ### Schritt 4 — Zuweisungen zurücksetzen
 
 Wenn Sie die Zuweisungen des aktuellen Tages löschen müssen, ohne sie in der Statistik zu speichern, verwenden Sie **Zuweisungen zurücksetzen** aus dem Burger-Menü. Um nur die Voraus-Zuweisungen des nächsten Tages ohne Umschalten zu löschen, verwenden Sie **Nächsten Tag zurücksetzen** aus dem Burger-Menü.
@@ -303,6 +313,8 @@ Az átváltás a hamburger menü **Váltás a következő napra** lehetőségév
 ![image](./images/rosters/rosters_switch_day.png "Turnusok váltása a következő napra")
 
 Az átváltás után a **Következő nap** oszlop kiürül, és készen áll a következő nap előkészítésére.
+
+Az admin portál egyik beállítása, az **Automatikus napváltás éjfélkor** (Modellszemléleti idő szakasz, alapértelmezetten ki van kapcsolva) is elvégezheti ezt a váltást automatikusan, amikor a modellóra folyamatosan áthalad a 00:00 időponton, anélkül hogy kézzel kellene rákattintani a **Váltás a következő napra** lehetőségre.
 
 ### 4. lépés — Hozzárendelések visszaállítása
 

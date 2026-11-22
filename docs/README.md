@@ -25,6 +25,7 @@ DD-MB (Dopravní deník – Moduly Brno) is a web application for model railway 
 - **[Dispatcher](./DISPATCHER.md)** — The main dispatcher view used to operate trains: blocks, incoming/outgoing offers, pass-through trains, extra trains, train notes, graphical timetables, and more.
 - **[Simplified Driver View](./SIMPLIFIED.md)** — A streamlined view for simplified end stations, designed for drivers: confirming arrivals, offering/retracting trains, ringing adjacent stations, and more.
 - **[Admin Panel](./ADMIN.md)** — Administration of stations, timetables, and other server-wide settings.
+- **[Clock View](./CLOCK.md)** — A standalone public clock display for a dedicated screen, with an optional delegated clock-admin login for model-time and time-sync controls.
 - **[Rosters](./ROSTERS.md)** — Assigning drivers to circulations, preparing the next model day in advance, and tracking driver/roster statistics.
 
 ### Languages
@@ -49,6 +50,7 @@ DD-MB (Dopravní deník – Moduly Brno) je webová aplikace pro výpravu modelo
 - **[Výpravčí](./DISPATCHER.md)** — Hlavní pohled výpravčího pro obsluhu vlaků: bloky, příchozí/odchozí nabídky, průjezdné vlaky, mimořádné vlaky, poznámky k vlaku, grafické jízdní řády a další.
 - **[Zjednodušený pohled strojvedoucího](./SIMPLIFIED.md)** — Zjednodušený pohled pro koncové stanice určený strojvedoucím: potvrzení příjezdu, nabízení/stažení vlaku, zazvonění sousední stanici a další.
 - **[Administrace](./ADMIN.md)** — Správa stanic, jízdních řádů a dalších celoserverových nastavení.
+- **[Zobrazení hodin](./CLOCK.md)** — Samostatné veřejné zobrazení hodin pro vyhrazenou obrazovku, s volitelným delegovaným přihlášením správce hodin pro ovládání modelového času a synchronizace času.
 - **[Turnusy](./ROSTERS.md)** — Přiřazování strojvedoucích k oběhům, příprava dalšího modelového dne dopředu a sledování statistik strojvedoucích a turnusů.
 
 ### Jazyky
@@ -73,6 +75,7 @@ DD-MB (Dopravní deník – Moduly Brno) je webová aplikácia pre výpravu mode
 - **[Výpravca](./DISPATCHER.md)** — Hlavný pohľad výpravcu na obsluhu vlakov: bloky, prichádzajúce/odchádzajúce ponuky, prejazdné vlaky, mimoriadne vlaky, poznámky k vlaku, grafické cestovné poriadky a ďalšie.
 - **[Zjednodušený pohľad rušňovodiča](./SIMPLIFIED.md)** — Zjednodušený pohľad pre koncové stanice určený rušňovodičom: potvrdenie príchodu, ponúkanie/stiahnutie vlaku, zazvonenie susednej stanici a ďalšie.
 - **[Administrácia](./ADMIN.md)** — Správa staníc, cestovných poriadkov a ďalších celoserverových nastavení.
+- **[Zobrazenie hodín](./CLOCK.md)** — Samostatné verejné zobrazenie hodín pre vyhradenú obrazovku, s voliteľným delegovaným prihlásením správcu hodín na ovládanie modelového času a synchronizácie času.
 - **[Turnusy](./ROSTERS.md)** — Priraďovanie rušňovodičov k obehom, príprava ďalšieho modelového dňa vopred a sledovanie štatistík rušňovodičov a turnusov.
 
 ### Jazyky
@@ -97,6 +100,7 @@ DD-MB (Dopravní deník – Moduly Brno) to aplikacja webowa do obsługi dyspozy
 - **[Dyżurny ruchu](./DISPATCHER.md)** — Główny widok dyżurnego ruchu do obsługi pociągów: bloki, oferty przychodzące/wychodzące, pociągi przejazdowe, pociągi dodatkowe, uwagi do pociągu, graficzne rozkłady jazdy i inne.
 - **[Uproszczony widok maszynisty](./SIMPLIFIED.md)** — Uproszczony widok dla stacji końcowych, przeznaczony dla maszynistów: potwierdzanie przyjazdu, oferowanie/wycofywanie pociągu, dzwonienie do sąsiedniej stacji i inne.
 - **[Panel administracyjny](./ADMIN.md)** — Zarządzanie stacjami, rozkładami jazdy i innymi ustawieniami serwera.
+- **[Widok zegara](./CLOCK.md)** — Samodzielny publiczny wyświetlacz zegara na dedykowany ekran, z opcjonalnym delegowanym logowaniem administratora zegara do sterowania czasem modelowym i synchronizacją czasu.
 - **[Turnusy](./ROSTERS.md)** — Przypisywanie maszynistów do obiegów, przygotowywanie kolejnego dnia modelowego z wyprzedzeniem oraz śledzenie statystyk maszynistów i turnusów.
 
 ### Języki
@@ -121,6 +125,7 @@ DD-MB (Dopravní deník – Moduly Brno) ist eine Webanwendung für den Fahrdien
 - **[Fahrdienstleiter](./DISPATCHER.md)** — Die Hauptansicht des Fahrdienstleiters zur Zugbedienung: Blöcke, ankommende/abgehende Angebote, Durchfahrende Züge, Sonderzüge, Zughinweise, grafische Fahrpläne und mehr.
 - **[Vereinfachte Triebfahrzeugführer-Ansicht](./SIMPLIFIED.md)** — Eine vereinfachte Ansicht für Endstationen, für Triebfahrzeugführer: Bestätigen der Ankunft, Anbieten/Zurückziehen eines Zuges, Anrufen einer Nachbarstation und mehr.
 - **[Admin-Bereich](./ADMIN.md)** — Verwaltung von Stationen, Fahrplänen und weiteren serverweiten Einstellungen.
+- **[Uhrenansicht](./CLOCK.md)** — Eine eigenständige öffentliche Uhrenanzeige für einen dedizierten Bildschirm, mit optionalem delegiertem Uhren-Admin-Login für Modellzeit- und Zeitsynchronisations-Steuerung.
 - **[Turnusse](./ROSTERS.md)** — Zuweisung von Triebfahrzeugführern zu Umläufen, Vorbereitung des nächsten Modelltages im Voraus und Verfolgung von Fahrer- und Turnusstatistiken.
 
 ### Sprachen
@@ -145,6 +150,7 @@ A DD-MB (Dopravní deník – Moduly Brno) egy webalkalmazás modellvasúti forg
 - **[Forgalomirányító](./DISPATCHER.md)** — A forgalomirányító fő nézete a vonatok kezeléséhez: blokkok, érkező/induló ajánlatok, áthaladó vonatok, rendkívüli vonatok, vonatmegjegyzések, grafikus menetrendek és további funkciók.
 - **[Egyszerűsített mozdonyvezetői nézet](./SIMPLIFIED.md)** — Egyszerűsített nézet végállomásokhoz, mozdonyvezetők számára: érkezés megerősítése, vonat felajánlása/visszavonása, szomszéd állomás csengetése és további funkciók.
 - **[Admin panel](./ADMIN.md)** — Állomások, menetrendek és egyéb szerverszintű beállítások kezelése.
+- **[Óranézet](./CLOCK.md)** — Önálló, nyilvános óra-kijelző egy dedikált képernyőhöz, opcionális delegált óra-adminisztrátori bejelentkezéssel a modellidő és az időszinkronizálás vezérléséhez.
 - **[Turnusok](./ROSTERS.md)** — Mozdonyvezetők hozzárendelése körforgásokhoz, a következő modellnap előzetes előkészítése, valamint a mozdonyvezetői és turnusstatisztikák nyomon követése.
 
 ### Nyelvek
