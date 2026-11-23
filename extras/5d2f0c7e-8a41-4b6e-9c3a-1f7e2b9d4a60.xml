@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<library_item type="OUTPUT_TEMPLATE">
+    <attributes/>
+    <output_template>
+        <id>5d2f0c7e-8a41-4b6e-9c3a-1f7e2b9d4a60</id>
+        <template>
+            <template>&lt;%
+    // JSON output of driver circulations: circulation name -&gt; train names
+    def BS = String.valueOf((char) 92)
+    def esc = { String s -&gt;
+        def sb = new StringBuilder()
+        for (ch in s.toCharArray()) {
+            if (ch == (char) 34 || ch == (char) 92) sb.append(BS).append(ch)
+            else if (ch == (char) 10) sb.append(BS).append("n")
+            else if (ch == (char) 13) sb.append(BS).append("r")
+            else if (ch == (char) 9) sb.append(BS).append("t")
+            else if (ch &lt; (char) 32) sb.append(BS).append("u").append(String.format("%04x", (int) ch))
+            else sb.append(ch)
+        }
+        return sb.toString()
+    }
+    def first = true
+    print "{"
+    for (c in cycles.cycles) {
+        def trains = c.rows.collect { it.trainName.translate(locale) }.join(";")
+        print (first ? "\n" : ",\n")
+        first = false
+        print "  \"${esc(c.name)}\": {\n    \"Trains\": \"${esc(trains)}\"\n  }"
+    }
+    print "\n}\n"
+%&gt;</template>
+            <language>GROOVY</language>
+        </template>
+        <attributes>
+            <attribute>
+                <key>name</key>
+                <type>localized.string</type>
+                <value type="string">DD-MB - Driver circulations to JSON</value>
+            </attribute>
+            <attribute>
+                <key>key</key>
+                <value type="string">drivers_config_json</value>
+            </attribute>
+            <attribute>
+                <key>output.type</key>
+                <value type="string">driver_cycles</value>
+            </attribute>
+            <attribute>
+                <key>output</key>
+                <value type="string">groovy</value>
+            </attribute>
+            <attribute>
+                <key>output.extension</key>
+                <value type="string">json</value>
+            </attribute>
+            <attribute>
+                <key>description</key>
+                <type>localized.string</type>
+                <value type="string">Driver circulations with assigned train IDs for dd-mb (JSON)</value>
+            </attribute>
+        </attributes>
+    </output_template>
+</library_item>

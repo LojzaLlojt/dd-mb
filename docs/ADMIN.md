@@ -45,6 +45,13 @@ Upload a `.zip` file that contains the layout definition. This replaces the curr
 > [!WARNING]
 > Importing a new ZIP resets all train states and dispatcher sessions.
 
+> [!TIP]
+> The [Grafikon](https://grafikon.sourceforge.net/) timetable editor has a dedicated **DD-MB** extras section with three export options tailored to this app:
+>
+> - **DD-MB – Station configuration to JSON** – exports track/block layout per station (from Net), used to prepare the station configuration (tracks, blocks) — see [Station Configuration](#station-configuration) below.
+> - **DD-MB – Driver circulations to JSON** – exports a CSV ready to prepare Rosters — import it with [Circulations (optional)](#circulations-optional) below.
+> - **DD-MB – Station timetables to CSV** – exports all station timetables packed as a `.zip` — import it here with **Import ZIP** to build the layout.
+
 ---
 
 ### Sound Library
@@ -200,6 +207,13 @@ Nahrajte `.zip` soubor s definicí layoutu. Nahradí aktuálně aktivní layout.
 > [!WARNING]
 > Import nového ZIP resetuje všechny stavy vlaků a relace výpravčích.
 
+> [!TIP]
+> Editor jízdních řádů [Grafikon](https://grafikon.sourceforge.net/) má vyhrazenou sekci doplňků **DD-MB** se třemi exportními volbami přizpůsobenými této aplikaci:
+>
+> - **DD-MB – Station configuration to JSON** – exportuje uspořádání kolejí/úseků pro každou stanici (z Net), použije se k přípravě konfigurace stanic (koleje, úseky) — viz [Konfigurace stanic](#konfigurace-stanic) níže.
+> - **DD-MB – Driver circulations to JSON** – exportuje CSV připravené pro turnusy — importujte jej pomocí [Turnusy (volitelné)](#turnusy-volitelné) níže.
+> - **DD-MB – Station timetables to CSV** – exportuje všechny jízdní řády stanic sbalené do `.zip` — importujte jej zde pomocí **Import ZIP** pro sestavení layoutu.
+
 ---
 
 ### Knihovna zvuků
@@ -340,6 +354,13 @@ Nahrajte `.zip` súbor s definíciou layoutu. Nahradí aktuálne aktívny layout
 > [!WARNING]
 > Import nového ZIP resetuje všetky stavy vlakov a relácie výpravcov.
 
+> [!TIP]
+> Editor cestovných poriadkov [Grafikon](https://grafikon.sourceforge.net/) má vyhradenú sekciu doplnkov **DD-MB** s tromi exportnými možnosťami prispôsobenými tejto aplikácii:
+>
+> - **DD-MB – Station configuration to JSON** – exportuje usporiadanie koľají/úsekov pre každú stanicu (z Net), použije sa na prípravu konfigurácie staníc (koľaje, úseky) — pozri [Konfigurácia staníc](#konfigurácia-staníc) nižšie.
+> - **DD-MB – Driver circulations to JSON** – exportuje CSV pripravené na turnusy — importujte ho pomocou [Turnusy (voliteľné)](#turnusy-voliteľné) nižšie.
+> - **DD-MB – Station timetables to CSV** – exportuje všetky cestovné poriadky staníc zbalené do `.zip` — importujte ho tu pomocou **Import ZIP** na vytvorenie layoutu.
+
 ---
 
 ### Knižnica zvukov
@@ -469,6 +490,13 @@ Prześlij plik `.zip` z definicją układu torów. Zastępuje aktualnie aktywny 
 
 > [!WARNING]
 > Import nowego ZIP resetuje wszystkie stany pociągów i sesje dyżurnych.
+
+> [!TIP]
+> Edytor rozkładów jazdy [Grafikon](https://grafikon.sourceforge.net/) ma dedykowaną sekcję dodatków **DD-MB** z trzema opcjami eksportu dostosowanymi do tej aplikacji:
+>
+> - **DD-MB – Station configuration to JSON** – eksportuje układ torów/odcinków dla każdej stacji (z Net), używany do przygotowania konfiguracji stacji (tory, odcinki) — zobacz [Konfiguracja stacji](#konfiguracja-stacji) poniżej.
+> - **DD-MB – Driver circulations to JSON** – eksportuje CSV gotowe do przygotowania turnusów — zaimportuj go za pomocą [Turnusy (opcjonalne)](#turnusy-opcjonalne) poniżej.
+> - **DD-MB – Station timetables to CSV** – eksportuje wszystkie rozkłady jazdy stacji spakowane w plik `.zip` — zaimportuj go tutaj za pomocą **Import ZIP**, aby zbudować układ.
 
 ---
 
@@ -600,6 +628,13 @@ Laden Sie eine `.zip`-Datei mit der Layout-Definition hoch. Sie ersetzt das aktu
 > [!WARNING]
 > Ein neuer ZIP-Import setzt alle Zugzustände und Fahrdienstleiter-Sitzungen zurück.
 
+> [!TIP]
+> Der Fahrplan-Editor [Grafikon](https://grafikon.sourceforge.net/) verfügt über einen eigenen Erweiterungsbereich **DD-MB** mit drei Exportoptionen, die speziell auf diese App zugeschnitten sind:
+>
+> - **DD-MB – Station configuration to JSON** – exportiert das Gleis-/Blocklayout je Bahnhof (aus Net), wird zur Vorbereitung der Stationskonfiguration (Gleise, Blöcke) verwendet — siehe [Stationskonfiguration](#stationskonfiguration) unten.
+> - **DD-MB – Driver circulations to JSON** – exportiert eine CSV-Datei zur Vorbereitung der Turnusse — importieren Sie sie mit [Turnusse (optional)](#turnusse-optional) unten.
+> - **DD-MB – Station timetables to CSV** – exportiert alle Bahnhofsfahrpläne gepackt als `.zip` — importieren Sie sie hier mit **ZIP importieren**, um das Layout zu erstellen.
+
 ---
 
 ### Soundbibliothek
@@ -729,6 +764,13 @@ Töltsön fel egy `.zip` fájlt a layout definíciójával. Ez felváltja a jele
 
 > [!WARNING]
 > Az új ZIP importálása visszaállítja az összes vonat állapotát és a forgalmi szolgálatos munkameneteket.
+
+> [!TIP]
+> A [Grafikon](https://grafikon.sourceforge.net/) menetrendszerkesztőnek van egy dedikált **DD-MB** kiegészítő szekciója három, ehhez az alkalmazáshoz igazított exportálási lehetőséggel:
+>
+> - **DD-MB – Station configuration to JSON** – exportálja az állomásonkénti vágány-/blokkelrendezést (a Net-ből), az állomáskonfiguráció (vágányok, blokkok) előkészítéséhez használható — lásd az alábbi [Állomáskonfiguráció](#állomáskonfiguráció) részt.
+> - **DD-MB – Driver circulations to JSON** – exportál egy CSV-t a turnuszok előkészítéséhez — importálja az alábbi [Turnuszok (opcionális)](#turnuszok-opcionális) résznél.
+> - **DD-MB – Station timetables to CSV** – exportálja az összes állomási menetrendet egy `.zip` fájlba csomagolva — importálja itt a **ZIP importálása** funkcióval a layout felépítéséhez.
 
 ---
 

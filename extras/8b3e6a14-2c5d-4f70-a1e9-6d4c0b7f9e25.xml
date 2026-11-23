@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<library_item type="OUTPUT_TEMPLATE">
+    <attributes/>
+    <output_template>
+        <id>8b3e6a14-2c5d-4f70-a1e9-6d4c0b7f9e25</id>
+        <template>
+            <template>&lt;%
+    // JSON export of station configuration (dd-mb): stations of type Station,
+    // Technical station and Branch station with next valid stations on each side
+    import net.parostroj.timetable.model.Node
+    import net.parostroj.timetable.model.NodeType
+    import java.text.Normalizer
+
+    def VALID = [NodeType.STATION, NodeType.STATION_HIDDEN, NodeType.STATION_BRANCH] as Set
+    def BS = String.valueOf((char) 92)
+    def esc = { String s -&gt;
+        def sb = new StringBuilder()
+        for (ch in s.toCharArray()) {
+            if (ch == (char) 34 || ch == (char) 92) sb.append(BS).append(ch)
+            else if (ch &lt; (char) 32) sb.append(BS).append("u").append(String.format("%04x", (int) ch))
+            else sb.append(ch)
+        }
+        return sb.toString()
+    }
+    def toKey = { String s -&gt;
+        Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase().replaceAll("[^a-z0-9]", "")
+    }
+    def net = diagram.net
+
+    // sides (of the node) on which the line is connected
+    def sidesOf = { Node n, line -&gt;
+        n.connectors.getForLine(line).collect { it.orientation } as Set
+    }
+
+    // finds the next valid stations behind the line starting at the node
+    def resolve
+    resolve = { Node from, line, Set visited, Set result -&gt;
+        def other = net.getNodes(line).with { it.first == from ? it.second : it.first }
+        if (VALID.contains(other.type)) {
+            result &lt;&lt; other
+            return
+        }
+        if (!visited.add(other)) return
+        for (side in sidesOf(other, line)) {
+            def opposite = side == Node.Side.LEFT ? Node.Side.RIGHT : Node.Side.LEFT
+            for (next in net.getLinesOf(other)) {
+                if (next != line &amp;&amp; sidesOf(other, next).contains(opposite)) {
+                    resolve(other, next, visited, result)
+                }
+            }
+        }
+    }
+
+    def neighbours = { Node n, Node.Side side -&gt;
+        def result = new LinkedHashSet()
+        for (line in net.getLinesOf(n)) {
+            if (sidesOf(n, line).contains(side)) {
+                resolve(n, line, [n] as Set, result)
+            }
+        }
+        result.remove(n)
+        return result.collect { it.abbr }.unique().sort()
+    }
+
+    def list = { items -&gt; "[" + items.collect { "\"" + esc(it) + "\"" }.join(",") + "]" }
+
+    def trackNumbers = { Node n ->
+        n.tracks.collect { it.number.toString() }.unique().sort { a, b ->
+            def na = a.isInteger() ? a.toInteger() : null
+            def nb = b.isInteger() ? b.toInteger() : null
+            (na != null &amp;&amp; nb != null) ? na &lt;=&gt; nb : a &lt;=&gt; b
+        }
+    }
+
+    def nodes = net.nodes.findAll { VALID.contains(it.type) }.sort { it.name }
+    def used = [] as Set
+    def first = true
+    print "{"
+    for (n in nodes) {
+        def left = neighbours(n, Node.Side.LEFT)
+        def right = neighbours(n, Node.Side.RIGHT)
+        if (left.isEmpty() &amp;&amp; right.isEmpty()) continue
+        def key = toKey(n.name)
+        def base = key
+        def i = 2
+        while (!used.add(key)) key = base + (i++)
+        print (first ? "\n" : ",\n")
+        first = false
+        print "  \"${esc(key)}\": {\"_name\": \"${esc(n.name)}\", \"alertSound\": \"\", \"left\": ${list(left)}, \"right\": ${list(right)}, \"tracks\": \"${esc(trackNumbers(n).join(";"))}\"}"
+    }
+    print "\n}\n"
+%&gt;</template>
+            <language>GROOVY</language>
+        </template>
+        <attributes>
+            <attribute>
+                <key>name</key>
+                <type>localized.string</type>
+                <value type="string">DD-MB - Station configuration to JSON</value>
+            </attribute>
+            <attribute>
+                <key>key</key>
+                <value type="string">stations_config_json</value>
+            </attribute>
+            <attribute>
+                <key>output.type</key>
+                <value type="string">diagram</value>
+            </attribute>
+            <attribute>
+                <key>output</key>
+                <value type="string">groovy</value>
+            </attribute>
+            <attribute>
+                <key>output.extension</key>
+                <value type="string">json</value>
+            </attribute>
+            <attribute>
+                <key>description</key>
+                <type>localized.string</type>
+                <value type="string">Stations and blocks configuration for dd-mb (JSON)</value>
+            </attribute>
+        </attributes>
+    </output_template>
+</library_item>
