@@ -15,7 +15,7 @@
 
 ### Overview
 
-The Clock View is a standalone, unauthenticated public page at `/clock`, intended for a dedicated screen (e.g. a station hall display). It is linked from the login screen as a fourth tab, next to **Dispatcher**, **Rosters**, and **Admin**.
+The Clock View is a standalone, unauthenticated public page at `/clock`, intended for a dedicated screen. It is linked from the login screen as a fourth tab, next to **Dispatcher**, **Rosters**, and **Admin**.
 
 The page shows one large model-time clock centred on the page, together with the current time speed (accelerator) and running/paused status, in the same style as the dispatcher header clock. While the model clock isn't running, it alternates every ~3 seconds between the actual time and a "PAUSED" label, just like the dispatcher header. The clock display turns green while the model clock is running.
 
@@ -42,9 +42,9 @@ This allows granting clock control without sharing the full admin password. The 
 
 ### Přehled
 
-Zobrazení hodin je samostatná, neautentizovaná veřejná stránka na adrese `/clock`, určená pro vyhrazenou obrazovku (např. zobrazení ve staniční hale). Je dostupná z přihlašovací obrazovky jako čtvrtá záložka, vedle **Dispatcher**, **Rosters** a **Admin**.
+Zobrazení hodin je samostatná, neautentizovaná veřejná stránka na adrese `/clock`, určená pro vyhrazenou obrazovku. Je dostupná z přihlašovací obrazovky jako čtvrtá záložka, vedle **Dispatcher**, **Rosters** a **Admin**.
 
-Stránka zobrazuje jedny velké modelové hodiny vystředěné na stránce, spolu s aktuální rychlostí modelového času (akcelerátor) a stavem běhu/pauzy, ve stejném stylu jako hodiny v záhlaví výpravčího. Dokud modelové hodiny neběží, střídá se zobrazení každé přibližně 3 sekundy mezi skutečným časem a štítkem „PAUSED", stejně jako v záhlaví výpravčího. Zobrazení hodin zezelená, pokud modelové hodiny běží.
+Stránka zobrazuje jedny velké modelové hodiny vystředěné na stránce, spolu s aktuální rychlostí modelového času (akcelerátor) a stavem běhu/pauzy, ve stejném stylu jako hodiny v záhlaví výpravčího. Dokud modelové hodiny neběží, střídá se zobrazení přibližně každé 3 sekundy mezi skutečným časem a štítkem „PAUSED", stejně jako v záhlaví výpravčího. Zobrazení hodin zezelená, pokud modelové hodiny běží.
 
 ### Jazyk a motiv
 
@@ -69,7 +69,7 @@ Díky tomu lze udělit ovládání hodin bez sdílení celého hesla admina. Hes
 
 ### Prehľad
 
-Zobrazenie hodín je samostatná, neautentizovaná verejná stránka na adrese `/clock`, určená pre vyhradenú obrazovku (napr. zobrazenie v staničnej hale). Je dostupná z prihlasovacej obrazovky ako štvrtá záložka, vedľa **Dispatcher**, **Rosters** a **Admin**.
+Zobrazenie hodín je samostatná, neautentizovaná verejná stránka na adrese `/clock`, určená pre vyhradenú obrazovku. Je dostupná z prihlasovacej obrazovky ako štvrtá záložka, vedľa **Dispatcher**, **Rosters** a **Admin**.
 
 Stránka zobrazuje jedny veľké modelové hodiny vycentrované na stránke, spolu s aktuálnou rýchlosťou modelového času (akcelerátor) a stavom behu/pauzy, v rovnakom štýle ako hodiny v záhlaví výpravcu. Kým modelové hodiny nebežia, zobrazenie sa strieda každé približne 3 sekundy medzi skutočným časom a štítkom „PAUSED", rovnako ako v záhlaví výpravcu. Zobrazenie hodín zozelenie, keď modelové hodiny bežia.
 
@@ -96,7 +96,7 @@ Vďaka tomu možno udeliť ovládanie hodín bez zdieľania celého hesla admina
 
 ### Przegląd
 
-Widok zegara to samodzielna, nieuwierzytelniona publiczna strona pod adresem `/clock`, przeznaczona na dedykowany ekran (np. wyświetlacz w hali stacyjnej). Jest dostępny z ekranu logowania jako czwarta zakładka, obok **Dispatcher**, **Rosters** i **Admin**.
+Widok zegara to samodzielna, nieuwierzytelniona publiczna strona pod adresem `/clock`, przeznaczona na dedykowany ekran. Jest dostępny z ekranu logowania jako czwarta zakładka, obok **Dispatcher**, **Rosters** i **Admin**.
 
 Strona pokazuje jeden duży zegar czasu modelowego wyśrodkowany na stronie, wraz z aktualną prędkością czasu modelowego (akcelerator) oraz stanem pracy/pauzy, w tym samym stylu co zegar w nagłówku dyżurnego. Dopóki zegar modelowy nie działa, wyświetlanie przełącza się co około 3 sekundy między rzeczywistym czasem a etykietą „PAUSED", podobnie jak w nagłówku dyżurnego. Wyświetlacz zegara zmienia kolor na zielony, gdy zegar modelowy działa.
 
@@ -123,7 +123,7 @@ Dzięki temu można przyznać sterowanie zegarem bez udostępniania pełnego has
 
 ### Übersicht
 
-Die Uhrenansicht ist eine eigenständige, nicht authentifizierte öffentliche Seite unter `/clock`, gedacht für einen dedizierten Bildschirm (z. B. eine Anzeige in der Bahnhofshalle). Sie ist über den Login-Bildschirm als vierte Registerkarte neben **Dispatcher**, **Rosters** und **Admin** erreichbar.
+Die Uhrenansicht ist eine eigenständige, nicht authentifizierte öffentliche Seite unter `/clock`, gedacht für einen dedizierten Bildschirm. Sie ist über den Login-Bildschirm als vierte Registerkarte neben **Dispatcher**, **Rosters** und **Admin** erreichbar.
 
 Die Seite zeigt eine große, zentrierte Modellzeit-Uhr zusammen mit der aktuellen Zeitgeschwindigkeit (Beschleuniger) und dem Status (läuft/pausiert), im gleichen Stil wie die Uhr in der Kopfzeile des Fahrdienstleiters. Solange die Modelluhr nicht läuft, wechselt die Anzeige alle ~3 Sekunden zwischen der tatsächlichen Zeit und der Beschriftung „PAUSED", genau wie in der Kopfzeile des Fahrdienstleiters. Die Uhrenanzeige wird grün, während die Modelluhr läuft.
 
@@ -150,7 +150,7 @@ Dadurch kann die Uhrensteuerung freigegeben werden, ohne das vollständige Admin
 
 ### Áttekintés
 
-Az Óranézet egy önálló, hitelesítés nélküli nyilvános oldal a `/clock` címen, dedikált kijelzőhöz (pl. állomási csarnoki kijelzőhöz) szánva. A bejelentkezési képernyőről negyedik fülként érhető el, a **Dispatcher**, **Rosters** és **Admin** mellett.
+Az Óranézet egy önálló, hitelesítés nélküli nyilvános oldal a `/clock` címen, dedikált kijelzőhöz szánva. A bejelentkezési képernyőről negyedik fülként érhető el, a **Dispatcher**, **Rosters** és **Admin** mellett.
 
 Az oldal egy nagy, az oldalon középre igazított modellidő-órát mutat, az aktuális időgyorsítással (akcelerátor) és a futó/szüneteltetett állapottal együtt, ugyanabban a stílusban, mint a forgalomirányító fejléc órája. Amíg a modellóra nem fut, a kijelző kb. 3 másodpercenként váltakozik a tényleges idő és egy „PAUSED" felirat között, ugyanúgy, mint a forgalomirányító fejlécben. Az óra kijelzése zöldre vált, amíg a modellóra fut.
 
