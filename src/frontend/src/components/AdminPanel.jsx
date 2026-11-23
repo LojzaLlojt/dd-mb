@@ -387,11 +387,9 @@ function TimeAdvanceSection({ authHeader, lang: l }) {
 // ─── Circulations Import Section ──────────────────────────────────────────────
 function CirculationsSection({ authHeader, lang: l }) {
   const [count, setCount] = useState(null)
-  const [busy, setBusy] = useState(false)
   const [busyJson, setBusyJson] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [msg, setMsg] = useState(null)
-  const inputRef = useRef(null)
   const jsonInputRef = useRef(null)
 
   useEffect(() => {
@@ -400,25 +398,6 @@ function CirculationsSection({ authHeader, lang: l }) {
       .then(d => setCount(d.circulations?.length ?? 0))
       .catch(() => {})
   }, [])
-
-  async function handleImport(e) {
-    const file = e.target.files?.[0]
-    if (!file) return
-    setBusy(true); setMsg(null)
-    const fd = new FormData()
-    fd.append('svgfile', file)
-    try {
-      const res = await fetch('/api/admin/import-circulations', {
-        method: 'POST',
-        headers: authHeader(),
-        body: fd,
-      })
-      const data = await res.json()
-      if (res.ok) { setCount(data.count); setMsg({ ok: true, count: data.count }) }
-      else setMsg({ ok: false, error: data.error })
-    } catch (e) { setMsg({ ok: false, error: e.message }) }
-    finally { setBusy(false); if (inputRef.current) inputRef.current.value = '' }
-  }
 
   async function handleImportJson(e) {
     const file = e.target.files?.[0]
@@ -467,22 +446,13 @@ function CirculationsSection({ authHeader, lang: l }) {
         )}
       </h2>
       <p className="text-xs text-gray-500">
-        Import <code className="text-gray-400">circulations.svg</code> to populate working timetables for the Rosters portal, or import a JSON file with the same roster/train data.
+        Import a <code className="text-gray-400">drivers_config_json.json</code> file (exported from Grafikon's <strong>DD-MB – Driver circulations to JSON</strong> option) to populate the Rosters portal.
       </p>
-      <input ref={inputRef} type="file" accept=".svg" className={inputCls} onChange={handleImport} />
       <input ref={jsonInputRef} type="file" accept=".json" className={inputCls} onChange={handleImportJson} />
       <div className="flex items-center gap-2 flex-wrap">
         <button
-          onClick={() => inputRef.current?.click()}
-          disabled={busy || busyJson || deleting}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-white text-sm"
-        >
-          <Upload className="w-4 h-4" />
-          {busy ? '…' : t(l, 'admin_circulations_import')}
-        </button>
-        <button
           onClick={() => jsonInputRef.current?.click()}
-          disabled={busy || busyJson || deleting}
+          disabled={busyJson || deleting}
           className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-white text-sm"
         >
           <Upload className="w-4 h-4" />
@@ -491,7 +461,7 @@ function CirculationsSection({ authHeader, lang: l }) {
         {count > 0 && (
           <button
             onClick={handleDelete}
-            disabled={busy || busyJson || deleting}
+            disabled={busyJson || deleting}
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-red-900/60 hover:bg-red-800 disabled:opacity-50 text-red-400 text-sm"
           >
             <Trash2 className="w-4 h-4" />
@@ -1007,7 +977,7 @@ export default function AdminPanel() {
         {/* ── TimeKeeper synchronization ─────────────────────────────────────── */}
         <TimekeeperSection authHeader={authHeader} lang={lang} />
 
-        {/* ── Circulations SVG import ────────────────────────────────────────── */}
+        {/* ── Circulations JSON import ───────────────────────────────────────── */}
         <CirculationsSection authHeader={authHeader} lang={lang} />
 
         {/* ── Station config export / import ─────────────────────────────────── */}

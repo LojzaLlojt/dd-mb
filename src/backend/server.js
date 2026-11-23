@@ -2497,91 +2497,6 @@ api.post('/admin/timekeeper', requireAuth(['admin', 'clockadmin']), (req, res) =
   res.json({ ok: true, timekeeper: state.timekeeper })
 })
 
-// ─── SVG circulation parser ───────────────────────────────────────────────────
-function parseCirculationsSvg(svgBuffer) {
-  const svgText = svgBuffer.toString('utf8')
-
-  // Extract <text ...> elements — SVG may span multiple lines, attrs may be in any order
-  // Capture full <text ...>content</text> blocks
-  const textBlockRe = /<text\b([\s\S]*?)>([\s\S]*?)<\/text\s*>/g
-  const texts = []
-  let m
-  while ((m = textBlockRe.exec(svgText)) !== null) {
-    const attrStr = m[1]
-    const inner = m[2].replace(/<[^>]+>/g, '').trim()  // strip any tspan tags
-    const xM = attrStr.match(/\bx="([^"]+)"/)
-    const yM = attrStr.match(/\by="([^"]+)"/)
-    if (!xM || !yM || !inner) continue
-    texts.push({ x: parseFloat(xM[1]), y: parseFloat(yM[1]), content: inner })
-  }
-
-  // Column grid: hour labels at y≈22 (tolerance ±5), digits only
-  const hourTexts = texts
-    .filter(t => Math.abs(t.y - 22) <= 5 && /^\d{1,2}$/.test(t.content))
-    .sort((a, b) => a.x - b.x)
-  let COL_X_START = 127
-  let COL_WIDTH = 90
-  if (hourTexts.length >= 2) {
-    COL_X_START = hourTexts[0].x + 3   // text x is ~3px left of column line
-    const spacings = []
-    for (let i = 1; i < Math.min(hourTexts.length, 5); i++) {
-      spacings.push(hourTexts[i].x - hourTexts[i - 1].x)
-    }
-    COL_WIDTH = spacings.reduce((s, v) => s + v, 0) / spacings.length
-  }
-
-  function xToHour(x) { return (x - COL_X_START) / COL_WIDTH }
-
-  // Row labels: texts at x≈10 (tolerance ±5), non-digit
-  const rowLabels = texts
-    .filter(t => t.x <= 15 && !/^\d{1,2}$/.test(t.content))
-    .sort((a, b) => a.y - b.y)
-
-  // Extract yellow rect elements — may span multiple lines
-  const rectRe = /<rect\b([\s\S]*?)(?:\/?>)/g
-  const yellowRects = []
-  while ((m = rectRe.exec(svgText)) !== null) {
-    const a = m[1]
-    const fillM = a.match(/\bfill="([^"]+)"/)
-    if (!fillM || fillM[1] !== 'yellow') continue
-    const ga = (name) => parseFloat(a.match(new RegExp(`\\b${name}="([^"]+)"`))?.[1] ?? 0)
-    yellowRects.push({ x: ga('x'), y: ga('y'), w: ga('width'), h: ga('height') })
-  }
-
-  // Train label texts: x > 15, not hour row
-  const trainTexts = texts.filter(t => t.x > 15 && Math.abs(t.y - 22) > 5)
-
-  // Build circulations: assign each yellow rect to its nearest row label.
-  // Rect y position is ~5px above the row label y (rect.y ≈ row.y - 5).
-  // Using nearest-row avoids the old ±20 tolerance which spanned into adjacent rows.
-  const circulations = []
-  for (const row of rowLabels) {
-    const trains = []
-    for (const rect of yellowRects) {
-      // Find which row this rect belongs to (nearest row by |rect.y - (rowY - 5)|)
-      const nearestRow = rowLabels.reduce((best, r) => {
-        const d = Math.abs(rect.y - (r.y - 5))
-        return d < Math.abs(rect.y - (best.y - 5)) ? r : best
-      })
-      if (nearestRow !== row) continue
-      const inner = trainTexts.filter(t =>
-        t.x >= rect.x - 2 && t.x <= rect.x + rect.w + 2 &&
-        t.y >= rect.y - 5 && t.y <= rect.y + rect.h + 5
-      )
-      const hourStart = Math.round(xToHour(rect.x) * 100) / 100
-      const hourEnd = Math.round(xToHour(rect.x + rect.w) * 100) / 100
-      if (inner.length > 0) {
-        for (const tt of inner) trains.push({ label: tt.content, hourStart, hourEnd })
-      } else {
-        trains.push({ label: '', hourStart, hourEnd })
-      }
-    }
-    circulations.push({ id: uuidv4(), name: row.content, trains })
-  }
-
-  return circulations
-}
-
 // ─── JSON circulation parser ───────────────────────────────────────────────────
 // Expected shape: { "<RosterID>": { "Trains": "<train ID>;<train ID>;..." }, ... }
 function parseCirculationsJson(jsonBuffer) {
@@ -2611,18 +2526,6 @@ function parseCirculationsJson(jsonBuffer) {
 
 // ─── Circulation import ───────────────────────────────────────────────────────
 const circulationUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } })
-
-api.post('/admin/import-circulations', requireAuth('admin'), circulationUpload.single('svgfile'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'No file' })
-  try {
-    const circulations = parseCirculationsSvg(req.file.buffer)
-    state.circulations = circulations
-    saveState()
-    res.json({ ok: true, count: circulations.length, circulations })
-  } catch (e) {
-    res.status(400).json({ error: e.message })
-  }
-})
 
 api.post('/admin/import-circulations-json', requireAuth('admin'), circulationUpload.single('jsonfile'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No file' })
