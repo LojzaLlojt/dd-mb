@@ -1,12 +1,14 @@
 #!/bin/sh
 # Adds output templates (drivers JSON, stations config JSON) to grafikon-templates jar.
-# Usage: ./apply_patch.sh /path/to/grafikon-5.3.0
+# Usage: ./apply_patch.sh /path/to/grafikon-x.y.z
 set -e
-HOME_DIR="${1:?usage: $0 /path/to/grafikon-5.3.0}"
+HOME_DIR="${1:?usage: $0 /path/to/grafikon-x.y.z}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-JAR="$HOME_DIR/lib/grafikon-templates-5.3.0.jar"
 IDS="5d2f0c7e-8a41-4b6e-9c3a-1f7e2b9d4a60 8b3e6a14-2c5d-4f70-a1e9-6d4c0b7f9e25 c4a7d9e2-6b13-4e58-8f0a-3d2b1e5f7a96"
-[ -f "$JAR" ] || { echo "missing $JAR"; exit 1; }
+# The jar's version suffix may differ from the Grafikon release (e.g. Grafikon 5.3.1 may
+# still ship grafikon-templates-5.3.0.jar), so match by prefix instead of a fixed version.
+JAR="$(ls "$HOME_DIR"/lib/grafikon-templates-*.jar 2>/dev/null | head -n1)"
+[ -n "$JAR" ] && [ -f "$JAR" ] || { echo "missing $HOME_DIR/lib/grafikon-templates-*.jar"; exit 1; }
 [ -f "$JAR.orig" ] || cp "$JAR" "$JAR.orig"
 TMP="$(mktemp -d)"
 mkdir -p "$TMP/outputs/default/output_templates"

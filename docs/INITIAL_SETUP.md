@@ -42,8 +42,9 @@ By default, six alert sounds are bundled with DD-MB. If you need additional soun
 Export station data as CSV files from Grafikon:
 
 1. In Grafikon go to **Outputs → Outputs…**
-2. Select **"text: Station timetables (CSV) [embedded]"**
-3. Click **Generate output**.
+2. Click **+** button and select **"text: DD-MB - Station timetables to (CSV) [embedded]"**
+3. Select newly added **"text: DD-MB - Station timetables to (CSV) [embedded]"**
+4. Click **Generate output**.
 
 > [!IMPORTANT]
 > If you need station names or notes in a specific language for an international meeting, change the output language in Grafikon before generating. DD-MB uses the exported text as-is and does not translate it.
@@ -54,7 +55,7 @@ Log in to the DD-MB admin portal. Under **Import ZIP**, select the ZIP file and 
 
 ---
 
-### Step 3 — Validate and Configure Stations
+### Step 3 — Validate and Configure Stations - REVIEW!!!!
 
 1. In the admin portal, open the **Station configuration** section.
 2. Expand each station and confirm there is no yellow **⚠ unresolved** warning next to any station abbreviation. If warnings appear, correct the block mappings.

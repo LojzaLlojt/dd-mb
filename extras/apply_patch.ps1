@@ -5,8 +5,11 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $ids = @('5d2f0c7e-8a41-4b6e-9c3a-1f7e2b9d4a60', '8b3e6a14-2c5d-4f70-a1e9-6d4c0b7f9e25', 'c4a7d9e2-6b13-4e58-8f0a-3d2b1e5f7a96')
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$jar = Join-Path $GrafikonDir 'lib\grafikon-templates-5.3.0.jar'
-if (-not (Test-Path $jar)) { throw "Missing $jar" }
+# The jar's version suffix may differ from the Grafikon release (e.g. Grafikon 5.3.1 may
+# still ship grafikon-templates-5.3.0.jar), so match by prefix instead of a fixed version.
+$jarFile = Get-ChildItem -Path (Join-Path $GrafikonDir 'lib') -Filter 'grafikon-templates-*.jar' -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $jarFile) { throw "Missing grafikon-templates-*.jar in $(Join-Path $GrafikonDir 'lib')" }
+$jar = $jarFile.FullName
 if (-not (Test-Path "$jar.orig")) { Copy-Item $jar "$jar.orig" }
 
 $filesName = 'outputs/default/files'
