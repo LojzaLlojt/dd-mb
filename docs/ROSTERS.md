@@ -19,7 +19,7 @@ This document describes how to use the **Rosters** feature of DD-MB. Rosters are
 
 ### Step 1 — Import Circulations
 
-Before using Rosters, import the rosters SVG export file in the admin portal (see **INITIAL_SETUP.md**, Step 5). This populates the Rosters with all circulations and their associated trains.
+Before using Rosters, import the rosters JSON export file in the admin portal (see **INITIAL_SETUP.md**, Step 5). This populates the Rosters with all circulations and their associated trains.
 
 ### Step 2 — Assigning a Driver
 
@@ -33,7 +33,7 @@ To assign a driver, type the driver's name into the **Person** field and press E
 
 At the end of a model day there may be a situation where the layout still needs to be finished but rosters should already be prepared for the next "round". For this there is the **Next Day** column. The Rosters Manager can pre-assign drivers there in advance, and then switch those pre-assignments to the current day at model "midnight".
 
-Switching is done via the **Switch to next day** option in the burger menu.
+Switching is done manually via the **Switch to next day** option in the burger menu / **Switch** button.
 
 ![image](./images/rosters/rosters_switch_day.png "Rosters switch to another day")
 
@@ -74,7 +74,7 @@ Tento dokument popisuje, jak používat funkci **Turnusy** v DD-MB. Turnusy jsou
 
 ### Krok 1 — Import oběhů
 
-Před použitím Turnusů importujte soubor s SVG exportem turnusů v administrátorském portálu (viz **INITIAL_SETUP.md**, Krok 5). Tím se Turnusy naplní všemi oběhy a jejich vlaky.
+Před použitím Turnusů importujte soubor s JSON exportem turnusů v administrátorském portálu (viz **INITIAL_SETUP.md**, Krok 5). Tím se Turnusy naplní všemi oběhy a jejich vlaky.
 
 ### Krok 2 — Přiřazení strojvedoucího
 
@@ -88,7 +88,7 @@ Pro přiřazení strojvedoucího zadejte jeho jméno do pole **Osoba** a stiskn�
 
 Na konci modelového dne může nastat situace, kdy rozložení ještě potřebuje být dokončeno, ale turnusy by již měly být připraveny pro další „kolo". K tomu slouží sloupec **Příští den**. Správce turnusů může strojvedoucí předzadat předem a při modelové „půlnoci" tato přednastavení přepnout na aktuální den.
 
-Přepnutí se provádí přes možnost **Přepnout na nový den** v hamburger menu.
+Přepnutí se provádí přes možnost **Přepnout na nový den** v hamburger menu / tlačítko **Přepnout**.
 
 ![image](./images/rosters/rosters_switch_day.png "Přepnutí turnusů na další den")
 
@@ -129,7 +129,7 @@ Tento dokument opisuje, ako používať funkciu **Turnusy** v DD-MB. Turnusy sú
 
 ### Krok 1 — Import obehov
 
-Pred použitím Turnusov importujte súbor s SVG exportom turnusov v administrátorskom portáli (pozri **INITIAL_SETUP.md**, Krok 5). Tým sa Turnusy naplnia všetkými obehmi a ich vlakmi.
+Pred použitím Turnusov importujte súbor s JSON exportom turnusov v administrátorskom portáli (pozri **INITIAL_SETUP.md**, Krok 5). Tým sa Turnusy naplnia všetkými obehmi a ich vlakmi.
 
 ### Krok 2 — Priradenie rušňovodiča
 
@@ -143,7 +143,7 @@ Pre priradenie rušňovodiča zadajte jeho meno do poľa **Osoba** a stlačte En
 
 Na konci modelového dňa môže nastať situácia, keď rozloženie ešte treba dokončiť, ale turnusy by už mali byť pripravené pre ďalšie „kolo". Na to slúži stĺpec **Ďalší deň**. Správca turnusov môže rušňovodičov predbežne zadať vopred a pri modelovej „polnoci" tieto prednastavenia prepnúť na aktuálny deň.
 
-Prepnutie sa vykoná cez možnosť **Prepnúť na nový deň** v hamburger menu.
+Prepnutie sa vykoná cez možnosť **Prepnúť na nový deň** v hamburger menu / tlačidlo **Prepnúť**.
 
 ![image](./images/rosters/rosters_switch_day.png "Prepnutie turnusov na ďalší deň")
 
@@ -184,7 +184,7 @@ Niniejszy dokument opisuje, jak korzystać z funkcji **Turnus** w DD-MB. Turnusy
 
 ### Krok 1 — Import obiegów
 
-Przed użyciem Turnusów zaimportuj plik eksportu SVG turnusów w portalu administratora (patrz **INITIAL_SETUP.md**, Krok 5). Spowoduje to wypełnienie Turnusów wszystkimi obiegami i ich pociągami.
+Przed użyciem Turnusów zaimportuj plik eksportu JSON turnusów w portalu administratora (patrz **INITIAL_SETUP.md**, Krok 5). Spowoduje to wypełnienie Turnusów wszystkimi obiegami i ich pociągami.
 
 ### Krok 2 — Przypisanie maszynisty
 
@@ -198,7 +198,7 @@ Aby przypisać maszynistę, wpisz jego imię i nazwisko w pole **Osoba** i naci�
 
 Pod koniec dnia modelowego może zaistnieć sytuacja, gdy układ musi jeszcze zostać ukończony, ale turnusy powinny być już przygotowane na kolejną „rundę". Do tego służy kolumna **Następny dzień**. Menedżer turnusów może wstępnie przypisać maszynistów z wyprzedzeniem, a przy modelowej „północy" przełączyć te wstępne przypisania na bieżący dzień.
 
-Przełączenie odbywa się przez opcję **Przełącz na nowy dzień** w menu hamburger.
+Przełączenie odbywa się przez opcję **Przełącz na nowy dzień** w menu hamburger / przycisk **Przełącz**.
 
 ![image](./images/rosters/rosters_switch_day.png "Przełączenie turnusów na następny dzień")
 
@@ -239,7 +239,7 @@ Dieses Dokument beschreibt die Verwendung der **Turnusse**-Funktion in DD-MB. Tu
 
 ### Schritt 1 — Umläufe importieren
 
-Importieren Sie vor der Verwendung von Turnussen die SVG-Exportdatei der Turnusse im Admin-Portal (siehe **INITIAL_SETUP.md**, Schritt 5). Dadurch werden die Turnusse mit allen Umläufen und den zugehörigen Zügen befüllt.
+Importieren Sie vor der Verwendung von Turnussen die JSON-Exportdatei der Turnusse im Admin-Portal (siehe **INITIAL_SETUP.md**, Schritt 5). Dadurch werden die Turnusse mit allen Umläufen und den zugehörigen Zügen befüllt.
 
 ### Schritt 2 — Triebfahrzeugführer zuweisen
 
@@ -253,7 +253,7 @@ Um einen Triebfahrzeugführer zuzuweisen, geben Sie seinen Namen in das Feld **P
 
 Am Ende eines Modelltages kann es vorkommen, dass die Anlage noch fertiggestellt werden muss, die Turnusse aber bereits für die nächste „Runde" vorbereitet werden sollen. Dafür gibt es die Spalte **Nächster Tag**. Der Turnusmanager kann Triebfahrzeugführer dort im Voraus zuweisen und diese Voraus-Zuweisungen bei der Modell-„Mitternacht" auf den aktuellen Tag umschalten.
 
-Das Umschalten erfolgt über die Option **Auf nächsten Tag umschalten** im Burger-Menü.
+Das Umschalten erfolgt über die Option **Auf nächsten Tag umschalten** im Burger-Menü / die Schaltfläche **Umschalten**.
 
 ![image](./images/rosters/rosters_switch_day.png "Turnusse auf nächsten Tag umschalten")
 
@@ -294,7 +294,7 @@ Ez a dokumentum leírja a **Turnusok** funkció használatát a DD-MB rendszerbe
 
 ### 1. lépés — Körök importálása
 
-A Turnusok használata előtt importálja a turnusok SVG-exportfájlját az adminisztrátori portálon (lásd **INITIAL_SETUP.md**, 5. lépés). Ezzel a Turnusok feltöltődnek az összes körrel és az azokhoz tartozó vonatokkal.
+A Turnusok használata előtt importálja a turnusok JSON-exportfájlját az adminisztrátori portálon (lásd **INITIAL_SETUP.md**, 5. lépés). Ezzel a Turnusok feltöltődnek az összes körrel és az azokhoz tartozó vonatokkal.
 
 ### 2. lépés — Mozdonyvezető hozzárendelése
 
@@ -308,7 +308,7 @@ Mozdonyvezető hozzárendeléséhez írja be a nevét a **Személy** mezőbe, ma
 
 A modelnap végén előfordulhat, hogy az elrendezést még be kell fejezni, de a turnusokat már elő kell készíteni a következő „körre". Erre szolgál a **Következő nap** oszlop. A Turnuskezelő előre hozzárendelheti a mozdonyvezetőket, majd a modell „éjfélkor" átválthatja ezeket az előzetes hozzárendeléseket az aktuális napra.
 
-Az átváltás a hamburger menü **Váltás a következő napra** lehetőségével történik.
+Az átváltás a hamburger menü **Váltás a következő napra** lehetőségével / a **Váltás** gombbal történik.
 
 ![image](./images/rosters/rosters_switch_day.png "Turnusok váltása a következő napra")
 

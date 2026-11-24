@@ -123,7 +123,9 @@ A train can be removed from the active panel before it finishes its journey, for
 
 A collapsible panel on the right edge of the screen lists trains whose circulation was ended early (removed mid-route, not at the terminus). It is collapsed by default — expand it with the arrow. Trains are sorted by the model-time moment their circulation actually ended, most recent first; click a train to see its details.
 
-Trains properly closed out via **End circulation** at a terminus are listed here too, not only trains removed mid-route.
+![image](./images/simplified/simplified_ended_trains_panel_arrow.png "Expanding ended trains")
+
+![image](./images/simplified/simplified_ended_trains_panel_details.png "Ended train details")
 
 ---
 
@@ -239,8 +241,6 @@ Vlak lze z panelu aktivních vlaků odebrat ještě předtím, než dokončí sv
 
 Sbalitelný panel na pravém okraji obrazovky zobrazuje vlaky, jejichž oběh byl ukončen předčasně (odebrané uprostřed trasy, nikoli v koncové stanici). Ve výchozím stavu je sbalený — rozbalte jej pomocí šipky. Vlaky jsou seřazeny podle modelového času okamžiku, kdy jejich oběh skutečně skončil, od nejnovějšího; klepnutím na vlak zobrazíte jeho podrobnosti.
 
-Vlaky řádně ukončené pomocí „Ukončit oběh" na koncové stanici jsou zde uvedeny také, nejen vlaky odebrané uprostřed trasy.
-
 ---
 
 ## Slovenčina
@@ -354,8 +354,6 @@ Vlak možno z panela aktívnych vlakov odobrať ešte predtým, než dokončí s
 ### Panel ukončených vlakov
 
 Skladací panel na pravom okraji obrazovky zobrazuje vlaky, ktorých obeh bol ukončený predčasne (odobraté uprostred trasy, nie na konečnej stanici). V predvolenom stave je zbalený — rozbaľte ho pomocou šípky. Vlaky sú zoradené podľa modelového času okamihu, kedy ich obeh skutočne skončil, od najnovšieho; klepnutím na vlak zobrazíte jeho podrobnosti.
-
-Vlaky riadne ukončené pomocou „Ukončiť obeh" na konečnej stanici sú tu uvedené tiež, nielen vlaky odobraté uprostred trasy.
 
 ---
 
@@ -471,8 +469,6 @@ Pociąg można usunąć z panelu aktywnych pociągów, zanim zakończy swoją ja
 
 Zwijany panel na prawej krawędzi ekranu wyświetla pociągi, których obieg został zakończony przedwcześnie (usunięte w trakcie trasy, nie na stacji końcowej). Domyślnie jest zwinięty — rozwiń go strzałką. Pociągi są posortowane według momentu czasu modelowego, w którym ich obieg rzeczywiście się zakończył, od najnowszego; kliknij pociąg, aby zobaczyć jego szczegóły.
 
-Pociągi prawidłowo zakończone za pomocą „Zakończ kurs" na stacji końcowej są tu również wymienione, nie tylko pociągi usunięte w trakcie trasy.
-
 ---
 
 ## Deutsch
@@ -587,8 +583,6 @@ Ein Zug kann aus dem Panel der aktiven Züge entfernt werden, bevor er seine Fah
 
 Ein einklappbares Panel am rechten Bildschirmrand listet Züge auf, deren Umlauf vorzeitig beendet wurde (unterwegs entfernt, nicht an der Endstation). Es ist standardmäßig eingeklappt — klappen Sie es mit dem Pfeil auf. Die Züge sind nach dem Modellzeit-Zeitpunkt sortiert, zu dem ihr Umlauf tatsächlich endete, der neueste zuerst; klicken Sie auf einen Zug, um dessen Details anzuzeigen.
 
-Züge, die an einer Endstation ordnungsgemäß per „Umlauf beenden" abgeschlossen wurden, werden hier ebenfalls aufgeführt, nicht nur unterwegs entfernte Züge.
-
 ---
 
 ## Magyar
@@ -702,5 +696,3 @@ Egy vonat eltávolítható az aktív vonatok paneljéről még azelőtt, hogy be
 ### Befejezett vonatok panel
 
 A képernyő jobb szélén egy összecsukható panel sorolja fel azokat a vonatokat, amelyek körforgása idő előtt ért véget (útközben eltávolítva, nem a végállomáson). Alapértelmezetten össze van csukva — a nyíllal nyitható ki. A vonatok a szerint vannak rendezve, hogy modellidőben mikor ért véget ténylegesen a körforgásuk, a legfrissebbel kezdve; egy vonatra kattintva megtekinthetők a részletei.
-
-Az itt felsorolt vonatok között szerepelnek a végállomáson a „Forgalom befejezése" gombbal szabályosan lezárt vonatok is, nem csak az útközben eltávolítottak.

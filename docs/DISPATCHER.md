@@ -24,6 +24,7 @@
 - [Pass-Through Trains](#pass-through-trains)
 - [Rejected Train Offers](#rejected-train-offers)
 - [Train Notes](#train-notes)
+- [Automatic Train Assignment](#automatic-train-assignment)
 - [Extra Train](#extra-train)
 - [Display Train Drivers](#display-train-drivers)
 - [Graphical Timetables](#graphical-timetables)
@@ -62,21 +63,20 @@ Burger menu options:
 | Option | Description |
 |---|---|
 | **Add extra train** | Adds a train to the layout without restrictions. For special or emergency situations. |
+| **Departure board** | Opens a live departure board for this station in a new window — shows upcoming/active trains with destination, direction, departure time and track. |
+| **Speed** | Shows the model clock's current time speed (accelerator) and running/paused status. |
 | **Language** | Switches the dispatcher view language. |
 | **Text size** | Adjusts font size for readability. |
 | **Row colors** | Customises background highlight colours for incoming and stationed trains. |
 | **Notification sound** | Selects the alert sound played when an incoming train offer arrives. |
 | **Theme** | Switches between Dark (default) and Light theme. |
 | **Show Assignments** | Toggles display of assigned driver names per train (requires the Turnusy/Rosters feature). |
-| **Departure board** | Opens a live departure board for this station in a new window — shows upcoming/active trains with destination, direction, departure time and track. |
 | **Active on top** | Toggles sorting "active on top". |
 | **Reset sort order** | Shown only when "Active on top" is enabled. Restores the manual ordering of active trains to the default departure-time order. |
 | **Departed trains delimiter** | Only usable when "Active on top" is enabled. Draws a thick bottom border under any train that has already departed its originating station and had its arrival confirmed at the next station, making it easy to see at a glance which trains are already gone. Enabled by default. |
 | **Automatic train assignment** | When a train's circulation is permanently ended at its own terminus and its notes reference a follow-on train using the same locomotive/consist (e.g. "HV: HV_PN6 na Pn 42001 (0:41)"), that follow-on train is automatically added to the layout at the same station, inheriting the ended train's actual track — no manual "Add" needed. Detection works regardless of the notes' language. Enabled by default. |
 | **About** | Shows app version and information. |
 | **Log off** | Returns to the station selection screen. |
-
-The burger menu also displays the model clock's current time speed (accelerator) and running/paused status.
 
 **Dispatcher table:**
 
@@ -269,6 +269,20 @@ Some stations require special operations for certain trains — freight preparat
 
 ---
 
+### Automatic Train Assignment
+
+![image](./images/dispatcher/dispatcher_automatic_train_assignment.png "Automatic train assignment")
+
+Available in the burger menu as **Automatic train assignment** (enabled by default). When a train's circulation is permanently ended at its own terminus — by removing it (**✕**) or confirming its final departure — and its notes (see [Train Notes](#train-notes)) reference a follow-on train using the same locomotive/consist (e.g. "HV: HV_PN6 na Pn 42001 (0:41)"), that follow-on train is automatically added to the layout at the same station, inheriting the ended train's actual track. No manual "Add" or track re-entry is needed.
+
+Detection is language-independent: it recognizes the train ID + departure time pattern itself rather than a specific connector word, so it works regardless of which language the notes are written in.
+
+If the follow-on train isn't yet available at that exact moment (e.g. not yet present in the imported layout), its track is still queued so a subsequent manual or automatic add picks it up; if it is already active elsewhere, it is left untouched.
+
+This is a dispatcher-only setting, toggled per-browser from the burger menu. The Simplified (driver) view has no toggle for it and treats it as **disabled** by default there, even though the same underlying feature is available when triggered from that view.
+
+---
+
 ### Extra Train
 
 An extra train is a train added to the layout outside the normal schedule — with no restrictions on timing or origin. Use this for special or emergency situations.
@@ -384,6 +398,7 @@ When there are unread incoming messages the button turns blue. If it comes from 
 - [Průjezdné vlaky](#průjezdné-vlaky)
 - [Odmítnuté nabídky vlaků](#odmítnuté-nabídky-vlaků)
 - [Poznámky k vlaku](#poznámky-k-vlaku)
+- [Automatické přiřazení vlaku](#automatické-přiřazení-vlaku)
 - [Mimořádný vlak](#mimořádný-vlak)
 - [Zobrazení strojvedoucích](#zobrazení-strojvedoucích)
 - [Grafické jízdní řády](#grafické-jízdní-řády)
@@ -422,21 +437,20 @@ Možnosti burger menu:
 | Možnost | Popis |
 |---|---|
 | **Přidat mimořádný vlak** | Přidá vlak do rozložení bez omezení. Pro mimořádné nebo nouzové situace. |
+| **Odjezdová tabule** | Otevře v novém okně živou odjezdovou tabuli pro tuto stanici — zobrazuje nadcházející/aktivní vlaky s cílovou stanicí, směrem, časem odjezdu a kolejí. |
+| **Rychlost** | Zobrazuje aktuální rychlost modelového času (akcelerátor) a stav běhu/pauzy. |
 | **Jazyk** | Přepíná jazyk zobrazení výpravčího. |
 | **Velikost textu** | Upravuje velikost písma pro lepší čitelnost. |
 | **Barvy řádků** | Přizpůsobuje barvy zvýraznění pozadí pro přijíždějící a stojící vlaky. |
 | **Zvuk upozornění** | Vybírá zvuk upozornění přehrávaný při příchozí nabídce vlaku. |
 | **Motiv** | Přepíná mezi tmavým (výchozí) a světlým motivem. |
 | **Zobrazit přiřazení** | Přepíná zobrazení jména přiřazeného strojvedoucího u vlaku (vyžaduje funkci Turnusy). |
-| **Odjezdová tabule** | Otevře v novém okně živou odjezdovou tabuli pro tuto stanici — zobrazuje nadcházející/aktivní vlaky s cílovou stanicí, směrem, časem odjezdu a kolejí. |
 | **Aktivní nahoře** | Přepíná řazení „aktivní nahoře". |
 | **Resetovat řazení** | Zobrazí se pouze, když je zapnuto „Aktivní nahoře". Obnoví ruční řazení aktivních vlaků na výchozí řazení podle odjezdu. |
 | **Oddělovač odjetých vlaků** | Použitelné pouze při zapnutém „Aktivní nahoře". Vykreslí tlusté spodní ohraničení pod každým vlakem, který již odjel ze své výchozí stanice a jehož příjezd byl potvrzen v další stanici, takže je na první pohled vidět, které vlaky už jsou pryč. Ve výchozím stavu zapnuto. |
 | **Automatické přiřazení vlaku** | Pokud je oběh vlaku trvale ukončen v jeho koncové stanici a jeho poznámky odkazují na navazující vlak se stejnou lokomotivou/soupravou (např. „HV: HV_PN6 na Pn 42001 (0:41)"), tento navazující vlak se automaticky přidá do rozložení ve stejné stanici, přičemž přebírá skutečnou kolej ukončeného vlaku — není nutné ruční „Přidání". Rozpoznání funguje bez ohledu na jazyk poznámek. Ve výchozím stavu zapnuto. |
 | **O aplikaci** | Zobrazuje verzi a informace o aplikaci. |
 | **Odhlásit se** | Vrátí se na obrazovku výběru stanice. |
-
-Burger menu také zobrazuje aktuální rychlost modelového času (akcelerátor) a stav běhu/pauzy.
 
 **Tabulka výpravčího:**
 
@@ -629,6 +643,20 @@ Některé stanice vyžadují u určitých vlaků zvláštní úkony — přípra
 
 ---
 
+### Automatické přiřazení vlaku
+
+![image](./images/dispatcher/dispatcher_automatic_train_assignment.png "Automatické přiřazení vlaku")
+
+Dostupné v burger menu jako **Automatické přiřazení vlaku** (ve výchozím stavu zapnuto). Pokud je oběh vlaku trvale ukončen v jeho koncové stanici — odebráním (**✕**) nebo potvrzením jeho posledního odjezdu — a jeho poznámky (viz [Poznámky k vlaku](#poznámky-k-vlaku)) odkazují na navazující vlak se stejnou lokomotivou/soupravou (např. „HV: HV_PN6 na Pn 42001 (0:41)"), tento navazující vlak se automaticky přidá do rozložení ve stejné stanici, přičemž přebírá skutečnou kolej ukončeného vlaku. Není nutné ruční „Přidání" ani opětovné zadání koleje.
+
+Rozpoznání je nezávislé na jazyce: systém rozpoznává samotný vzor čísla vlaku a času odjezdu, nikoli konkrétní spojovací slovo, takže funguje bez ohledu na to, v jakém jazyce jsou poznámky napsány.
+
+Pokud navazující vlak není v daný okamžik ještě k dispozici (např. ještě není přítomen v naimportovaném rozložení), jeho kolej zůstává zařazena do fronty, takže ji následné ruční nebo automatické přidání převezme; pokud je již aktivní jinde, zůstává nedotčen.
+
+Toto je nastavení pouze pro výpravčího, přepínané pro každý prohlížeč zvlášť z burger menu. Zjednodušené (strojvedoucí) zobrazení nemá pro něj přepínač a je v něm ve výchozím stavu **vypnuté**, i když stejná funkce je k dispozici, pokud je spuštěna z tohoto zobrazení.
+
+---
+
 ### Mimořádný vlak
 
 Mimořádný vlak je vlak přidaný do rozložení mimo běžný jízdní řád — bez omezení ohledně času nebo výchozí stanice. Používejte pro mimořádné nebo nouzové situace.
@@ -744,6 +772,7 @@ Pokud existují nepřečtené příchozí zprávy, tlačítko zmodrá. Pokud zpr
 - [Prejazdné vlaky](#prejazdné-vlaky)
 - [Odmietnuté ponuky vlakov](#odmietnuté-ponuky-vlakov)
 - [Poznámky k vlaku](#poznámky-k-vlaku)
+- [Automatické priradenie vlaku](#automatické-priradenie-vlaku)
 - [Mimoriadny vlak](#mimoriadny-vlak)
 - [Zobrazenie rušňovodičov](#zobrazenie-rušňovodičov)
 - [Grafické cestovné poriadky](#grafické-cestovné-poriadky)
@@ -782,21 +811,20 @@ Možnosti burger menu:
 | Možnosť | Popis |
 |---|---|
 | **Pridať mimoriadny vlak** | Pridá vlak do rozloženia bez obmedzení. Pre mimoriadne alebo núdzové situácie. |
+| **Odchodová tabuľa** | Otvorí v novom okne živú odchodovú tabuľu pre túto stanicu — zobrazuje nadchádzajúce/aktívne vlaky s cieľovou stanicou, smerom, časom odchodu a koľajou. |
+| **Rýchlosť** | Zobrazuje aktuálnu rýchlosť modelového času (akcelerátor) a stav behu/pauzy. |
 | **Jazyk** | Prepína jazyk zobrazenia výpravcu. |
 | **Veľkosť textu** | Upravuje veľkosť písma pre lepšiu čitateľnosť. |
 | **Farby riadkov** | Prispôsobuje farby zvýraznenia pozadia pre prichádzajúce a stojace vlaky. |
 | **Zvuk upozornenia** | Vyberá zvuk upozornenia prehrávaný pri prichádzajúcej ponuke vlaku. |
 | **Motív** | Prepína medzi tmavým (predvolené) a svetlým motívom. |
 | **Zobraziť priradenia** | Prepína zobrazenie mena priradeného rušňovodiča pri vlaku (vyžaduje funkciu Turnusy). |
-| **Odchodová tabuľa** | Otvorí v novom okne živú odchodovú tabuľu pre túto stanicu — zobrazuje nadchádzajúce/aktívne vlaky s cieľovou stanicou, smerom, časom odchodu a koľajou. |
 | **Aktívne navrchu** | Prepína zoradenie „aktívne navrchu". |
 | **Resetovať zoradenie** | Zobrazí sa iba vtedy, keď je zapnuté „Aktívne navrchu". Obnoví ručné zoradenie aktívnych vlakov na predvolené zoradenie podľa odchodu. |
 | **Oddeľovač odídených vlakov** | Použiteľné iba pri zapnutom „Aktívne navrchu". Vykreslí hrubé spodné orámovanie pod každým vlakom, ktorý už odišiel zo svojej východiskovej stanice a ktorého príchod bol potvrdený v ďalšej stanici, takže je na prvý pohľad vidieť, ktoré vlaky sú už preč. V predvolenom stave zapnuté. |
 | **Automatické priradenie vlaku** | Ak je obeh vlaku trvalo ukončený v jeho koncovej stanici a jeho poznámky odkazujú na nadväzujúci vlak s rovnakou lokomotívou/súpravou (napr. „HV: HV_PN6 na Pn 42001 (0:41)"), tento nadväzujúci vlak sa automaticky pridá do rozloženia v tej istej stanici, pričom preberá skutočnú koľaj ukončeného vlaku — nie je potrebné ručné „Pridanie". Rozpoznanie funguje bez ohľadu na jazyk poznámok. V predvolenom stave zapnuté. |
 | **O aplikácii** | Zobrazuje verziu a informácie o aplikácii. |
 | **Odhlásiť sa** | Vráti sa na obrazovku výberu stanice. |
-
-Burger menu tiež zobrazuje aktuálnu rýchlosť modelového času (akcelerátor) a stav behu/pauzy.
 
 **Tabuľka výpravcu:**
 
@@ -989,6 +1017,20 @@ Niektoré stanice vyžadujú pri určitých vlakoch osobitné úkony — prípra
 
 ---
 
+### Automatické priradenie vlaku
+
+![image](./images/dispatcher/dispatcher_automatic_train_assignment.png "Automatické priradenie vlaku")
+
+Dostupné v burger menu ako **Automatické priradenie vlaku** (v predvolenom stave zapnuté). Ak je obeh vlaku trvalo ukončený v jeho koncovej stanici — odobratím (**✕**) alebo potvrdením jeho posledného odchodu — a jeho poznámky (pozri [Poznámky k vlaku](#poznámky-k-vlaku)) odkazujú na nadväzujúci vlak s rovnakou lokomotívou/súpravou (napr. „HV: HV_PN6 na Pn 42001 (0:41)"), tento nadväzujúci vlak sa automaticky pridá do rozloženia v tej istej stanici, pričom preberá skutočnú koľaj ukončeného vlaku. Nie je potrebné ručné „Pridanie" ani opätovné zadanie koľaje.
+
+Rozpoznanie je nezávislé od jazyka: systém rozpoznáva samotný vzor čísla vlaku a času odchodu, nie konkrétne spojovacie slovo, takže funguje bez ohľadu na to, v akom jazyku sú poznámky napísané.
+
+Ak nadväzujúci vlak nie je v danom okamihu ešte k dispozícii (napr. ešte nie je prítomný v naimportovanom rozložení), jeho koľaj zostáva zaradená do fronty, takže ju následné ručné alebo automatické pridanie prevezme; ak je už aktívny inde, zostáva nedotknutý.
+
+Toto je nastavenie iba pre výpravcu, prepínané pre každý prehliadač samostatne z burger menu. Zjednodušené (rušňovodičské) zobrazenie preň nemá prepínač a je v ňom v predvolenom stave **vypnuté**, aj keď rovnaká funkcia je k dispozícii, ak je spustená z tohto zobrazenia.
+
+---
+
 ### Mimoriadny vlak
 
 Mimoriadny vlak je vlak pridaný do rozloženia mimo bežného cestovného poriadku — bez obmedzení ohľadom času alebo východiskovej stanice. Používajte pre mimoriadne alebo núdzové situácie.
@@ -1104,6 +1146,7 @@ Ak existujú neprečítané prichádzajúce správy, tlačidlo zmodrie. Ak sprá
 - [Pociągi przejazdowe](#pociągi-przejazdowe)
 - [Odrzucone oferty pociągów](#odrzucone-oferty-pociągów)
 - [Uwagi do pociągu](#uwagi-do-pociągu)
+- [Automatyczne przypisywanie pociągu](#automatyczne-przypisywanie-pociągu)
 - [Pociąg dodatkowy](#pociąg-dodatkowy)
 - [Wyświetlanie maszynistów](#wyświetlanie-maszynistów)
 - [Graficzne rozkłady jazdy](#graficzne-rozkłady-jazdy)
@@ -1142,21 +1185,20 @@ Opcje menu hamburger:
 | Opcja | Opis |
 |---|---|
 | **Dodaj pociąg dodatkowy** | Dodaje pociąg do układu bez ograniczeń. Do sytuacji specjalnych lub awaryjnych. |
+| **Tablica odjazdów** | Otwiera w nowym oknie na żywo tablicę odjazdów dla tej stacji — pokazuje nadchodzące/aktywne pociągi ze stacją docelową, kierunkiem, czasem odjazdu i torem. |
+| **Prędkość** | Pokazuje aktualną prędkość czasu modelowego (akcelerator) oraz stan pracy/pauzy. |
 | **Język** | Przełącza język widoku dyżurnego. |
 | **Rozmiar tekstu** | Dostosowuje rozmiar czcionki dla lepszej czytelności. |
 | **Kolory wierszy** | Dostosowuje kolory podświetlenia tła dla pociągów przyjeżdżających i stojących. |
 | **Dźwięk powiadomienia** | Wybiera dźwięk alarmu odtwarzany przy przychodzącej ofercie pociągu. |
 | **Motyw** | Przełącza między motywem ciemnym (domyślny) a jasnym. |
 | **Pokaż przypisania** | Przełącza wyświetlanie imienia przypisanego maszynisty przy pociągu (wymaga funkcji Turnusy). |
-| **Tablica odjazdów** | Otwiera w nowym oknie na żywo tablicę odjazdów dla tej stacji — pokazuje nadchodzące/aktywne pociągi ze stacją docelową, kierunkiem, czasem odjazdu i torem. |
 | **Aktywne na górze** | Przełącza sortowanie „aktywne na górze". |
 | **Resetuj kolejność** | Widoczne tylko, gdy włączone jest „Aktywne na górze". Przywraca ręczne sortowanie aktywnych pociągów do domyślnego sortowania według odjazdu. |
 | **Separator pociągów, które odjechały** | Przydatne tylko przy włączonym „Aktywne na górze". Rysuje grube obramowanie dolne pod każdym pociągiem, który już odjechał ze swojej stacji początkowej i którego przyjazd został potwierdzony na następnej stacji, dzięki czemu od razu widać, które pociągi już odjechały. Domyślnie włączone. |
 | **Automatyczne przypisywanie pociągu** | Gdy obieg pociągu zostaje trwale zakończony na jego własnej stacji końcowej, a jego uwagi odwołują się do kolejnego pociągu korzystającego z tej samej lokomotywy/składu (np. „HV: HV_PN6 na Pn 42001 (0:41)"), ten kolejny pociąg jest automatycznie dodawany do układu na tej samej stacji, przejmując faktyczny tor zakończonego pociągu — bez potrzeby ręcznego „Dodawania". Wykrywanie działa niezależnie od języka uwag. Domyślnie włączone. |
 | **O aplikacji** | Pokazuje wersję i informacje o aplikacji. |
 | **Wyloguj** | Powraca do ekranu wyboru stacji. |
-
-Menu hamburger wyświetla również aktualną prędkość czasu modelowego (akcelerator) oraz stan pracy/pauzy.
 
 **Tabela dyżurnego:**
 
@@ -1349,6 +1391,20 @@ Niektóre stacje wymagają specjalnych czynności dla określonych pociągów �
 
 ---
 
+### Automatyczne przypisywanie pociągu
+
+![image](./images/dispatcher/dispatcher_automatic_train_assignment.png "Automatyczne przypisywanie pociągu")
+
+Dostępne w menu hamburger jako **Automatyczne przypisywanie pociągu** (domyślnie włączone). Gdy obieg pociągu zostaje trwale zakończony na jego własnej stacji końcowej — przez usunięcie (**✕**) lub potwierdzenie jego ostatniego odjazdu — a jego uwagi (zobacz [Uwagi do pociągu](#uwagi-do-pociągu)) odwołują się do kolejnego pociągu korzystającego z tej samej lokomotywy/składu (np. „HV: HV_PN6 na Pn 42001 (0:41)"), ten kolejny pociąg jest automatycznie dodawany do układu na tej samej stacji, przejmując faktyczny tor zakończonego pociągu. Nie jest potrzebne ręczne „Dodawanie" ani ponowne wprowadzanie toru.
+
+Wykrywanie jest niezależne od języka: system rozpoznaje sam wzorzec numeru pociągu i czasu odjazdu, a nie konkretne słowo łączące, więc działa niezależnie od tego, w jakim języku napisane są uwagi.
+
+Jeśli kolejny pociąg nie jest jeszcze dostępny w danym momencie (np. nie jest jeszcze obecny w zaimportowanym układzie), jego tor pozostaje w kolejce, dzięki czemu zostanie przejęty przy kolejnym ręcznym lub automatycznym dodaniu; jeśli jest już aktywny gdzie indziej, pozostaje nienaruszony.
+
+Jest to ustawienie wyłącznie dla dyżurnego ruchu, przełączane osobno dla każdej przeglądarki z menu hamburger. Widok uproszczony (maszynisty) nie ma do niego przełącznika i domyślnie ma je **wyłączone**, mimo że ta sama funkcja jest dostępna, jeśli zostanie uruchomiona z tego widoku.
+
+---
+
 ### Pociąg dodatkowy
 
 Pociąg dodatkowy to pociąg dodany do układu poza normalnym rozkładem jazdy — bez ograniczeń co do czasu lub stacji początkowej. Używaj go w sytuacjach specjalnych lub awaryjnych.
@@ -1464,6 +1520,7 @@ Gdy są nieprzeczytane wiadomości przychodzące, przycisk zmienia kolor na nieb
 - [Durchfahrende Züge](#durchfahrende-züge)
 - [Abgelehnte Zugangebote](#abgelehnte-zugangebote)
 - [Zughinweise](#zughinweise)
+- [Automatische Zugzuweisung](#automatische-zugzuweisung)
 - [Sonderzug](#sonderzug)
 - [Triebfahrzeugführer anzeigen](#triebfahrzeugführer-anzeigen)
 - [Grafische Fahrpläne](#grafische-fahrpläne)
@@ -1502,21 +1559,20 @@ Optionen des Burger-Menüs:
 | Option | Beschreibung |
 |---|---|
 | **Sonderzug hinzufügen** | Fügt einen Zug ohne Einschränkungen zur Anlage hinzu. Für besondere oder Notfallsituationen. |
+| **Abfahrtstafel** | Öffnet in einem neuen Fenster eine Live-Abfahrtstafel für diese Station — zeigt anstehende/aktive Züge mit Zielbahnhof, Richtung, Abfahrtszeit und Gleis. |
+| **Geschwindigkeit** | Zeigt die aktuelle Zeitgeschwindigkeit (Beschleuniger) der Modelluhr sowie den Status (läuft/pausiert) an. |
 | **Sprache** | Wechselt die Sprache der Fahrdienstleiter-Ansicht. |
 | **Textgröße** | Passt die Schriftgröße für bessere Lesbarkeit an. |
 | **Zeilenfarben** | Passt die Hintergrundfarben für ankommende und stehende Züge an. |
 | **Benachrichtigungston** | Wählt den Alarmton, der bei einem eingehenden Zugangebot abgespielt wird. |
 | **Design** | Wechselt zwischen Dunkel (Standard) und Hell. |
 | **Zuweisungen anzeigen** | Schaltet die Anzeige des zugewiesenen Triebfahrzeugführernamens je Zug um (erfordert die Turnusse-Funktion). |
-| **Abfahrtstafel** | Öffnet in einem neuen Fenster eine Live-Abfahrtstafel für diese Station — zeigt anstehende/aktive Züge mit Zielbahnhof, Richtung, Abfahrtszeit und Gleis. |
 | **Aktive oben** | Schaltet die Sortierung „Aktive oben" um. |
 | **Sortierung zurücksetzen** | Wird nur angezeigt, wenn „Aktive oben" aktiviert ist. Setzt die manuelle Reihenfolge der aktiven Züge auf die Standard-Abfahrtszeit-Sortierung zurück. |
 | **Trennlinie für abgefahrene Züge** | Nur nutzbar, wenn „Aktive oben" aktiviert ist. Zeichnet eine dicke untere Umrandung unter jedem Zug, der seine Ausgangsstation bereits verlassen hat und dessen Ankunft an der nächsten Station bestätigt wurde, sodass auf einen Blick erkennbar ist, welche Züge bereits weg sind. Standardmäßig aktiviert. |
 | **Automatische Zugzuweisung** | Wenn der Umlauf eines Zuges an seiner eigenen Endstation endgültig beendet wird und seine Hinweise auf einen Anschlusszug mit derselben Lokomotive/demselben Wagenzug verweisen (z. B. „HV: HV_PN6 na Pn 42001 (0:41)"), wird dieser Anschlusszug automatisch an derselben Station zur Anlage hinzugefügt und übernimmt das tatsächliche Gleis des beendeten Zuges — kein manuelles „Hinzufügen" nötig. Die Erkennung funktioniert unabhängig von der Sprache der Hinweise. Standardmäßig aktiviert. |
 | **Über** | Zeigt Version und Informationen zur App. |
 | **Abmelden** | Kehrt zur Stationsauswahl zurück. |
-
-Das Burger-Menü zeigt außerdem die aktuelle Zeitgeschwindigkeit (Beschleuniger) der Modelluhr sowie den Status (läuft/pausiert) an.
 
 **Fahrdienstleiter-Tabelle:**
 
@@ -1709,6 +1765,20 @@ Manche Stationen erfordern besondere Vorgänge für bestimmte Züge — Frachtvo
 
 ---
 
+### Automatische Zugzuweisung
+
+![image](./images/dispatcher/dispatcher_automatic_train_assignment.png "Automatische Zugzuweisung")
+
+Verfügbar im Burger-Menü als **Automatische Zugzuweisung** (standardmäßig aktiviert). Wenn der Umlauf eines Zuges an seiner eigenen Endstation endgültig beendet wird — durch Entfernen (**✕**) oder Bestätigen seiner letzten Abfahrt — und seine Hinweise (siehe [Zughinweise](#zughinweise)) auf einen Anschlusszug mit derselben Lokomotive/demselben Wagenzug verweisen (z. B. „HV: HV_PN6 na Pn 42001 (0:41)"), wird dieser Anschlusszug automatisch an derselben Station zur Anlage hinzugefügt und übernimmt das tatsächliche Gleis des beendeten Zuges. Kein manuelles „Hinzufügen" oder erneutes Eingeben des Gleises ist nötig.
+
+Die Erkennung ist sprachunabhängig: Sie erkennt das Muster aus Zugnummer und Abfahrtszeit selbst statt eines bestimmten Verbindungsworts, sodass sie unabhängig davon funktioniert, in welcher Sprache die Hinweise verfasst sind.
+
+Ist der Anschlusszug in diesem Moment noch nicht verfügbar (z. B. noch nicht in der importierten Anlage vorhanden), bleibt sein Gleis dennoch vorgemerkt, sodass ein späteres manuelles oder automatisches Hinzufügen es übernimmt; ist er bereits an anderer Stelle aktiv, bleibt er unberührt.
+
+Dies ist eine reine Fahrdienstleiter-Einstellung, die pro Browser über das Burger-Menü umgeschaltet wird. Die vereinfachte (Triebfahrzeugführer-)Ansicht hat hierfür keinen Umschalter und behandelt sie dort standardmäßig als **deaktiviert**, auch wenn dieselbe zugrunde liegende Funktion verfügbar ist, wenn sie von dieser Ansicht aus ausgelöst wird.
+
+---
+
 ### Sonderzug
 
 Ein Sonderzug ist ein Zug, der außerhalb des regulären Fahrplans zur Anlage hinzugefügt wird — ohne Einschränkungen bei Zeit oder Ausgangspunkt. Verwenden Sie dies für besondere oder Notfallsituationen.
@@ -1824,6 +1894,7 @@ Wenn ungelesene eingehende Nachrichten vorhanden sind, wird die Schaltfläche bl
 - [Áthaladó vonatok](#áthaladó-vonatok)
 - [Elutasított vonatajánlatok](#elutasított-vonatajánlatok)
 - [Vonatmegjegyzések](#vonatmegjegyzések)
+- [Automatikus vonathozzárendelés](#automatikus-vonathozzárendelés)
 - [Rendkívüli vonat](#rendkívüli-vonat)
 - [Mozdonyvezetők megjelenítése](#mozdonyvezetők-megjelenítése)
 - [Grafikus menetrendek](#grafikus-menetrendek)
@@ -1862,21 +1933,20 @@ Hamburger menü opciók:
 | Opció | Leírás |
 |---|---|
 | **Rendkívüli vonat hozzáadása** | Korlátozás nélkül ad vonatot az elrendezéshez. Különleges vagy vészhelyzeti esetekre. |
+| **Indulási tábla** | Új ablakban megnyitja az állomás élő indulási tábláját — megjeleníti a közelgő/aktív vonatokat végállomással, iránnyal, indulási idővel és vágánnyal. |
+| **Sebesség** | Megjeleníti a modellóra aktuális időgyorsítását (sebességét) és a futó/szüneteltetett állapotát. |
 | **Nyelv** | Váltja a forgalomirányítói nézet nyelvét. |
 | **Szövegméret** | Beállítja a betűméretet a jobb olvashatóság érdekében. |
 | **Sorok színei** | Testre szabja az érkező és állomáson lévő vonatok háttérszíneit. |
 | **Értesítési hang** | Kiválasztja az érkező vonatajánlatnál lejátszott riasztási hangot. |
 | **Téma** | Vált a sötét (alapértelmezett) és a világos téma között. |
 | **Hozzárendelések megjelenítése** | Kapcsolja a hozzárendelt mozdonyvezető nevének megjelenítését vonatonként (a Turnusok funkciót igényli). |
-| **Indulási tábla** | Új ablakban megnyitja az állomás élő indulási tábláját — megjeleníti a közelgő/aktív vonatokat végállomással, iránnyal, indulási idővel és vágánnyal. |
 | **Aktívak felül** | Kapcsolja az „aktívak felül" rendezést. |
 | **Rendezés visszaállítása** | Csak akkor jelenik meg, ha az „Aktívak felül" be van kapcsolva. Visszaállítja az aktív vonatok kézi sorrendjét az alapértelmezett indulási idő szerinti rendezésre. |
 | **Elindult vonatok elválasztója** | Csak akkor hasznos, ha az „Aktívak felül" be van kapcsolva. Vastag alsó szegélyt rajzol minden olyan vonat alá, amely már elindult a kiindulási állomásáról, és érkezését a következő állomáson megerősítették, így egy pillantással látható, mely vonatok vannak már úton kívül. Alapértelmezetten be van kapcsolva. |
 | **Automatikus vonathozzárendelés** | Ha egy vonat körforgása véglegesen lezárul a saját végállomásán, és a megjegyzései egy ugyanazt a mozdonyt/szerelvényt használó csatlakozó vonatra utalnak (pl. „HV: HV_PN6 na Pn 42001 (0:41)"), ez a csatlakozó vonat automatikusan hozzáadódik az elrendezéshez ugyanazon az állomáson, átvéve a lezárult vonat tényleges vágányát — nincs szükség kézi „Hozzáadásra". A felismerés a megjegyzések nyelvétől függetlenül működik. Alapértelmezetten be van kapcsolva. |
 | **Névjegy** | Megjeleníti az alkalmazás verzióját és információit. |
 | **Kijelentkezés** | Visszatér az állomásválasztó képernyőre. |
-
-A hamburger menü emellett megjeleníti a modellóra aktuális időgyorsítását és a futó/szüneteltetett állapotát.
 
 **Forgalomirányítói táblázat:**
 
@@ -2066,6 +2136,20 @@ Egyes állomások különleges műveleteket igényelnek bizonyos vonatoknál —
 ![image](./images/dispatcher/dispatcher_train_info.png "Vonatmegjegyzés jelző")
 
 ![image](./images/dispatcher/dispatcher_train_info_details.png "Vonatmegjegyzés részletei")
+
+---
+
+### Automatikus vonathozzárendelés
+
+![image](./images/dispatcher/dispatcher_automatic_train_assignment.png "Automatikus vonathozzárendelés")
+
+A hamburger menüben **Automatikus vonathozzárendelés** néven érhető el (alapértelmezetten be van kapcsolva). Ha egy vonat körforgása véglegesen lezárul a saját végállomásán — eltávolítással (**✕**) vagy az utolsó indulásának megerősítésével —, és a megjegyzései (lásd [Vonatmegjegyzések](#vonatmegjegyzések)) egy ugyanazt a mozdonyt/szerelvényt használó csatlakozó vonatra utalnak (pl. „HV: HV_PN6 na Pn 42001 (0:41)"), ez a csatlakozó vonat automatikusan hozzáadódik az elrendezéshez ugyanazon az állomáson, átvéve a lezárult vonat tényleges vágányát. Nincs szükség kézi „Hozzáadásra" vagy a vágány újbóli megadására.
+
+A felismerés nyelvtől független: a rendszer magát a vonatszám és indulási idő mintázatát ismeri fel, nem egy konkrét összekötő szót, így bármilyen nyelven írt megjegyzéseknél működik.
+
+Ha a csatlakozó vonat az adott pillanatban még nem érhető el (pl. még nincs jelen az importált elrendezésben), a vágánya ekkor is sorba kerül, így egy későbbi kézi vagy automatikus hozzáadás átveszi azt; ha már aktív máshol, érintetlenül marad.
+
+Ez egy kizárólag forgalomirányítói beállítás, amelyet böngészőnként külön lehet kapcsolni a hamburger menüből. Az egyszerűsített (mozdonyvezetői) nézetben nincs hozzá kapcsoló, és ott alapértelmezetten **ki van kapcsolva**, még akkor is, ha ugyanaz az alapul szolgáló funkció elérhető, amikor abból a nézetből váltják ki.
 
 ---
 
