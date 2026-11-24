@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [vxx-yy-zz]
 
+## [v26-11-24]
+
 ### Added
 
 - Dashboard: when accepting an incoming train offer, the accepting station can now pre-select the track the train will arrive on while it is still en route (not only after it physically arrives). The pre-selected track is applied automatically the moment arrival is confirmed.
@@ -44,6 +46,7 @@ All notable changes to this project will be documented in this file.
 - Fixed: retracting a departed train back to its origin station (before the next station confirmed arrival) left the accepting station's "accepted-inbound" fields (`acceptedBy`, block keys) stale, so that station's dashboard kept the train's row coloured as "Incoming" even though it was no longer en route. `train:retract` now clears those fields and notifies the accepting station, matching the behaviour already used when an accepted offer is cancelled before departure.
 - Dashboard: the train details popup (info modal) can now be closed by pressing "Esc", in addition to the close button.
 - Admin portal: layout ZIP import now rejects a layout that has the same train number appearing more than once within a single station's timetable (e.g. two separate runs both numbered "R 503"), since such duplicates silently collided under one internal train key and corrupted dispatch for one of the runs. The error lists every duplicate train number found across the whole layout (e.g. "Duplicate trains: R 503, Pn 47327"), each listed only once even if it recurs in multiple stations.
+- Fixed an alert-sound bug where offering a train to a station adjacent to a simplified ("semi-automatic") driver-view station could ring in the *offering* dispatcher's own browser instead of nowhere (as expected, since that station has no dispatcher to notify). The socket's station/role room membership was never cleared on re-login, so a browser tab that had ever joined another station's room (e.g. after switching sessions/stations without reloading) stayed subscribed to it forever. The server now leaves all stale station/role rooms before joining the new ones on every `client:join`.
 
 ## [v26-11-05]
 

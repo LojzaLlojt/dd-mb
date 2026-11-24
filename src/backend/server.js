@@ -2711,6 +2711,13 @@ io.on('connection', (socket) => {
     const sess = getSession(token)
     if (!sess) { socket.emit('session:invalidated'); return }
     socketSession = sess
+    // Leave any stale station/role rooms from a previous join on this same socket (e.g. the
+    // dispatcher switched sessions/stations in the same browser tab without a fresh connection).
+    // Without this, the socket stays subscribed to its old station's room forever, so offers/alerts
+    // meant for that old station (now possibly a different dispatcher's) keep ringing here too.
+    for (const room of socket.rooms) {
+      if (room.startsWith('station:') || room.startsWith('role:')) socket.leave(room)
+    }
     if (stationId) socket.join(`station:${stationId}`)
     socket.join('global')
     socket.join(`role:${sess.role}`) // join role room for targeted broadcasts

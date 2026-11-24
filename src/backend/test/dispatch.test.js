@@ -3700,3 +3700,52 @@ describe('36. Automatic day switch at midnight', () => {
     assert.deepEqual(await getRes2.json(), { enabled: true })
   })
 })
+
+describe('37. client:join leaves stale station/role rooms on re-join', async () => {
+  test('a socket that previously joined a simplified ("semi-automatic") station must not keep ringing for it after switching to another station', async () => {
+    injectTestLayout()
+    state.layout.stations.stb.hiddenSimplified = true // stb becomes the simplified/"semi-automatic" neighbor
+
+    // Simulate one browser tab/socket that first operates as stb (driver view), then later logs
+    // into sta (dispatcher view) WITHOUT reconnecting the underlying socket — e.g. switching
+    // sessions in the same tab. The real dispatcher for stb connects separately.
+    const sharedSock = ioc(BASE_URL, { forceNew: true, transports: ['websocket'] })
+    await new Promise((resolve, reject) => {
+      sharedSock.on('connect', resolve)
+      sharedSock.on('connect_error', reject)
+      setTimeout(() => reject(new Error('connect timeout')), 3000)
+    })
+
+    const loginB = await httpPost('/api/login', { stationId: 'stb', password: PASSWORDS.stb })
+    await new Promise(resolve => {
+      sharedSock.once('layout:full', resolve)
+      sharedSock.emit('client:join', { token: loginB.token, stationId: 'stb' })
+      setTimeout(resolve, 300)
+    })
+
+    // Now the same socket switches to sta (adjacent dispatcher station).
+    const loginA = await httpPost('/api/login', { stationId: 'sta', password: PASSWORDS.sta })
+    await new Promise(resolve => {
+      sharedSock.once('layout:full', resolve)
+      sharedSock.emit('client:join', { token: loginA.token, stationId: 'sta' })
+      setTimeout(resolve, 300)
+    })
+
+    let gotStaleOffer = false
+    sharedSock.on('train:incomingOffer', () => { gotStaleOffer = true })
+
+    try {
+      // sta adds and offers a train to the adjacent simplified/"semi-automatic" stb.
+      sharedSock.emit('train:add', { token: loginA.token, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sharedSock, 'train:tp1', ts => ts?.active)
+
+      sharedSock.emit('train:offer', { token: loginA.token, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      // Simplified neighbors auto-accept, so wait for that instead of an 'offered' status.
+      await waitForTS(sharedSock, 'train:tp1', ts => ts?.status === 'accepted')
+
+      // Give any stray room-targeted emit time to arrive before asserting it didn't.
+      await new Promise(r => setTimeout(r, 300))
+      assert.equal(gotStaleOffer, false, 'socket must not still be in station:stb room after switching to sta')
+    } finally { sharedSock.disconnect() }
+  })
+})
