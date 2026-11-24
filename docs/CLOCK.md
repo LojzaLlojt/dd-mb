@@ -19,6 +19,8 @@ The Clock View is a standalone, unauthenticated public page at `/clock`, intende
 
 The page shows one large model-time clock centred on the page, together with the current time speed (accelerator) and running/paused status, in the same style as the dispatcher header clock. While the model clock isn't running, it alternates every ~3 seconds between the actual time and a "PAUSED" label, just like the dispatcher header. The clock display turns green while the model clock is running.
 
+A small icon in the top-left corner indicates the server connection state: green Wi-Fi icon when connected, red (pulsing) Wi-Fi-off icon when disconnected — the same signal as the dispatcher header's connection dot.
+
 ### Language and Theme
 
 The page supports Dark/Light theme, toggled the same way as on the login screen. A language selector (CZ/SK/PL/DE/HU/EN) is available in the top-right corner, also matching the login screen, so the display language can be switched directly without a `?lang=` query parameter.
@@ -45,6 +47,8 @@ This allows granting clock control without sharing the full admin password. The 
 Zobrazení hodin je samostatná, neautentizovaná veřejná stránka na adrese `/clock`, určená pro vyhrazenou obrazovku. Je dostupná z přihlašovací obrazovky jako čtvrtá záložka, vedle **Dispatcher**, **Rosters** a **Admin**.
 
 Stránka zobrazuje jedny velké modelové hodiny vystředěné na stránce, spolu s aktuální rychlostí modelového času (akcelerátor) a stavem běhu/pauzy, ve stejném stylu jako hodiny v záhlaví výpravčího. Dokud modelové hodiny neběží, střídá se zobrazení přibližně každé 3 sekundy mezi skutečným časem a štítkem „PAUSED", stejně jako v záhlaví výpravčího. Zobrazení hodin zezelená, pokud modelové hodiny běží.
+
+Malá ikona v levém horním rohu ukazuje stav připojení k serveru: zelená ikona Wi-Fi při připojení, červená (pulzující) ikona odpojeného Wi-Fi při odpojení — stejný signál jako tečka stavu připojení v záhlaví výpravčího.
 
 ### Jazyk a motiv
 
@@ -73,6 +77,8 @@ Zobrazenie hodín je samostatná, neautentizovaná verejná stránka na adrese `
 
 Stránka zobrazuje jedny veľké modelové hodiny vycentrované na stránke, spolu s aktuálnou rýchlosťou modelového času (akcelerátor) a stavom behu/pauzy, v rovnakom štýle ako hodiny v záhlaví výpravcu. Kým modelové hodiny nebežia, zobrazenie sa strieda každé približne 3 sekundy medzi skutočným časom a štítkom „PAUSED", rovnako ako v záhlaví výpravcu. Zobrazenie hodín zozelenie, keď modelové hodiny bežia.
 
+Malá ikona v ľavom hornom rohu ukazuje stav pripojenia k serveru: zelená ikona Wi-Fi pri pripojení, červená (pulzujúca) ikona odpojeného Wi-Fi pri odpojení — rovnaký signál ako bodka stavu pripojenia v záhlaví výpravcu.
+
 ### Jazyk a motív
 
 Stránka podporuje tmavý/svetlý motív, prepínaný rovnako ako na prihlasovacej obrazovke. V pravom hornom rohu stránky je k dispozícii výber jazyka (CZ/SK/PL/DE/HU/EN), rovnako zhodný s prihlasovacou obrazovkou, takže zobrazovací jazyk stránky možno prepnúť priamo bez parametra `?lang=` v adrese.
@@ -99,6 +105,8 @@ Vďaka tomu možno udeliť ovládanie hodín bez zdieľania celého hesla admina
 Widok zegara to samodzielna, nieuwierzytelniona publiczna strona pod adresem `/clock`, przeznaczona na dedykowany ekran. Jest dostępny z ekranu logowania jako czwarta zakładka, obok **Dispatcher**, **Rosters** i **Admin**.
 
 Strona pokazuje jeden duży zegar czasu modelowego wyśrodkowany na stronie, wraz z aktualną prędkością czasu modelowego (akcelerator) oraz stanem pracy/pauzy, w tym samym stylu co zegar w nagłówku dyżurnego. Dopóki zegar modelowy nie działa, wyświetlanie przełącza się co około 3 sekundy między rzeczywistym czasem a etykietą „PAUSED", podobnie jak w nagłówku dyżurnego. Wyświetlacz zegara zmienia kolor na zielony, gdy zegar modelowy działa.
+
+Mała ikona w lewym górnym rogu pokazuje stan połączenia z serwerem: zielona ikona Wi-Fi przy połączeniu, czerwona (pulsująca) ikona braku Wi-Fi przy braku połączenia — ten sam sygnał co kropka stanu połączenia w nagłówku dyżurnego.
 
 ### Język i motyw
 
@@ -127,6 +135,8 @@ Die Uhrenansicht ist eine eigenständige, nicht authentifizierte öffentliche Se
 
 Die Seite zeigt eine große, zentrierte Modellzeit-Uhr zusammen mit der aktuellen Zeitgeschwindigkeit (Beschleuniger) und dem Status (läuft/pausiert), im gleichen Stil wie die Uhr in der Kopfzeile des Fahrdienstleiters. Solange die Modelluhr nicht läuft, wechselt die Anzeige alle ~3 Sekunden zwischen der tatsächlichen Zeit und der Beschriftung „PAUSED", genau wie in der Kopfzeile des Fahrdienstleiters. Die Uhrenanzeige wird grün, während die Modelluhr läuft.
 
+Ein kleines Symbol oben links zeigt den Serververbindungsstatus an: grünes Wi-Fi-Symbol bei bestehender Verbindung, rotes (pulsierendes) Wi-Fi-Aus-Symbol bei getrennter Verbindung — dasselbe Signal wie der Verbindungspunkt in der Kopfzeile des Fahrdienstleiters.
+
 ### Sprache und Design
 
 Die Seite unterstützt das dunkle/helle Design, umschaltbar auf dieselbe Weise wie auf dem Login-Bildschirm. Oben rechts auf der Seite steht eine Sprachauswahl (CZ/SK/PL/DE/HU/EN) zur Verfügung, ebenfalls wie auf dem Login-Bildschirm, sodass die Anzeigesprache der Seite direkt umgeschaltet werden kann, ohne den Parameter `?lang=` zu verwenden.
@@ -153,6 +163,8 @@ Dadurch kann die Uhrensteuerung freigegeben werden, ohne das vollständige Admin
 Az Óranézet egy önálló, hitelesítés nélküli nyilvános oldal a `/clock` címen, dedikált kijelzőhöz szánva. A bejelentkezési képernyőről negyedik fülként érhető el, a **Dispatcher**, **Rosters** és **Admin** mellett.
 
 Az oldal egy nagy, az oldalon középre igazított modellidő-órát mutat, az aktuális időgyorsítással (akcelerátor) és a futó/szüneteltetett állapottal együtt, ugyanabban a stílusban, mint a forgalomirányító fejléc órája. Amíg a modellóra nem fut, a kijelző kb. 3 másodpercenként váltakozik a tényleges idő és egy „PAUSED" felirat között, ugyanúgy, mint a forgalomirányító fejlécben. Az óra kijelzése zöldre vált, amíg a modellóra fut.
+
+A bal felső sarokban egy kis ikon mutatja a szerverkapcsolat állapotát: zöld Wi-Fi ikon csatlakozva, piros (villogó) kikapcsolt Wi-Fi ikon megszakadt kapcsolat esetén — ugyanaz a jelzés, mint a forgalomirányító fejlécének kapcsolat-pontja.
 
 ### Nyelv és téma
 

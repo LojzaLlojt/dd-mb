@@ -165,6 +165,8 @@ Set passwords to secure access to the different parts of DD-MB:
 
 - **Admin password** – protects the Admin Panel. If left empty, the default from the server environment (`ADMIN_PASSWORD`) is used.
 - **Rosters password** – protects the Rosters portal. If left empty, the default from the server environment (`ROSTER_PASSWORD`) is used.
+- **Train removal password** – protects early train removal (before its terminus). If left empty, the admin password is used instead.
+- **Clock admin password** – grants delegated access to the model-clock controls (time, speed, start/pause) on the public Clock page, without sharing the admin password. If left empty, the default from the server environment (`CLOCK_ADMIN_PASSWORD`) is used.
 - **Station passwords** – set per station in **Station Configuration** above.
 
 > Passwords are stored in the server state file and survive restarts.
@@ -314,6 +316,8 @@ Zobrazuje všechny stanice aktuálního layoutu. Rozbalením stanice ji lze konf
 
 - **Heslo admina** – chrání Admin Panel. Pokud nevyplněno, použije se výchozí z prostředí serveru.
 - **Heslo Turnusů** – chrání portál Turnusy. Pokud nevyplněno, použije se výchozí z prostředí serveru.
+- **Heslo pro odebrání vlaku** – chrání předčasné odebrání vlaku (před jeho terminálem). Pokud nevyplněno, použije se heslo admina.
+- **Heslo správce hodin** – uděluje delegovaný přístup k ovládání modelového času (čas, rychlost, start/pauza) na veřejné stránce Hodiny, bez nutnosti sdílet heslo admina. Pokud nevyplněno, použije se výchozí z prostředí serveru.
 - **Hesla stanic** – nastavena v **Konfiguraci stanic** výše.
 
 ---
@@ -451,6 +455,8 @@ Pozri [ROSTERS.md](./ROSTERS.md) pre podrobnosti o práci s Turnusmi.
 
 - **Heslo admina** – chráni Admin Panel.
 - **Heslo Turnusov** – chráni portál Turnusy.
+- **Heslo pre odvolanie vlaku** – chráni predčasné odvolanie vlaku (pred jeho terminálom). Pokiaľ nevyplnené, použije sa heslo admina.
+- **Heslo správcu hodín** – udeľuje delegovaný prístup k ovládaniu modelového času (čas, rýchlosť, štart/pauza) na verejnej stránke Hodiny, bez nutnosti zdieľať heslo admina.
 - **Heslá staníc** – nastavené v **Konfigurácii staníc** vyššie.
 
 ---
@@ -588,6 +594,8 @@ Zobacz [ROSTERS.md](./ROSTERS.md) po szczegóły dotyczące pracy z Turnusami.
 
 - **Hasło administratora** – chroni Panel administratora.
 - **Hasło Turnusów** – chroni portal Turnusów.
+- **Hasło do usunięcia pociągu** – chroni przedwczesne usunięcie pociągu (przed jego terminalem). Jeśli puste, używane jest hasło administratora.
+- **Hasło administratora zegara** – zapewnia delegowany dostęp do sterowania czasem modelowym (czas, prędkość, start/pauza) na publicznej stronie Zegar, bez konieczności udostępniania hasła administratora.
 - **Hasła stacji** – ustawiane w **Konfiguracji stacji** powyżej.
 
 ---
@@ -725,6 +733,8 @@ Siehe [ROSTERS.md](./ROSTERS.md) für Details zur Arbeit mit Turnussen.
 
 - **Admin-Passwort** – schützt das Admin-Panel.
 - **Turnusse-Passwort** – schützt das Turnusse-Portal.
+- **Zugentfernungs-Passwort** – schützt die vorzeitige Entfernung eines Zuges (vor seinem Endbahnhof). Wenn leer, wird das Admin-Passwort verwendet.
+- **Uhr-Admin-Passwort** – gewährt delegierten Zugriff auf die Modellzeit-Steuerung (Zeit, Geschwindigkeit, Start/Pause) auf der öffentlichen Uhr-Seite, ohne das Admin-Passwort zu teilen.
 - **Stationspasswörter** – werden in der **Stationskonfiguration** oben festgelegt.
 
 ---
@@ -862,4 +872,6 @@ Lásd: [ROSTERS.md](./ROSTERS.md) a Turnuszok használatának részleteiért.
 
 - **Admin jelszó** – védi az Admin Panelt.
 - **Turnuszok jelszava** – védi a Turnuszok portált.
+- **Vonat eltávolítási jelszó** – védi a vonat idő előtti eltávolítását (a végállomása előtt). Ha üres, az admin jelszó kerül használatra.
+- **Óra adminisztrátor jelszó** – delegált hozzáférést biztosít a modellidő-vezérléshez (idő, sebesség, start/szünet) a nyilvános Óra oldalon, az admin jelszó megosztása nélkül.
 - **Állomásjelszavak** – az **Állomáskonfigurációban** állíthatók be fent.

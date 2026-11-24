@@ -68,9 +68,11 @@ Then open your browser at: **http://localhost:3000**
 | Admin | `admin` | `admin123` |
 | Dispatcher | station name (from dropdown) | lowercase station name without diacritics |
 | Rosters | `roster` | `rosters` |
+| Clock admin | — (login on the `/clock` page) | `clock123` |
 
 To change the admin password set the `ADMIN_PASSWORD` environment variable before starting the server.  
-To change the rosters password set the `ROSTER_PASSWORD` environment variable before starting the server.
+To change the rosters password set the `ROSTER_PASSWORD` environment variable before starting the server.  
+To change the clock admin password set the `CLOCK_ADMIN_PASSWORD` environment variable before starting the server.
 
 ### Troubleshooting
 
@@ -137,9 +139,11 @@ Poté otevřete prohlížeč na adrese: **http://localhost:3000**
 | Admin | `admin` | `admin123` |
 | Dispečer | název stanice (z rozevíracího menu) | název stanice malými písmeny bez diakritiky |
 | Turnusy | `roster` | `rosters` |
+| Správce hodin | — (přihlášení na stránce `/clock`) | `clock123` |
 
 Pro změnu hesla admina nastavte proměnnou prostředí `ADMIN_PASSWORD` před spuštěním serveru.  
-Pro změnu hesla turnusů nastavte proměnnou prostředí `ROSTER_PASSWORD` před spuštěním serveru.
+Pro změnu hesla turnusů nastavte proměnnou prostředí `ROSTER_PASSWORD` před spuštěním serveru.  
+Pro změnu hesla správce hodin nastavte proměnnou prostředí `CLOCK_ADMIN_PASSWORD` před spuštěním serveru.
 
 ### Řešení problémů
 
@@ -206,9 +210,11 @@ Potom otvorte prehliadač na adrese: **http://localhost:3000**
 | Admin | `admin` | `admin123` |
 | Dispečer | názov stanice (z rozbaľovacieho menu) | názov stanice malými písmenami bez diakritiky |
 | Turnusy | `roster` | `rosters` |
+| Správca hodín | — (prihlásenie na stránke `/clock`) | `clock123` |
 
 Na zmenu hesla admina nastavte premennú prostredia `ADMIN_PASSWORD` pred spustením servera.  
-Na zmenu hesla turnusov nastavte premennú prostredia `ROSTER_PASSWORD` pred spustením servera.
+Na zmenu hesla turnusov nastavte premennú prostredia `ROSTER_PASSWORD` pred spustením servera.  
+Na zmenu hesla správcu hodín nastavte premennú prostredia `CLOCK_ADMIN_PASSWORD` pred spustením servera.
 
 ### Riešenie problémov
 
@@ -275,9 +281,11 @@ Następnie otwórz przeglądarkę pod adresem: **http://localhost:3000**
 | Admin | `admin` | `admin123` |
 | Dyspozytor | nazwa stacji (z listy rozwijanej) | nazwa stacji małymi literami bez znaków diakrytycznych |
 | Turnusy | `roster` | `rosters` |
+| Administrator zegara | — (logowanie na stronie `/clock`) | `clock123` |
 
 Aby zmienić hasło administratora, ustaw zmienną środowiskową `ADMIN_PASSWORD` przed uruchomieniem serwera.  
-Aby zmienić hasło do turnusów, ustaw zmienną środowiskową `ROSTER_PASSWORD` przed uruchomieniem serwera.
+Aby zmienić hasło do turnusów, ustaw zmienną środowiskową `ROSTER_PASSWORD` przed uruchomieniem serwera.  
+Aby zmienić hasło administratora zegara, ustaw zmienną środowiskową `CLOCK_ADMIN_PASSWORD` przed uruchomieniem serwera.
 
 ### Rozwiązywanie problemów
 
@@ -344,9 +352,11 @@ Aby zmienić hasło do turnusów, ustaw zmienną środowiskową `ROSTER_PASSWORD
 | Admin | `admin` | `admin123` |
 | Fahrdienstleiter | Stationsname (aus Dropdown) | Stationsname in Kleinbuchstaben ohne Sonderzeichen |
 | Turnusse | `roster` | `rosters` |
+| Uhren-Admin | — (Anmeldung auf der Seite `/clock`) | `clock123` |
 
 Um das Admin-Passwort zu ändern, setzen Sie die Umgebungsvariable `ADMIN_PASSWORD` vor dem Serverstart.  
-Um das Turnus-Passwort zu ändern, setzen Sie die Umgebungsvariable `ROSTER_PASSWORD` vor dem Serverstart.
+Um das Turnus-Passwort zu ändern, setzen Sie die Umgebungsvariable `ROSTER_PASSWORD` vor dem Serverstart.  
+Um das Uhren-Admin-Passwort zu ändern, setzen Sie die Umgebungsvariable `CLOCK_ADMIN_PASSWORD` vor dem Serverstart.
 
 ### Problemlösung
 
@@ -413,9 +423,11 @@ Ezután nyissa meg a böngészőt a következő címen: **http://localhost:3000*
 | Admin | `admin` | `admin123` |
 | Forgalmi | állomás neve (legördülő menüből) | az állomás neve kis betűvel, érsékesítőjel nélkül |
 | Turnusok | `roster` | `rosters` |
+| Óra adminisztrátor | — (bejelentkezés a `/clock` oldalon) | `clock123` |
 
 Az admin jelszavának megváltoztatásához állítsa be az `ADMIN_PASSWORD` környezeti változót a szerver indítása előtt.  
-A turnusok jelszavának megváltoztatásához állítsa be a `ROSTER_PASSWORD` környezeti változót a szerver indítása előtt.
+A turnusok jelszavának megváltoztatásához állítsa be a `ROSTER_PASSWORD` környezeti változót a szerver indítása előtt.  
+Az óra adminisztrátor jelszavának megváltoztatásához állítsa be a `CLOCK_ADMIN_PASSWORD` környezeti változót a szerver indítása előtt.
 
 ### Hibaelhárítás
 

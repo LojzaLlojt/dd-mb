@@ -105,7 +105,7 @@ Custom passwords can be set for the admin portal, Rosters, train removals, indiv
 - **Admin portal**, **train removal**, **Rosters** and **Clock** passwords are configured at the bottom of the admin portal in the **Passwords** section.
 - **Dispatcher** passwords are set per station inside the individual station details in the **Station configuration** section.
 
-If no custom password is set, each role falls back to its default: the admin portal uses the `ADMIN_PASSWORD` environment variable (default: `admin123`), Rosters uses `ROSTER_PASSWORD` (default: `rosters`), Clock uses `CLOCK_PASSWORD` (default: `clock123`), and dispatcher stations use the normalised station name as the password.
+If no custom password is set, each role falls back to its default: the admin portal uses the `ADMIN_PASSWORD` environment variable (default: `admin123`), Rosters uses `ROSTER_PASSWORD` (default: `rosters`), Clock uses `CLOCK_ADMIN_PASSWORD` (default: `clock123`), and dispatcher stations use the normalised station name as the password.
 
 ---
 
@@ -228,7 +228,7 @@ Vlastní hesla lze nastavit pro administrátorský portál, Turnusy, odstraněn�
 - Hesla pro **administrátorský portál**, **odstranění vlaků**, **Turnusy** a **Hodiny** se nastavují ve spodní části administrátorského portálu v sekci **Hesla**.
 - Heslo **výpravčího** se nastavuje pro každou stanici zvlášť v detailu stanice v sekci **Konfigurace stanic**.
 
-Pokud není vlastní heslo nastaveno, každá role používá výchozí hodnotu: administrátorský portál používá proměnnou prostředí `ADMIN_PASSWORD` (výchozí: `admin123`), Turnusy používají `ROSTER_PASSWORD` (výchozí: `rosters`), Clock používá `CLOCK_PASSWORD` (výchozí: `clock123`) a stanice výpravčích používají normalizovaný název stanice jako heslo.
+Pokud není vlastní heslo nastaveno, každá role používá výchozí hodnotu: administrátorský portál používá proměnnou prostředí `ADMIN_PASSWORD` (výchozí: `admin123`), Turnusy používají `ROSTER_PASSWORD` (výchozí: `rosters`), Clock používá `CLOCK_ADMIN_PASSWORD` (výchozí: `clock123`) a stanice výpravčích používají normalizovaný název stanice jako heslo.
 
 ---
 
@@ -351,7 +351,7 @@ Vlastné heslá je možné nastaviť pre administrátorský portál, Turnusy, od
 - Heslá pre **administrátorský portál**, **odstránenie vlakov**, **Turnusy** a **Clock** sa nastavujú v spodnej časti administrátorského portálu v sekcii **Heslá**.
 - Heslo **výpravcu** sa nastavuje pre každú stanicu zvlášť v detaile stanice v sekcii **Konfigurácia staníc**.
 
-Ak nie je vlastné heslo nastavené, každá rola používa predvolenú hodnotu: administrátorský portál používa premennú prostredia `ADMIN_PASSWORD` (predvolené: `admin123`), Turnusy používajú `ROSTER_PASSWORD` (predvolené: `rosters`), Clock používa `CLOCK_PASSWORD` (predvolené: `clock123`) a stanice výpravcov používajú normalizovaný názov stanice ako heslo.
+Ak nie je vlastné heslo nastavené, každá rola používa predvolenú hodnotu: administrátorský portál používa premennú prostredia `ADMIN_PASSWORD` (predvolené: `admin123`), Turnusy používajú `ROSTER_PASSWORD` (predvolené: `rosters`), Clock používa `CLOCK_ADMIN_PASSWORD` (predvolené: `clock123`) a stanice výpravcov používajú normalizovaný názov stanice ako heslo.
 
 ---
 
@@ -474,7 +474,7 @@ Niestandardowe hasła można ustawić dla portalu administratora, Turnusów, usu
 - Hasła dla **portalu administratora**, **usuwania pociągów**, **Turnusów** i **Clock** są konfigurowane w dolnej części portalu administratora w sekcji **Hasła**.
 - Hasło **dyżurnego** jest ustawiane osobno dla każdej stacji w szczegółach stacji w sekcji **Konfiguracja stacji**.
 
-Jeśli niestandardowe hasło nie jest ustawione, każda rola używa wartości domyślnej: portal administratora używa zmiennej środowiskowej `ADMIN_PASSWORD` (domyślne: `admin123`), Turnusy używają `ROSTER_PASSWORD` (domyślne: `rosters`), Clock używa `CLOCK_PASSWORD` (domyślne: `clock123`), a stacje dyżurnych używają znormalizowanej nazwy stacji jako hasła.
+Jeśli niestandardowe hasło nie jest ustawione, każda rola używa wartości domyślnej: portal administratora używa zmiennej środowiskowej `ADMIN_PASSWORD` (domyślne: `admin123`), Turnusy używają `ROSTER_PASSWORD` (domyślne: `rosters`), Clock używa `CLOCK_ADMIN_PASSWORD` (domyślne: `clock123`), a stacje dyżurnych używają znormalizowanej nazwy stacji jako hasła.
 
 ---
 
@@ -597,7 +597,7 @@ Benutzerdefinierte Passwörter können für das Admin-Portal, Turnusse, Zugentfe
 - Die Passwörter für **Admin-Portal**, **Zugentfernung**, **Turnusse** und **Clock** werden im unteren Bereich des Admin-Portals im Abschnitt **Passwörter** konfiguriert.
 - Das **Fahrdienstleiter**-Passwort wird pro Bahnhof in den Bahnhofsdetails im Abschnitt **Bahnhofskonfiguration** festgelegt.
 
-Ist kein benutzerdefiniertes Passwort gesetzt, verwendet jede Rolle ihren Standardwert: Das Admin-Portal nutzt die Umgebungsvariable `ADMIN_PASSWORD` (Standard: `admin123`), Turnusse nutzen `ROSTER_PASSWORD` (Standard: `rosters`), Clock nutzt `CLOCK_PASSWORD` (Standard: `clock123`), und Fahrdienstleiter-Bahnhöfe verwenden den normalisierten Bahnhofsnamen als Passwort.
+Ist kein benutzerdefiniertes Passwort gesetzt, verwendet jede Rolle ihren Standardwert: Das Admin-Portal nutzt die Umgebungsvariable `ADMIN_PASSWORD` (Standard: `admin123`), Turnusse nutzen `ROSTER_PASSWORD` (Standard: `rosters`), Clock nutzt `CLOCK_ADMIN_PASSWORD` (Standard: `clock123`), und Fahrdienstleiter-Bahnhöfe verwenden den normalisierten Bahnhofsnamen als Passwort.
 
 ---
 
@@ -720,7 +720,7 @@ Egyéni jelszavak állíthatók be az adminisztrátori portálhoz, a Turnusokhoz
 - Az **adminisztrátori portál**, a **vonateltávolítás**, a **Turnusok** és a **Clock** jelszavait az adminisztrátori portál alján, a **Jelszavak** részben lehet beállítani.
 - A **forgalomirányító** jelszava állomásonként külön-külön az **Állomáskonfiguráció** részben, az egyes állomások részleteinél adható meg.
 
-Ha nincs egyéni jelszó beállítva, minden szerepkör az alapértelmezett értéket használja: az adminisztrátori portál az `ADMIN_PASSWORD` környezeti változót használja (alapértelmezett: `admin123`), a Turnusok az `ROSTER_PASSWORD` értéket (alapértelmezett: `rosters`), a Clock a `CLOCK_PASSWORD` értéket (alapértelmezett: `clock123`), a forgalomirányító állomások pedig a normalizált állomásnevet használják jelszóként.
+Ha nincs egyéni jelszó beállítva, minden szerepkör az alapértelmezett értéket használja: az adminisztrátori portál az `ADMIN_PASSWORD` környezeti változót használja (alapértelmezett: `admin123`), a Turnusok az `ROSTER_PASSWORD` értéket (alapértelmezett: `rosters`), a Clock a `CLOCK_ADMIN_PASSWORD` értéket (alapértelmezett: `clock123`), a forgalomirányító állomások pedig a normalizált állomásnevet használják jelszóként.
 
 ---
 
