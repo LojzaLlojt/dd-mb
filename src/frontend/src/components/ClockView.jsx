@@ -341,7 +341,6 @@ export default function ClockView() {
   const [clock, setClock] = useState(null)
   const [clockStr, setClockStr] = useState('--:--')
   const [connected, setConnected] = useState(false)
-  const [showPausedLabel, setShowPausedLabel] = useState(false)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -390,17 +389,8 @@ export default function ClockView() {
     return () => clearInterval(id)
   }, [clock])
 
-  // When the clock is paused, keep the display "live" by alternating between the
-  // actual (frozen) time and a "PAUSED" label every ~3 seconds — same pattern as
-  // the dispatcher header's centred clock.
-  useEffect(() => {
-    if (clock?.running) { setShowPausedLabel(false); return }
-    const id = setInterval(() => setShowPausedLabel(v => !v), 3000)
-    return () => clearInterval(id)
-  }, [clock?.running])
-
-  const isPausedLabel = !clock?.running && showPausedLabel
-  const bigDisplay = isPausedLabel ? t(lang, 'admin_clock_paused').toUpperCase() : clockStr
+  const bigDisplay = clockStr
+  const clockFontSize = `clamp(2rem, ${(85 / (bigDisplay.length * 0.78)).toFixed(1)}vw, 20rem)`
 
   return (
     <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col items-center justify-center p-4 relative">
@@ -443,21 +433,19 @@ export default function ClockView() {
 
       {/* Big clock, centred */}
       <div
-        className={`font-mono font-bold tabular-nums text-center leading-none whitespace-nowrap max-w-[94vw] overflow-hidden ${isPausedLabel ? '' : 'tracking-wider'} ${clock?.running ? 'text-green-500' : ''}`}
-        style={{ fontSize: `clamp(2rem, ${(85 / (bigDisplay.length * (isPausedLabel ? 0.62 : 0.78))).toFixed(1)}vw, 20rem)` }}
+        className="clock-view-text font-mono font-bold tabular-nums text-center leading-none whitespace-nowrap max-w-[94vw] overflow-hidden tracking-wider"
+        style={{ fontSize: clockFontSize }}
       >
         {bigDisplay}
       </div>
 
-      {/* Speed / running-paused info */}
-      <div className="mt-8 flex items-center gap-3 text-xl">
-        <span className={`px-3 py-1 rounded-full font-semibold ${clock?.running ? 'bg-green-900 text-green-300' : 'bg-gray-700 text-gray-400'}`}>
-          {clock?.running ? t(lang, 'admin_clock_running') : t(lang, 'admin_clock_paused')}
-        </span>
-        <span className="font-mono font-semibold text-gray-300">
-          {t(lang, 'admin_clock_accelerator')}: {clock?.accelerator ?? 1}×
-        </span>
-      </div>
+      {/* Paused indicator — second line, only shown while the clock is paused — 75% of the
+          time display's font size */}
+      {!clock?.running && (
+        <div className="clock-view-text mt-4 font-mono" style={{ fontSize: `calc(${clockFontSize} * 0.75)` }}>
+          {t(lang, 'admin_clock_pause').toUpperCase()}
+        </div>
+      )}
     </div>
   )
 }

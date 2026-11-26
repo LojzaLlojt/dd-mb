@@ -166,8 +166,16 @@ body {
    light theme, so "offered" (orange/amber) and "accepted" (green) states were invisible there
    even though they showed correctly in dark theme. Use matching light pastel tints instead. */
 [data-theme="light"] div.bg-green-950  { background-color: #4ade80; } /* green-400 — darker/more visible still */
-[data-theme="light"] div.bg-yellow-950 { background-color: #ffedd5; } /* orange-100 */
+[data-theme="light"] div.bg-yellow-950 { background-color: #d58650; } /* requested orange shade */
 [data-theme="light"] div.bg-red-950    { background-color: #fef2f2; } /* red-50 */
+/* Driver view "accepted by the adjacent station" background — a distinct green from the
+   "all arrived" state (bg-green-950 above), same fixed shade in both themes. */
+div.bg-driverview-accepted { background-color: #75ab5f; }
+
+/* Clock view big time + "Pause" line — always plain black in light theme, light in dark
+   theme, regardless of running/paused state (no green/other status tint). */
+.clock-view-text { color: #000000; }
+[data-theme="dark"] .clock-view-text { color: #f1f5f9; }
 
 /* ── Text remaps ──────────────────────────────────────────────────────── */
 [data-theme="light"] .text-gray-100 { color: #0d1117; }
@@ -195,8 +203,24 @@ body {
 [data-theme="light"] button.bg-blue-600,
 [data-theme="light"] button.bg-amber-700,
 [data-theme="light"] div.bg-blue-700,
-[data-theme="light"] div.bg-amber-700 {
+[data-theme="light"] div.bg-amber-700,
+[data-theme="light"] div.bg-yellow-800,
+[data-theme="light"] div.bg-green-800,
+[data-theme="light"] div.bg-red-800 {
   color: #ffffff;
+}
+/* Driver view status card (train ID + status line): the card itself has no text-white class —
+   its train-ID/status text is on child <p> elements carrying their own .text-white/.text-white\/70
+   classes, which win over color set on the parent div. Target those descendants directly. */
+[data-theme="light"] div.bg-yellow-800 .text-white,
+[data-theme="light"] div.bg-green-800 .text-white,
+[data-theme="light"] div.bg-red-800 .text-white {
+  color: #ffffff;
+}
+[data-theme="light"] div.bg-yellow-800 .text-white\/70,
+[data-theme="light"] div.bg-green-800 .text-white\/70,
+[data-theme="light"] div.bg-red-800 .text-white\/70 {
+  color: rgba(255, 255, 255, 0.7);
 }
 
 /* Status/action colors — shifted dark so they're readable on white/light bg */
@@ -212,6 +236,11 @@ body {
    overlay meant to sit on a dark page background — over light theme's bright backgrounds it
    produced a muddy, low-contrast panel. Use the same plain white panel color as other cards. */
 [data-theme="light"] .bg-yellow-900\/40 { background-color: #ffffff; }
+/* Simplified-view upcoming-train button ("train info" preview line): the button itself
+   (bg-green-800) is left as a native dark green in light theme (only its own text forced
+   white, see above), so the generic .text-yellow-200 dark-brown remap is unreadable there.
+   Keep it a light, readable yellow on that dark background. */
+[data-theme="light"] button.bg-green-800 .text-yellow-200 { color: #fde68a; }
 [data-theme="light"] .text-amber-300  { color: #92400e; }
 [data-theme="light"] .text-amber-400  { color: #b45309; }
 [data-theme="light"] .text-amber-500  { color: #92400e; }

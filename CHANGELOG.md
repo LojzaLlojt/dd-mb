@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 ## [vxx-yy-zz]
 
+## [v26-11-26]
+
+### Added
+
+- Clock view: added a second line below the big time showing "PAUSE" (translated) while the clock is paused, at 75% of the time display's font size.
+
+### Changed
+
+- Clock view: removed the speed/accelerator and running/paused status bar, and the old time/"PAUSED" text-alternation; the clock now always shows the real time.
+- Clock view: the time and "PAUSE" text no longer change color based on running/paused state — plain black in light theme, light gray in dark theme.
+- Simplified (driver) view: "arrived, not yet offered" (right after arrival confirmation or retracting an offer) now shows the neutral/idle page background instead of green; green is reserved for "accepted by the adjacent station".
+- Simplified (driver) view, light theme: the "offered" (orange) page background is now `#d58650`.
+- New favicon.
+
+### Fixed
+
+- Simplified (driver) view, light theme: train ID and status text on the offered/arrived/departed status cards, and the train-info preview on upcoming-train buttons, were dark-on-dark and barely readable — now forced light/readable.
+
 ## [v26-11-24]
 
 ### Added

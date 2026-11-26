@@ -352,17 +352,22 @@ export default function DriverView() {
   }
 
   const bgClass = !hasAnyActive
-    ? 'bg-green-950'
+    // No train assigned to this station's track(s) at all — keep the normal/neutral page
+    // background instead of a green tint (previously shared with the "all arrived" state,
+    // which made light theme show a green page even when nothing was happening).
+    ? 'bg-gray-950'
     : myEntries.some(([, ts]) => ts.status === 'departed')
       ? 'bg-red-950'
       : myEntries.length === 0 && incomingEntries.length > 0
         ? 'bg-red-950'
+        // "Arrived, not yet offered" (right after arrival confirmation, or after retracting an
+        // offer) is a neutral waiting state — same page background as "no train at all",
+        // not green. Green is reserved for "accepted by the adjacent station" below.
         : myEntries.length > 0 && myEntries.every(([, ts]) => ts.status === 'arrived') && incomingEntries.length === 0
-          ? 'bg-green-950'
-          // Accepted by the adjacent station — distinct green background (same as "all arrived")
-          // instead of the generic "offered" amber/orange, since this is no longer pending.
+          ? 'bg-gray-950'
+          // Accepted by the adjacent station — its own distinct green shade, independent of theme.
           : myEntries.some(([, ts]) => ts.status === 'accepted')
-            ? 'bg-green-950'
+            ? 'bg-driverview-accepted'
             : 'bg-yellow-950'
 
   return (
