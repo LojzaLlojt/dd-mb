@@ -446,7 +446,11 @@ function CirculationsSection({ authHeader, lang: l }) {
         )}
       </h2>
       <p className="text-xs text-gray-500">
-        Import a <code className="text-gray-400">drivers_config_json.json</code> file (exported from Grafikon's <strong>DD-MB – Driver circulations to JSON</strong> option) to populate the Rosters portal.
+        {t(l, 'admin_circulations_import_desc').split(/(\{file\}|\{option\})/).map((part, i) => {
+          if (part === '{file}') return <code key={i} className="text-gray-400">drivers_config_json.json</code>
+          if (part === '{option}') return <strong key={i}>DD-MB – Driver circulations to JSON</strong>
+          return part
+        })}
       </p>
       <input ref={jsonInputRef} type="file" accept=".json" className={inputCls} onChange={handleImportJson} />
       <div className="flex items-center gap-2 flex-wrap">

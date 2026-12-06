@@ -727,7 +727,7 @@ export default function Rosters() {
         <h1 className="font-bold text-lg text-gray-100">{t(l, 'roster_title')}</h1>
         {!loading && circulations.length > 0 && (
           <span className="text-xs text-gray-500 bg-gray-800 px-2 py-0.5 rounded-full">
-            {circulations.length} circ.
+            {circulations.length} {t(l, 'roster_circulations_count_short')}
           </span>
         )}
         <div className="flex-1" />

@@ -2118,7 +2118,13 @@ describe('25. Train removal requires credentials for mid-route, not for terminus
       assert.equal(ts.stationId, 'stb', 'ended train must remain parked at the removal station')
       assert.equal(ts.active, false, 'ended train must be inactive')
       assert.equal(ts.done, false, 'ended train must not be marked done (recoverable, not terminal)')
-      assert.equal(ts.lastStation, 'stb', 'lastStation must reflect the removal station')
+      // lastStation must NOT be set to the removal station: that field means "genuinely departed
+      // from here" (see isTrainDoneForStation in trainSort.js) and is only used for optional
+      // cosmetic display in the driver view's ended-early panel, not for the panel's filter
+      // criteria above. Setting it here previously made isTrainDoneForStation() wrongly treat the
+      // reset train as done at this very station, hiding the dispatcher's "Add train" button and
+      // preventing it from ever being re-added.
+      assert.notEqual(ts.lastStation, 'stb', 'lastStation must not be set on a recoverable reset')
       assert.equal(typeof ts.endedAtMinutes, 'number', 'endedAtMinutes must be recorded so the panel can sort by it (most recent first)')
     } finally { sA.disconnect(); sB.disconnect(); state.removalPassword = '' }
   })
@@ -2275,6 +2281,35 @@ describe('25. Train removal requires credentials for mid-route, not for terminus
         'stb block from sta must remain clear after remove'
       )
     } finally { sA.disconnect(); sB.disconnect(); state.removalPassword = '' }
+  })
+  test('origin: non-permanent removal does not mark the train "done" at this station and it can be re-added', async () => {
+    await new Promise(r => setTimeout(r, 200))
+    injectTestLayout()
+    state.removalPassword = REMOVAL_PW
+
+    const { sock: sA, token: tA } = await connectStation('sta')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+
+      // Non-permanent removal ("checkbox not set") — a reset, not a terminal state.
+      sA.emit('train:remove', { token: tA, stationId: 'sta', trainKey: 'train:tp1', permanent: false })
+      await waitForTS(sA, 'train:tp1', ts => !ts?.active, 5000)
+
+      const resetTs = state.trainStates['train:tp1']
+      assert.equal(resetTs.done, false, 'train must not be marked done')
+      assert.notEqual(resetTs.lastStation, 'sta',
+        'lastStation must not be set to this station on a non-permanent reset — that field means ' +
+        '"genuinely departed from here" and would otherwise make the train look permanently done here')
+
+      // The train must be re-addable at the very same station — this is the actual regression:
+      // with "lastStation" wrongly set, isTrainDoneForStation('sta') returned true, so the
+      // "Add train" button stayed hidden and the train could never be assigned back.
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      const readdedTs = await waitForTS(sA, 'train:tp1', ts => ts?.active, 5000)
+      assert.equal(readdedTs.active, true, 'train must become active again after being re-added')
+      assert.equal(readdedTs.stationId, 'sta')
+    } finally { sA.disconnect(); state.removalPassword = '' }
   })
 })
 
@@ -3137,6 +3172,36 @@ describe('32. Accepting station can pre-select the track a train will arrive on'
       const ts = await waitForTS(sA, 'train:tp1', ts => ts?.track === '2')
       assert.equal(ts.track, '2')
     } finally { sA.disconnect(); sB.disconnect() }
+  })
+  test('B can still pre-select its own arrival track after re-offering the train to C (pass-through forward offer)', async () => {
+    injectTestLayout()
+    const { sock: sA, token: tA } = await connectStation('sta')
+    const { sock: sB, token: tB } = await connectStation('stb')
+    const { sock: sC, token: tC } = await connectStation('stc')
+    try {
+      sA.emit('train:add', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.active)
+      sA.emit('train:offer', { token: tA, stationId: 'sta', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sB, 'train:incomingOffer')
+      sB.emit('train:accept', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'accepted' && ts?.acceptedBy === 'stb')
+
+      // B re-offers to C before the train has physically arrived — acceptedBy gets cleared by
+      // the offer, but B must still be able to pre-select the track it will arrive on.
+      sB.emit('train:offer', { token: tB, stationId: 'stb', trainKey: 'train:tp1', blockSlot: 0 })
+      await waitFor(sC, 'train:incomingOffer')
+      assert.equal(state.trainStates['train:tp1'].acceptedBy, null)
+
+      sB.emit('train:updateArrivalTrack', { token: tB, stationId: 'stb', trainKey: 'train:tp1', track: '6' })
+      const preArrival = await waitForTS(sB, 'train:tp1', ts => ts?.nextTrack === '6')
+      assert.notEqual(preArrival.track, '6', 'must not leak into the live track before arrival')
+
+      sA.emit('train:departureConfirmed', { token: tA, stationId: 'sta', trainKey: 'train:tp1' })
+      await waitForTS(sA, 'train:tp1', ts => ts?.status === 'departed')
+      sB.emit('train:arrivalConfirmed', { token: tB, stationId: 'stb', trainKey: 'train:tp1' })
+      const ts = await waitForTS(sB, 'train:tp1', ts => ts?.stationId === 'stb' && ts?.track === '6')
+      assert.equal(ts.track, '6', 'pre-selected track must be applied on arrival')
+    } finally { sA.disconnect(); sB.disconnect(); sC.disconnect() }
   })
 })
 

@@ -73,7 +73,8 @@ Burger menu options:
 | **Show Assignments** | Toggles display of assigned driver names per train (requires the Turnusy/Rosters feature). |
 | **Active on top** | Toggles sorting "active on top". |
 | **Reset sort order** | Shown only when "Active on top" is enabled. Restores the manual ordering of active trains to the default departure-time order. |
-| **Departed trains delimiter** | Only usable when "Active on top" is enabled. Draws a thick bottom border under any train that has already departed its originating station and had its arrival confirmed at the next station, making it easy to see at a glance which trains are already gone. Enabled by default. |
+| **Departed trains delimiter** | Only usable when "Active on top" is enabled. Draws a thick bottom border under the last train that has already departed its originating station and had its arrival confirmed at the next station, making it easy to see at a glance where completed trains end and still-active ones begin. Enabled by default. |
+| **Hide completed trains** | Only usable when "Active on top" is enabled. When enabled, the table header's **↕** (collapse) button hides completed trains (removed from layout or confirmed arrived at the next station) entirely instead of just collapsing their rows. |
 | **Automatic train assignment** | When a train's circulation is permanently ended at its own terminus and its notes reference a follow-on train using the same locomotive/consist (e.g. "HV: HV_PN6 na Pn 42001 (0:41)"), that follow-on train is automatically added to the layout at the same station, inheriting the ended train's actual track — no manual "Add" needed. Detection works regardless of the notes' language. Enabled by default. |
 | **About** | Shows app version and information. |
 | **Log off** | Returns to the station selection screen. |
@@ -95,7 +96,7 @@ Columns from left to right:
 | **Currently at** | Last station where the train's arrival was confirmed. |
 | **To** | Next station the train is heading to. |
 | **Offer** | Offer or retract button. Appears once the train is stationed or an offer has been sent. |
-| **↕** | Collapse/expand button. In the table header it collapses all processed trains; on a train row it collapses that individual row. |
+| **↕** | Collapse/expand button. In the table header it collapses all processed trains (or hides them entirely if "Hide completed trains" is enabled under "Active on top"); on a train row it collapses that individual row. |
 
 ---
 
@@ -447,7 +448,8 @@ Možnosti burger menu:
 | **Zobrazit přiřazení** | Přepíná zobrazení jména přiřazeného strojvedoucího u vlaku (vyžaduje funkci Turnusy). |
 | **Aktivní nahoře** | Přepíná řazení „aktivní nahoře". |
 | **Resetovat řazení** | Zobrazí se pouze, když je zapnuto „Aktivní nahoře". Obnoví ruční řazení aktivních vlaků na výchozí řazení podle odjezdu. |
-| **Oddělovač odjetých vlaků** | Použitelné pouze při zapnutém „Aktivní nahoře". Vykreslí tlusté spodní ohraničení pod každým vlakem, který již odjel ze své výchozí stanice a jehož příjezd byl potvrzen v další stanici, takže je na první pohled vidět, které vlaky už jsou pryč. Ve výchozím stavu zapnuto. |
+| **Oddělovač odjetých vlaků** | Použitelné pouze při zapnutém „Aktivní nahoře". Vykreslí tlusté spodní ohraničení pod posledním vlakem, který již odjel ze své výchozí stanice a jehož příjezd byl potvrzen v další stanici, takže je na první pohled vidět, kde končí dokončené vlaky a začínají ještě aktivní. Ve výchozím stavu zapnuto. |
+| **Skrýt dokončené vlaky** | Použitelné pouze při zapnutém „Aktivní nahoře". Když je zapnuto, tlačítko „↕" v záhlaví tabulky dokončené vlaky (odebrané z rozložení nebo s potvrzeným příjezdem do další stanice) úplně skryje, místo aby je jen sbalilo. |
 | **Automatické přiřazení vlaku** | Pokud je oběh vlaku trvale ukončen v jeho koncové stanici a jeho poznámky odkazují na navazující vlak se stejnou lokomotivou/soupravou (např. „HV: HV_PN6 na Pn 42001 (0:41)"), tento navazující vlak se automaticky přidá do rozložení ve stejné stanici, přičemž přebírá skutečnou kolej ukončeného vlaku — není nutné ruční „Přidání". Rozpoznání funguje bez ohledu na jazyk poznámek. Ve výchozím stavu zapnuto. |
 | **O aplikaci** | Zobrazuje verzi a informace o aplikaci. |
 | **Odhlásit se** | Vrátí se na obrazovku výběru stanice. |
@@ -469,7 +471,7 @@ Sloupce zleva doprava:
 | **Aktuálně v** | Poslední stanice, kde byl potvrzen příjezd vlaku. |
 | **Kam** | Další stanice, kam vlak směřuje. |
 | **Nabídka** | Tlačítko nabídky nebo stažení nabídky. Objeví se, jakmile vlak stojí ve stanici nebo byla nabídka odeslána. |
-| **↕** | Tlačítko sbalit/rozbalit. V záhlaví tabulky sbalí všechny odbavené vlaky; na řádku vlaku sbalí jen daný řádek. |
+| **↕** | Tlačítko sbalit/rozbalit. V záhlaví tabulky sbalí všechny odbavené vlaky (nebo je úplně skryje, pokud je zapnuto „Skrýt dokončené vlaky" v rámci „Aktivní nahoře"); na řádku vlaku sbalí jen daný řádek. |
 
 ---
 
@@ -821,7 +823,8 @@ Možnosti burger menu:
 | **Zobraziť priradenia** | Prepína zobrazenie mena priradeného rušňovodiča pri vlaku (vyžaduje funkciu Turnusy). |
 | **Aktívne navrchu** | Prepína zoradenie „aktívne navrchu". |
 | **Resetovať zoradenie** | Zobrazí sa iba vtedy, keď je zapnuté „Aktívne navrchu". Obnoví ručné zoradenie aktívnych vlakov na predvolené zoradenie podľa odchodu. |
-| **Oddeľovač odídených vlakov** | Použiteľné iba pri zapnutom „Aktívne navrchu". Vykreslí hrubé spodné orámovanie pod každým vlakom, ktorý už odišiel zo svojej východiskovej stanice a ktorého príchod bol potvrdený v ďalšej stanici, takže je na prvý pohľad vidieť, ktoré vlaky sú už preč. V predvolenom stave zapnuté. |
+| **Oddeľovač odídených vlakov** | Použiteľné iba pri zapnutom „Aktívne navrchu". Vykreslí hrubé spodné orámovanie pod posledným vlakom, ktorý už odišiel zo svojej východiskovej stanice a ktorého príchod bol potvrdený v ďalšej stanici, takže je na prvý pohľad vidieť, kde končia dokončené vlaky a začínajú ešte aktívne. V predvolenom stave zapnuté. |
+| **Skryť dokončené vlaky** | Použiteľné iba pri zapnutom „Aktívne navrchu". Keď je zapnuté, tlačidlo „↕" v záhlaví tabuľky dokončené vlaky (odobraté z rozloženia alebo s potvrdeným príchodom do ďalšej stanice) úplne skryje, namiesto toho, aby ich len zbalilo. |
 | **Automatické priradenie vlaku** | Ak je obeh vlaku trvalo ukončený v jeho koncovej stanici a jeho poznámky odkazujú na nadväzujúci vlak s rovnakou lokomotívou/súpravou (napr. „HV: HV_PN6 na Pn 42001 (0:41)"), tento nadväzujúci vlak sa automaticky pridá do rozloženia v tej istej stanici, pričom preberá skutočnú koľaj ukončeného vlaku — nie je potrebné ručné „Pridanie". Rozpoznanie funguje bez ohľadu na jazyk poznámok. V predvolenom stave zapnuté. |
 | **O aplikácii** | Zobrazuje verziu a informácie o aplikácii. |
 | **Odhlásiť sa** | Vráti sa na obrazovku výberu stanice. |
@@ -843,7 +846,7 @@ Stĺpce zľava doprava:
 | **Aktuálne v** | Posledná stanica, kde bol potvrdený príchod vlaku. |
 | **Kam** | Ďalšia stanica, kam vlak smeruje. |
 | **Ponuka** | Tlačidlo ponuky alebo stiahnutia ponuky. Zobrazí sa, keď vlak stojí v stanici alebo bola ponuka odoslaná. |
-| **↕** | Tlačidlo zbaliť/rozbaliť. V záhlaví tabuľky zbalí všetky odbavené vlaky; na riadku vlaku zbalí iba daný riadok. |
+| **↕** | Tlačidlo zbaliť/rozbaliť. V záhlaví tabuľky zbalí všetky odbavené vlaky (alebo ich úplne skryje, ak je zapnuté „Skryť dokončené vlaky" v rámci „Aktívne navrchu"); na riadku vlaku zbalí iba daný riadok. |
 
 ---
 
@@ -1195,7 +1198,8 @@ Opcje menu hamburger:
 | **Pokaż przypisania** | Przełącza wyświetlanie imienia przypisanego maszynisty przy pociągu (wymaga funkcji Turnusy). |
 | **Aktywne na górze** | Przełącza sortowanie „aktywne na górze". |
 | **Resetuj kolejność** | Widoczne tylko, gdy włączone jest „Aktywne na górze". Przywraca ręczne sortowanie aktywnych pociągów do domyślnego sortowania według odjazdu. |
-| **Separator pociągów, które odjechały** | Przydatne tylko przy włączonym „Aktywne na górze". Rysuje grube obramowanie dolne pod każdym pociągiem, który już odjechał ze swojej stacji początkowej i którego przyjazd został potwierdzony na następnej stacji, dzięki czemu od razu widać, które pociągi już odjechały. Domyślnie włączone. |
+| **Separator pociągów, które odjechały** | Przydatne tylko przy włączonym „Aktywne na górze". Rysuje grube obramowanie dolne pod ostatnim pociągiem, który już odjechał ze swojej stacji początkowej i którego przyjazd został potwierdzony na następnej stacji, dzięki czemu od razu widać, gdzie kończą się zakończone pociągi, a zaczynają jeszcze aktywne. Domyślnie włączone. |
+| **Ukryj zakończone pociągi** | Przydatne tylko przy włączonym „Aktywne na górze". Gdy włączone, przycisk „↕" w nagłówku tabeli całkowicie ukrywa zakończone pociągi (usunięte z rozkładu lub z potwierdzonym przyjazdem na następną stację) zamiast tylko je zwijać. |
 | **Automatyczne przypisywanie pociągu** | Gdy obieg pociągu zostaje trwale zakończony na jego własnej stacji końcowej, a jego uwagi odwołują się do kolejnego pociągu korzystającego z tej samej lokomotywy/składu (np. „HV: HV_PN6 na Pn 42001 (0:41)"), ten kolejny pociąg jest automatycznie dodawany do układu na tej samej stacji, przejmując faktyczny tor zakończonego pociągu — bez potrzeby ręcznego „Dodawania". Wykrywanie działa niezależnie od języka uwag. Domyślnie włączone. |
 | **O aplikacji** | Pokazuje wersję i informacje o aplikacji. |
 | **Wyloguj** | Powraca do ekranu wyboru stacji. |
@@ -1217,7 +1221,7 @@ Kolumny od lewej do prawej:
 | **Aktualnie w** | Ostatnia stacja, w której potwierdzono przyjazd pociągu. |
 | **Do** | Następna stacja, do której zmierza pociąg. |
 | **Oferta** | Przycisk oferty lub wycofania oferty. Pojawia się, gdy pociąg stoi w stacji lub oferta została wysłana. |
-| **↕** | Przycisk zwiń/rozwiń. W nagłówku tabeli zwija wszystkie obsłużone pociągi; w wierszu pociągu zwija tylko dany wiersz. |
+| **↕** | Przycisk zwiń/rozwiń. W nagłówku tabeli zwija wszystkie obsłużone pociągi (lub całkowicie je ukrywa, jeśli włączone jest „Ukryj zakończone pociągi" w ramach „Aktywne na górze"); w wierszu pociągu zwija tylko dany wiersz. |
 
 ---
 
@@ -1569,7 +1573,8 @@ Optionen des Burger-Menüs:
 | **Zuweisungen anzeigen** | Schaltet die Anzeige des zugewiesenen Triebfahrzeugführernamens je Zug um (erfordert die Turnusse-Funktion). |
 | **Aktive oben** | Schaltet die Sortierung „Aktive oben" um. |
 | **Sortierung zurücksetzen** | Wird nur angezeigt, wenn „Aktive oben" aktiviert ist. Setzt die manuelle Reihenfolge der aktiven Züge auf die Standard-Abfahrtszeit-Sortierung zurück. |
-| **Trennlinie für abgefahrene Züge** | Nur nutzbar, wenn „Aktive oben" aktiviert ist. Zeichnet eine dicke untere Umrandung unter jedem Zug, der seine Ausgangsstation bereits verlassen hat und dessen Ankunft an der nächsten Station bestätigt wurde, sodass auf einen Blick erkennbar ist, welche Züge bereits weg sind. Standardmäßig aktiviert. |
+| **Trennlinie für abgefahrene Züge** | Nur nutzbar, wenn „Aktive oben" aktiviert ist. Zeichnet eine dicke untere Umrandung unter dem letzten Zug, der seine Ausgangsstation bereits verlassen hat und dessen Ankunft an der nächsten Station bestätigt wurde, sodass auf einen Blick erkennbar ist, wo abgeschlossene Züge enden und noch aktive beginnen. Standardmäßig aktiviert. |
+| **Abgeschlossene Züge ausblenden** | Nur nutzbar, wenn „Aktive oben" aktiviert ist. Wenn aktiviert, blendet die „↕"-Schaltfläche in der Tabellenüberschrift abgeschlossene Züge (aus dem Gleisplan entfernt oder mit bestätigter Ankunft an der nächsten Station) vollständig aus, statt sie nur einzuklappen. |
 | **Automatische Zugzuweisung** | Wenn der Umlauf eines Zuges an seiner eigenen Endstation endgültig beendet wird und seine Hinweise auf einen Anschlusszug mit derselben Lokomotive/demselben Wagenzug verweisen (z. B. „HV: HV_PN6 na Pn 42001 (0:41)"), wird dieser Anschlusszug automatisch an derselben Station zur Anlage hinzugefügt und übernimmt das tatsächliche Gleis des beendeten Zuges — kein manuelles „Hinzufügen" nötig. Die Erkennung funktioniert unabhängig von der Sprache der Hinweise. Standardmäßig aktiviert. |
 | **Über** | Zeigt Version und Informationen zur App. |
 | **Abmelden** | Kehrt zur Stationsauswahl zurück. |
@@ -1591,7 +1596,7 @@ Spalten von links nach rechts:
 | **Aktuell in** | Letzte Station, in der die Ankunft des Zuges bestätigt wurde. |
 | **Nach** | Nächste Station, zu der der Zug unterwegs ist. |
 | **Angebot** | Angebots- oder Rückzugsschaltfläche. Erscheint, sobald der Zug in der Station steht oder ein Angebot gesendet wurde. |
-| **↕** | Ein-/Ausklapp-Schaltfläche. In der Tabellenüberschrift klappt sie alle abgefertigten Züge ein; in einer Zugzeile klappt sie nur diese Zeile ein. |
+| **↕** | Ein-/Ausklapp-Schaltfläche. In der Tabellenüberschrift klappt sie alle abgefertigten Züge ein (oder blendet sie vollständig aus, wenn „Abgeschlossene Züge ausblenden" unter „Aktive oben" aktiviert ist); in einer Zugzeile klappt sie nur diese Zeile ein. |
 
 ---
 
@@ -1943,7 +1948,8 @@ Hamburger menü opciók:
 | **Hozzárendelések megjelenítése** | Kapcsolja a hozzárendelt mozdonyvezető nevének megjelenítését vonatonként (a Turnusok funkciót igényli). |
 | **Aktívak felül** | Kapcsolja az „aktívak felül" rendezést. |
 | **Rendezés visszaállítása** | Csak akkor jelenik meg, ha az „Aktívak felül" be van kapcsolva. Visszaállítja az aktív vonatok kézi sorrendjét az alapértelmezett indulási idő szerinti rendezésre. |
-| **Elindult vonatok elválasztója** | Csak akkor hasznos, ha az „Aktívak felül" be van kapcsolva. Vastag alsó szegélyt rajzol minden olyan vonat alá, amely már elindult a kiindulási állomásáról, és érkezését a következő állomáson megerősítették, így egy pillantással látható, mely vonatok vannak már úton kívül. Alapértelmezetten be van kapcsolva. |
+| **Elindult vonatok elválasztója** | Csak akkor hasznos, ha az „Aktívak felül" be van kapcsolva. Vastag alsó szegélyt rajzol az utolsó olyan vonat alá, amely már elindult a kiindulási állomásáról, és érkezését a következő állomáson megerősítették, így egy pillantással látható, hol végződnek a befejezett vonatok és hol kezdődnek a még aktívak. Alapértelmezetten be van kapcsolva. |
+| **Befejezett vonatok elrejtése** | Csak akkor hasznos, ha az „Aktívak felül" be van kapcsolva. Ha be van kapcsolva, a táblázat fejlécének „↕" gombja a befejezett vonatokat (a layoutból eltávolítva vagy a következő állomáson megerősített érkezéssel) teljesen elrejti ahelyett, hogy csak összecsukná. |
 | **Automatikus vonathozzárendelés** | Ha egy vonat körforgása véglegesen lezárul a saját végállomásán, és a megjegyzései egy ugyanazt a mozdonyt/szerelvényt használó csatlakozó vonatra utalnak (pl. „HV: HV_PN6 na Pn 42001 (0:41)"), ez a csatlakozó vonat automatikusan hozzáadódik az elrendezéshez ugyanazon az állomáson, átvéve a lezárult vonat tényleges vágányát — nincs szükség kézi „Hozzáadásra". A felismerés a megjegyzések nyelvétől függetlenül működik. Alapértelmezetten be van kapcsolva. |
 | **Névjegy** | Megjeleníti az alkalmazás verzióját és információit. |
 | **Kijelentkezés** | Visszatér az állomásválasztó képernyőre. |
@@ -1965,7 +1971,7 @@ Oszlopok balról jobbra:
 | **Jelenleg itt** | Az utolsó állomás, ahol a vonat érkezése megerősítésre került. |
 | **Hová** | A következő állomás, amerre a vonat tart. |
 | **Ajánlat** | Ajánlat- vagy visszavonás-gomb. Akkor jelenik meg, ha a vonat az állomáson áll, vagy egy ajánlatot elküldtek. |
-| **↕** | Összecsukás/kinyitás gomb. A táblázat fejlécében az összes lezárt vonatot összecsukja; egy vonatsoron csak azt az egy sort csukja össze. |
+| **↕** | Összecsukás/kinyitás gomb. A táblázat fejlécében az összes lezárt vonatot összecsukja (vagy teljesen elrejti, ha az „Aktívak felül" résznél a „Befejezett vonatok elrejtése" be van kapcsolva); egy vonatsoron csak azt az egy sort csukja össze. |
 
 ---
 

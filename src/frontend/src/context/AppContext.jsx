@@ -6,6 +6,16 @@ const AppContext = createContext(null)
 const ROLE_KEYS = { dispatcher: 'mb_dd_session_dispatcher', admin: 'mb_dd_session_admin', roster: 'mb_dd_session_roster' }
 const sessionKey = (role) => ROLE_KEYS[role] || 'mb_dd_session_dispatcher'
 
+// Mirrors the backend's per-role idle-session timeout (server.js sessionTimeoutMs) so the
+// client can proactively log out exactly when the server-side session would expire, instead
+// of only discovering it reactively the next time an action happens to fail with 401.
+const ROLE_TIMEOUT_MS = {
+  admin: 15 * 60 * 1000,        // 15 min
+  roster: 24 * 60 * 60 * 1000,  // 24 h
+  dispatcher: 24 * 60 * 60 * 1000, // 24 h
+  // clockadmin has no practical timeout (100 years) — never scheduled below.
+}
+
 export function AppProvider({ children }) {
   const [session, setSession] = useState(() => {
     try {
@@ -54,7 +64,26 @@ export function AppProvider({ children }) {
     setSession(s)
   }
 
-  // Global fetch interceptor — any 401 from the API logs out the current session
+  // Proactive idle-timeout auto-logout — mirrors the server's idle-session expiry (e.g. 15
+  // min for admin) instead of waiting for the next user action to fail with a reactive 401.
+  const idleLogoutTimerRef = useRef(null)
+  const scheduleIdleLogout = useCallback((role) => {
+    if (idleLogoutTimerRef.current) clearTimeout(idleLogoutTimerRef.current)
+    const timeoutMs = ROLE_TIMEOUT_MS[role]
+    if (!timeoutMs) return // unknown/unlimited role (e.g. clockadmin) — nothing to schedule
+    idleLogoutTimerRef.current = setTimeout(() => persistSession(null), timeoutMs)
+  }, []) // eslint-disable-line
+
+  // (Re)start the countdown whenever the session itself changes (login/logout).
+  useEffect(() => {
+    if (session?.role) scheduleIdleLogout(session.role)
+    else if (idleLogoutTimerRef.current) clearTimeout(idleLogoutTimerRef.current)
+    return () => { if (idleLogoutTimerRef.current) clearTimeout(idleLogoutTimerRef.current) }
+  }, [session?.token, session?.role]) // eslint-disable-line
+
+  // Global fetch interceptor — any 401 from the API logs out the current session; any
+  // successful authenticated request (matching the current session's token) resets the
+  // idle-logout countdown, mirroring the server's "refresh timeout on any activity".
   useEffect(() => {
     const origFetch = window.fetch
     window.fetch = async (...args) => {
@@ -64,6 +93,13 @@ export function AppProvider({ children }) {
         const url = typeof args[0] === 'string' ? args[0] : args[0]?.url || ''
         if (!url || url.startsWith('/') || url.includes(window.location.host)) {
           persistSession(null)
+        }
+      } else if (res.ok && sessionRef.current?.token) {
+        const opts = args[1] || {}
+        const headers = opts.headers || {}
+        const authVal = headers.Authorization || headers.authorization || headers['x-auth-token'] || headers['X-Auth-Token']
+        if (authVal && String(authVal).includes(sessionRef.current.token)) {
+          scheduleIdleLogout(sessionRef.current.role)
         }
       }
       return res

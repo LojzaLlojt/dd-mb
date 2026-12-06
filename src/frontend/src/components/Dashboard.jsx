@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
 import { t } from '../i18n'
 import { resolveNeighborId } from '../utils'
-import { getActiveTrainKeys, getTrainActivityFlags, sortTrainsForDashboard, hasDepartedAndArrivedNext } from '../utils/trainSort'
+import { getActiveTrainKeys, getTrainActivityFlags, sortTrainsForDashboard, hasDepartedAndArrivedNext, isTrainDoneForStation } from '../utils/trainSort'
 import {
   Menu, X, Plus, Minus, Check, ChevronLeft, ChevronRight, ChevronUp, ChevronDown,
   Info, Trash2, Bell, Undo2, LogOut, Globe, Train, MessageSquare, Send, BarChart2, ListCollapse,
@@ -471,7 +471,7 @@ function MessagingModal({ stationId, stationName, messages, allStations, onSend,
 }
 
 // ─── Train Row ────────────────────────────────────────────────────────────────
-function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, onIncomingOffer, collapsed, onToggleCollapse, onHighlight, highlightedTrainId, shortcutMap, stationRouteBlocks, assignmentMap, showAssignments, defaultAlertSound, activeOnTop, isFirstActive, isLastActive, onMoveUp, onMoveDown, departedDelimiter, autoTrainAssignment }) {
+function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, onIncomingOffer, collapsed, onToggleCollapse, onHighlight, highlightedTrainId, shortcutMap, stationRouteBlocks, assignmentMap, showAssignments, defaultAlertSound, activeOnTop, isFirstActive, isLastActive, onMoveUp, onMoveDown, departedDelimiter, isLastDelimiterTrain, autoTrainAssignment }) {
   const { socket } = useApp()
   const trainKey = train.id
   const isExtra = !!train.isExtra || !!ts?.isExtra
@@ -542,7 +542,7 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
   }, [socket, trainKey])
 
   // Row style
-  const isDelimiterRow = departedDelimiter && activeOnTop && hasDepartedAndArrivedNext(ts, stationId)
+  const isDelimiterRow = departedDelimiter && activeOnTop && !!isLastDelimiterTrain
   let rowClass = 'border-b border-gray-800 transition-colors'
   if (isDelimiterRow) rowClass += ' row-delimiter'
   if (isDone) rowClass += ' row-done'
@@ -896,7 +896,7 @@ function TrainRow({ train, ts, stationId, stations, infoBoxes, emit, lang: l, on
                 maxLength={4}
               />
             )
-          ) : isAcceptedInbound ? (
+          ) : (isAcceptedInbound || isPassThroughForwardOffer) ? (
             trackOptions.length > 0 ? (
               <select
                 className="w-14 bg-gray-800 border border-gray-600 rounded px-1 py-0.5 text-gray-100 focus:outline-none focus:border-gray-400 text-center"
@@ -1302,6 +1302,8 @@ export default function Dashboard() {
   const [modelTimeStr, setModelTimeStr] = useState('00:00')
   const [showAssignments, setShowAssignments] = useState(() => localStorage.getItem('dispatcher_showAssignments') === 'true')
   const [activeOnTop, setActiveOnTop] = useState(() => localStorage.getItem('dispatcher_activeOnTop') === 'true')
+  const [hideCompleted, setHideCompleted] = useState(() => localStorage.getItem('dispatcher_hideCompleted') === 'true')
+  const [hiddenTrains, setHiddenTrains] = useState(() => new Set())
   // Enabled by default — only an explicit 'false' turns it off
   const [departedDelimiter, setDepartedDelimiter] = useState(() => localStorage.getItem('dispatcher_departedDelimiter') !== 'false')
   const [autoTrainAssignment, setAutoTrainAssignment] = useState(() => localStorage.getItem('dispatcher_autoTrainAssignment') !== 'false')
@@ -1501,6 +1503,7 @@ export default function Dashboard() {
     const handler = () => {
       setCollapsedTrains(new Set())
       setManuallyExpanded(new Set())
+      setHiddenTrains(new Set())
       if (collapsedKey) localStorage.removeItem(collapsedKey)
       if (expandedKey) localStorage.removeItem(expandedKey)
     }
@@ -1756,6 +1759,21 @@ export default function Dashboard() {
   const activeTrainKeys = useMemo(() => (
     activeOnTop ? getActiveTrainKeys(sortedTrains, trainStates, stationId) : []
   ), [activeOnTop, sortedTrains, trainStates, stationId])
+
+  const visibleTrains = useMemo(() => (
+    hiddenTrains.size === 0 ? sortedTrains : sortedTrains.filter(t => !hiddenTrains.has(t.id))
+  ), [sortedTrains, hiddenTrains])
+
+  // Only the very last train in the currently visible, sorted list that has departed this
+  // station AND had its arrival confirmed at the next one gets the delimiter border — a single
+  // line marking the boundary, not one per matching row.
+  const lastDelimiterTrainId = useMemo(() => {
+    if (!activeOnTop || !departedDelimiter) return null
+    for (let i = visibleTrains.length - 1; i >= 0; i--) {
+      if (hasDepartedAndArrivedNext(trainStates[visibleTrains[i].id], stationId)) return visibleTrains[i].id
+    }
+    return null
+  }, [visibleTrains, trainStates, stationId, activeOnTop, departedDelimiter])
 
   const handleMoveActive = useCallback((trainKey, direction) => {
     const idx = activeTrainKeys.indexOf(trainKey)
@@ -2211,6 +2229,26 @@ export default function Dashboard() {
                   </div>
                 )}
 
+                {activeOnTop && (
+                  <div className="px-3 py-2">
+                    <button
+                      onClick={() => {
+                        const next = !hideCompleted
+                        setHideCompleted(next)
+                        localStorage.setItem('dispatcher_hideCompleted', String(next))
+                        if (!next) setHiddenTrains(new Set())
+                      }}
+                      className="w-full flex items-center gap-2 text-sm text-gray-400 hover:text-gray-200"
+                    >
+                      <ListCollapse className="w-4 h-4 shrink-0" />
+                      <span className="flex-1 text-left text-xs">{t(lang, 'menu_hide_completed')}</span>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${hideCompleted ? 'bg-blue-700 text-white' : 'bg-gray-700 text-gray-400'}`}>
+                        {hideCompleted ? 'ON' : 'OFF'}
+                      </span>
+                    </button>
+                  </div>
+                )}
+
                 <div className="px-3 py-2">
                   <button
                     onClick={() => {
@@ -2396,16 +2434,24 @@ export default function Dashboard() {
                   <button
                     onClick={() => {
                       const doneKeys = sortedTrains
-                        .filter(t => { const ts = trainStates[t.id]; return ts?.done || ts?.status === 'done' })
+                        .filter(t => isTrainDoneForStation(trainStates[t.id], stationId))
                         .map(t => t.id)
-                      setCollapsedTrains(prev => {
-                        const next = new Set(prev)
-                        doneKeys.forEach(k => next.add(k))
-                        return next
-                      })
-                      // With "Active on top" sorting, collapsing the done trains pushes the first
-                      // active train further up the (now shorter) list — bring it into view. If
-                      // there are no active trains at all, fall back to the first undone train.
+                      if (activeOnTop && hideCompleted) {
+                        setHiddenTrains(prev => {
+                          const next = new Set(prev)
+                          doneKeys.forEach(k => next.add(k))
+                          return next
+                        })
+                      } else {
+                        setCollapsedTrains(prev => {
+                          const next = new Set(prev)
+                          doneKeys.forEach(k => next.add(k))
+                          return next
+                        })
+                      }
+                      // With "Active on top" sorting, collapsing/hiding the done trains pushes the
+                      // first active train further up the (now shorter) list — bring it into view.
+                      // If there are no active trains at all, fall back to the first undone train.
                       if (activeOnTop) {
                         const targetKey = activeTrainKeys.length > 0
                           ? activeTrainKeys[0]
@@ -2427,10 +2473,10 @@ export default function Dashboard() {
               </tr>
             </thead>
             <tbody>
-              {sortedTrains.length === 0 && (
+              {visibleTrains.length === 0 && (
                 <tr><td colSpan={14} className="text-center text-gray-600 py-8">—</td></tr>
               )}
-              {sortedTrains.map(train => {
+              {visibleTrains.map(train => {
                 const isCollapsed = collapsedTrains.has(train.id)
                 const ts = trainStates[train.id]
                 const activeIdx = activeTrainKeys.indexOf(train.id)
@@ -2474,6 +2520,7 @@ export default function Dashboard() {
                     onMoveUp={() => handleMoveActive(train.id, 'up')}
                     onMoveDown={() => handleMoveActive(train.id, 'down')}
                     departedDelimiter={departedDelimiter}
+                    isLastDelimiterTrain={train.id === lastDelimiterTrainId}
                     autoTrainAssignment={autoTrainAssignment}
                   />
                 )
@@ -2554,8 +2601,14 @@ export default function Dashboard() {
               <Info className="w-5 h-5 text-gray-400" />
               <h2 className="text-gray-100 font-semibold text-lg">{t(lang, 'about_title')}</h2>
             </div>
-            <p className="text-gray-300 text-sm mb-1">{t(lang, 'about_text')}</p>
-            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-11-26</p>
+            <p className="text-gray-300 text-sm mb-1">
+              {t(lang, 'about_text').split(/(\{brand\})/).map((part, i) => (
+                part === '{brand}'
+                  ? <a key={i} href="https://www.modulybrno.cz/" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">Moduly Brno</a>
+                  : part
+              ))}
+            </p>
+            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-12-06</p>
             <button
               onClick={() => setShowAbout(false)}
               className="mt-5 w-full bg-blue-700 hover:bg-blue-600 text-white rounded-lg py-2 text-sm font-medium transition-colors"

@@ -3520,7 +3520,10 @@ io.on('connection', (socket) => {
       ts.offeredTo = null
       ts.endedAtMinutes = getCurrentModelMinutes()
     } else {
-      // Reset state — train can be re-added at any station (failsafe)
+      // Reset state — train can be re-added at any station (failsafe). Must NOT set
+      // ts.lastStation to this station: that field means "genuinely departed from here" (see
+      // isTrainDoneForStation), and setting it here would make the freshly-reset train look
+      // permanently done at this very station, hiding its "Add train" button.
       ts.status = 'arrived'
       ts.done = false
       ts.active = false
@@ -3528,7 +3531,7 @@ io.on('connection', (socket) => {
       ts.offeredFrom = null
       ts.offeredTo = null
       ts.stationId = stationId
-      ts.lastStation = stationId
+      ts.lastStation = null
       ts.endedAtMinutes = getCurrentModelMinutes()
     }
 
@@ -3562,7 +3565,12 @@ io.on('connection', (socket) => {
     if (!ts) return
     const isAcceptedInbound = ts.acceptedBy === stationId && ts.stationId !== stationId &&
       (ts.status === 'accepted' || ts.status === 'departed')
-    if (!isAcceptedInbound) return
+    // This station already re-offered the train further on (pass-through) before it physically
+    // arrived — acceptedBy was cleared by the forward offer, but the station can and should
+    // still pre-select its own arrival track, same as a plain accepted-inbound train.
+    const isPassThroughForwardOffer = ts.offeredFrom === stationId && ts.stationId !== stationId &&
+      (ts.status === 'offered' || ts.status === 'accepted' || ts.status === 'departed')
+    if (!isAcceptedInbound && !isPassThroughForwardOffer) return
     ts.nextTrack = track
     saveState()
     io.emit('train:updated', { trainId: trainKey, trainState: ts })

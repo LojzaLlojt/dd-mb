@@ -2,7 +2,25 @@
 
 All notable changes to this project will be documented in this file.
 
-## [vxx-yy-zz]
+## [v26-12-06]
+
+### Fixed
+
+- Admin portal: an expired (idle 15+ min) admin session used to leave the screen looking logged in while every action silently failed as unauthorized. The client now proactively auto-logs-off exactly when the session would expire server-side, instead of only reacting to a failed action.
+- Dashboard: a station that re-offers an accepted-but-not-yet-arrived train onward (pass-through) could no longer pre-select its own arrival track — the track field incorrectly became read-only and the backend silently rejected the update, since forwarding the offer clears `acceptedBy`. It's now editable again in this state.
+- Admin panel: the graphical-timetables section title and the whole time-synchronization (TK) settings block fell back to Czech/English text in Slovak, Polish, German and Hungarian due to missing/misplaced translation keys. All languages now have matching translations.
+- Admin panel & Rosters view: translated several remaining hardcoded/mistranslated strings — the Rosters JSON import description (was hardcoded English), the Czech/Slovak/German portal name used in it ("Turnusy"/"Turnusov"/"Turnusse-Portal"), the Rosters header's "circ." count abbreviation, and the Czech/Slovak/Polish "Driver statistics" button (was mistranslated as dispatcher statistics).
+- Czech translations: replaced "Strojvůdce" with "Strojvedoucí" throughout the app.
+- Dashboard: with "Active on top" sorting and "Departed trains delimiter" both enabled, every train confirmed-arrived at the next station got its own thick border, creating repeated delimiter lines. Now only a single delimiter is drawn, after the last such train.
+- Removing a train from layout without checking "permanent removal" could leave it permanently stuck: the reset incorrectly recorded the removal station as the train's "last station" (a field meant only for genuine departures), which made the dispatcher board treat it as already done right there and hide its "Add train" button, so it could never be assigned back.
+
+### Changed
+
+- Admin panel: renamed "Phone shortcut" to "Phone" (and all translations). Rosters view: renamed the day-switch button to "Switch to another day". About menu: "Moduly Brno" is now a clickable link to https://www.modulybrno.cz/.
+
+### Added
+
+- Dashboard: when "Active on top" sorting is enabled, a new "Hide completed trains" option lets the existing collapse-done button hide finished trains (removed/arrived at the next station) entirely instead of just collapsing their rows.
 
 ## [v26-11-26]
 
