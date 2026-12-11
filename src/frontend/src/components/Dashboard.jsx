@@ -2608,7 +2608,7 @@ export default function Dashboard() {
                   : part
               ))}
             </p>
-            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-12-06</p>
+            <p className="text-gray-500 text-sm">{t(lang, 'about_version')}: v26-12-11</p>
             <button
               onClick={() => setShowAbout(false)}
               className="mt-5 w-full bg-blue-700 hover:bg-blue-600 text-white rounded-lg py-2 text-sm font-medium transition-colors"

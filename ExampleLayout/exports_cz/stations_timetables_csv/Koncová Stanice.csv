@@ -1,0 +1,22 @@
+﻿Koncová Stanice
+Vlak;Z;Příjezd;Kol.;Odjezd;Do;Konec;Poznámky
+Pv 9600 pp;OdbSta;2:54;3; ; ; ;HV: HV_Pv na Pv 9601 pp (7:30), Souprava: PV na Pv 9601 pp (7:30)
+MOs 4600;OdbSta;5:01;1; ; ; ;Souprava: MOS na MOs 4601 (5:10)
+MOs 4601; ; ;1;5:10;OdbSta;OdbSta;Souprava: MOS
+MOs 4602;OdbSta;5:26;1; ; ; ;Souprava: MOS na MOs 4603 (6:40)
+MOs 4603; ; ;1;6:40;OdbSta;OdbSta;Souprava: MOS
+MOs 4604;OdbSta;6:58;1; ; ; ;Souprava: MOS na MOs 4605 (7:10)
+MOs 4605; ; ;1;7:10;OdbSta;OdbSta;Souprava: MOS
+MOs 4606;OdbSta;7:24;1; ; ; ;HV: Hv_Os3 na MOs 4607 (7:55), Souprava: MOS na MOs 4607 (7:55)
+Pv 9601 pp; ; ;3;7:30;OdbSta;OdbSta;HV: HV_Pv, Souprava: PV, <- OdbSta
+MOs 4607; ; ;1;7:55;OdbSta;OdbSta;HV: Hv_Os3, Souprava: MOS
+MOs 4608;OdbSta;8:17;1; ; ; ;HV: Hv_Os3 na MOs 4609 (8:47), Souprava: MOS na MOs 4609 (8:47)
+MOs 4609; ; ;1;8:47;OdbSta;OdbSta;HV: Hv_Os3, Souprava: MOS
+MOs 4610;OdbSta;9:04;1; ; ; ;HV: Hv_Os3 na MOs 4611 (9:35), Souprava: MOS na MOs 4611 (9:35)
+MOs 4611; ; ;1;9:35;OdbSta;OdbSta;HV: Hv_Os3, Souprava: MOS
+MOs 4612;OdbSta;9:54;1; ; ; ;HV: Hv_Os3 na MOs 4613 (10:50), Souprava: MOS na MOs 4613 (10:50)
+MOs 4613; ; ;1;10:50;OdbSta;OdbSta;HV: Hv_Os3, Souprava: MOS
+MOs 4614;OdbSta;11:09;1; ; ; ;HV: Hv_Os3 na MOs 4615 (11:30), Souprava: MOS na MOs 4615 (11:30)
+MOs 4615; ; ;1;11:30;OdbSta;OdbSta;HV: Hv_Os3, Souprava: MOS
+
+

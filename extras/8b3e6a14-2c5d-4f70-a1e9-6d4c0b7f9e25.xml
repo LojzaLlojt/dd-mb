@@ -86,7 +86,7 @@
         while (!used.add(key)) key = base + (i++)
         print (first ? "\n" : ",\n")
         first = false
-        print "  \"${esc(key)}\": {\"_name\": \"${esc(n.name)}\", \"alertSound\": \"\", \"left\": ${list(left)}, \"right\": ${list(right)}, \"tracks\": \"${esc(trackNumbers(n).join(";"))}\"}"
+        print "  \"${esc(key)}\": {\"_name\": \"${esc(n.name)}\", \"_abbr\": \"${esc(n.abbr)}\", \"alertSound\": \"\", \"left\": ${list(left)}, \"right\": ${list(right)}, \"tracks\": \"${esc(trackNumbers(n).join(";"))}\"}"
     }
     print "\n}\n"
 %&gt;</template>
@@ -97,6 +97,12 @@
                 <key>name</key>
                 <type>localized.string</type>
                 <value type="string">DD-MB - Station configuration to JSON</value>
+                <value type="string.cs">DD-MB - Nastavení stanic do JSON</value>
+                <value type="string.de">DD-MB - Stationseinstellungen in JSON</value>
+                <value type="string.hu">DD-MB - Állomásbeállítások JSON-ba konvertálása</value>
+                <value type="string.pl">DD-MB - Ustawienia stacji w formacie JSON</value>
+                <value type="string.sk">DD-MB - Nastavenie staníc do JSON</value>
+
             </attribute>
             <attribute>
                 <key>key</key>
@@ -118,6 +124,11 @@
                 <key>description</key>
                 <type>localized.string</type>
                 <value type="string">Stations and blocks configuration for dd-mb (JSON)</value>
+                <value type="string.cs">Nastavení stanic a bloků pro dd-mb (JSON)</value>
+                <value type="string.de">Stations- und Blockkonfiguration für dd-mb (JSON)</value>
+                <value type="string.hu">Állomások és blokkok konfigurációja a dd-mb számára (JSON)</value>
+                <value type="string.pl">Ustawienia stacji i bloków dla dd-mb (JSON)</value>
+                <value type="string.sk">Nastavenie staníc a blokov pre dd-mb (JSON)</value>
             </attribute>
         </attributes>
     </output_template>

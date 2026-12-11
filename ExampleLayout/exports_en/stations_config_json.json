@@ -1,0 +1,8 @@
+{
+  "koncovastanice": {"_name": "Koncová Stanice", "_abbr": "KonSta", "alertSound": "", "left": ["OdbSta"], "right": [], "tracks": "1;2;3"},
+  "malykoncovyskrytak": {"_name": "Malý Koncový Skryťák", "_abbr": "MalKonSkr", "alertSound": "", "left": ["OdbSta"], "right": [], "tracks": "1;2;3;4"},
+  "odbocnastanice": {"_name": "Odbočná Stanice", "_abbr": "OdbSta", "alertSound": "", "left": ["Prv"], "right": ["KonSta","MalKonSkr"], "tracks": "1;2;3;4"},
+  "pocatecniskrytak": {"_name": "Počáteční Skryťák", "_abbr": "PocSkr", "alertSound": "", "left": [], "right": ["Prv"], "tracks": "1;2;3;4"},
+  "prvnistanice": {"_name": "První Stanice", "_abbr": "Prv", "alertSound": "", "left": ["PocSkr"], "right": ["OdbSta","Vel"], "tracks": "1;2;3;4"},
+  "velkykoncovyskrytak": {"_name": "Velký Koncový Skryťák", "_abbr": "Vel", "alertSound": "", "left": ["Prv"], "right": [], "tracks": "1;2;3;4"}
+}

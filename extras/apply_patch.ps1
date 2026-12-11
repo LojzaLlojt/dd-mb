@@ -7,8 +7,14 @@ $ids = @('5d2f0c7e-8a41-4b6e-9c3a-1f7e2b9d4a60', '8b3e6a14-2c5d-4f70-a1e9-6d4c0b
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 # The jar's version suffix may differ from the Grafikon release (e.g. Grafikon 5.3.1 may
 # still ship grafikon-templates-5.3.0.jar), so match by prefix instead of a fixed version.
-$jarFile = Get-ChildItem -Path (Join-Path $GrafikonDir 'lib') -Filter 'grafikon-templates-*.jar' -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $jarFile) { throw "Missing grafikon-templates-*.jar in $(Join-Path $GrafikonDir 'lib')" }
+# Different distributions (Windows/Linux/Mac, different Grafikon versions) nest the jar at
+# different depths under the install folder (e.g. lib/, runtime/lib/, Grafikon.app/Contents/...),
+# so search recursively instead of assuming a fixed layout. If more than one match is found
+# (e.g. a leftover copy from a previous install), prefer the shallowest path.
+$jarFile = Get-ChildItem -Path $GrafikonDir -Recurse -Filter 'grafikon-templates-*.jar' -ErrorAction SilentlyContinue |
+    Sort-Object { ($_.FullName -split '[\\/]').Count } |
+    Select-Object -First 1
+if (-not $jarFile) { throw "Could not find grafikon-templates-*.jar anywhere under $GrafikonDir" }
 $jar = $jarFile.FullName
 if (-not (Test-Path "$jar.orig")) { Copy-Item $jar "$jar.orig" }
 

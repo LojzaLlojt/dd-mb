@@ -1,0 +1,20 @@
+﻿Velký Koncový Skryťák
+Vlak;Z;Příjezd;Kol.;Odjezd;Do;Konec;Poznámky
+Pn 6200;Nak;0:42;1; ; ; ;HV: HV_Pn1 na Pn 6201 (1:30), Souprava: PN1 na Pn 6201 (1:30)
+Pn 6201; ; ;1;1:30;Prv;PocSkr;HV: HV_Pn1, Souprava: PN1, <- PocSkr
+Mn 8200;Nak;2:23;1; ; ; ;HV: HV_Mn1 na Mn 8201 (8:30), Souprava: MN1 na Mn 8201 (8:30)
+Pn 6202;Nak;3:27;2; ; ; ;HV: HV_Pn1 na Pn 6203 (5:15), Souprava: PN1 na Pn 6203 (5:15)
+Os 4200;Nak;4:40;3; ; ; ;HV: HV_Os1 na Os 4201 (5:30), Souprava: OS1 na Os 4201 (5:30)
+Pn 6203; ; ;2;5:15;Prv;PocSkr;HV: HV_Pn1, Souprava: PN1, <- PocSkr
+Os 4201; ; ;3;5:30;Prv;PocSkr;HV: HV_Os1, Souprava: OS1
+Os 4202;Nak;6:38;3; ; ; ;HV: HV_Os1 na Os 4203 (7:30), Souprava: OS1 na Os 4203 (7:30)
+Pn 6204;Nak;7:22;2; ; ; ;HV: HV_Pn1 na Pn 6205 (8:45), Souprava: PN1 na Pn 6205 (8:45)
+Os 4203; ; ;3;7:30;Prv;PocSkr;HV: HV_Os1, Souprava: OS1
+Mn 8201; ; ;1;8:30;Prv;PocSkr;HV: HV_Mn1, Souprava: MN1, <- PocSkr, Prv, Nak
+Pn 6205; ; ;2;8:45;Prv;PocSkr;HV: HV_Pn1, Souprava: PN1, <- PocSkr
+Os 4204;Nak;9:30;3; ; ; ;HV: HV_Os1 na Os 4205 (11:10), Souprava: OS1 na Os 4205 (11:10)
+Pn 6206;Nak;9:52;1; ; ; ;HV: HV_Pn1 na Pn 6207 (11:00), Souprava: PN1 na Pn 6207 (11:00)
+Pn 6207; ; ;1;11:00;Prv;PocSkr;HV: HV_Pn1, Souprava: PN1, <- PocSkr
+Os 4205; ; ;3;11:10;Prv;PocSkr;HV: HV_Os1, Souprava: OS1
+
+

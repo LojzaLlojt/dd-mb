@@ -73,6 +73,7 @@ Full documentation lives in **[docs/](./docs/README.md)** and is available in En
 
 - **[Installation Guide](./docs/INSTALL.md)** — installing and running the server.
 - **[Initial Setup Guide](./docs/INITIAL_SETUP.md)** — first steps after installation: creating stations, users, and the layout.
+- **[Example Layout](./ExampleLayout/README.md)** — a sample layout with Grafikon GTM files, exported timetables and configuration, and instructions for creating DD-MB outputs.
 - **[Dispatcher](./docs/DISPATCHER.md)** — the main dispatcher view and its features.
 - **[Simplified Driver View](./docs/SIMPLIFIED.md)** — the simplified end-station view for drivers.
 - **[Admin Panel](./docs/ADMIN.md)** — administration of stations, timetables, and settings.
@@ -148,6 +149,7 @@ Kompletní dokumentace je v **[docs/](./docs/README.md)** a je dostupná v angli
 
 - **[Instalační příručka](./docs/INSTALL.md)** — instalace a spuštění serveru.
 - **[Průvodce prvotním nastavením](./docs/INITIAL_SETUP.md)** — první kroky po instalaci: vytvoření stanic, uživatelů a kolejiště.
+- **[Vzorové kolejiště](./ExampleLayout/README.md)** — vzorové kolejiště se soubory GTM pro Grafikon, exportovanými jízdními řády a nastavením a návodem k vytvoření výstupů pro DD-MB.
 - **[Výpravčí](./docs/DISPATCHER.md)** — hlavní pohled výpravčího a jeho funkce.
 - **[Zjednodušený pohled strojvedoucího](./docs/SIMPLIFIED.md)** — zjednodušený pohled pro koncové stanice určený strojvedoucím.
 - **[Administrace](./docs/ADMIN.md)** — správa stanic, jízdních řádů a nastavení.
@@ -223,6 +225,7 @@ Kompletná dokumentácia je v **[docs/](./docs/README.md)** a je dostupná v ang
 
 - **[Inštalačná príručka](./docs/INSTALL.md)** — inštalácia a spustenie servera.
 - **[Sprievodca prvotným nastavením](./docs/INITIAL_SETUP.md)** — prvé kroky po inštalácii: vytvorenie staníc, používateľov a koľajiska.
+- **[Vzorové koľajisko](./ExampleLayout/README.md)** — vzorové koľajisko so súbormi GTM pre Grafikon, exportovanými cestovnými poriadkami a nastavením a návodom na vytvorenie výstupov pre DD-MB.
 - **[Výpravca](./docs/DISPATCHER.md)** — hlavný pohľad výpravcu a jeho funkcie.
 - **[Zjednodušený pohľad rušňovodiča](./docs/SIMPLIFIED.md)** — zjednodušený pohľad pre koncové stanice určený rušňovodičom.
 - **[Administrácia](./docs/ADMIN.md)** — správa staníc, cestovných poriadkov a nastavení.
@@ -298,6 +301,7 @@ Pełna dokumentacja znajduje się w **[docs/](./docs/README.md)** i jest dostęp
 
 - **[Instrukcja instalacji](./docs/INSTALL.md)** — instalacja i uruchamianie serwera.
 - **[Przewodnik po konfiguracji początkowej](./docs/INITIAL_SETUP.md)** — pierwsze kroki po instalacji: tworzenie stacji, użytkowników i układu.
+- **[Przykładowa makieta](./ExampleLayout/README.md)** — przykładowy układ z plikami GTM dla Grafikonu, wyeksportowanymi rozkładami jazdy i konfiguracją oraz instrukcją tworzenia plików wyjściowych dla DD-MB.
 - **[Dyżurny ruchu](./docs/DISPATCHER.md)** — główny widok dyżurnego ruchu i jego funkcje.
 - **[Uproszczony widok maszynisty](./docs/SIMPLIFIED.md)** — uproszczony widok dla stacji końcowych, przeznaczony dla maszynistów.
 - **[Panel administracyjny](./docs/ADMIN.md)** — zarządzanie stacjami, rozkładami jazdy i ustawieniami.
@@ -373,6 +377,7 @@ Die vollständige Dokumentation befindet sich in **[docs/](./docs/README.md)** u
 
 - **[Installationsanleitung](./docs/INSTALL.md)** — Installation und Start des Servers.
 - **[Ersteinrichtungsanleitung](./docs/INITIAL_SETUP.md)** — erste Schritte nach der Installation: Anlegen von Stationen, Benutzern und der Anlage.
+- **[Beispielanlage](./ExampleLayout/README.md)** — eine Beispielanlage mit GTM-Dateien für Grafikon, exportierten Fahrplänen und Konfiguration sowie einer Anleitung zum Erstellen von DD-MB-Ausgaben.
 - **[Fahrdienstleiter](./docs/DISPATCHER.md)** — die Hauptansicht des Fahrdienstleiters und ihre Funktionen.
 - **[Vereinfachte Triebfahrzeugführer-Ansicht](./docs/SIMPLIFIED.md)** — die vereinfachte Endstations-Ansicht für Triebfahrzeugführer.
 - **[Admin-Bereich](./docs/ADMIN.md)** — Verwaltung von Stationen, Fahrplänen und Einstellungen.
@@ -448,6 +453,7 @@ A teljes dokumentáció a **[docs/](./docs/README.md)** mappában található, �
 
 - **[Telepítési útmutató](./docs/INSTALL.md)** — a szerver telepítése és indítása.
 - **[Kezdeti beállítási útmutató](./docs/INITIAL_SETUP.md)** — első lépések a telepítés után: állomások, felhasználók és a pályahálózat létrehozása.
+- **[Mintapálya](./ExampleLayout/README.md)** — mintapálya Grafikon GTM-fájlokkal, exportált menetrendekkel és konfigurációval, valamint útmutatóval a DD-MB kimeneteinek létrehozásához.
 - **[Forgalomirányító](./docs/DISPATCHER.md)** — a forgalomirányító fő nézete és funkciói.
 - **[Egyszerűsített mozdonyvezetői nézet](./docs/SIMPLIFIED.md)** — az egyszerűsített végállomás-nézet mozdonyvezetők számára.
 - **[Admin panel](./docs/ADMIN.md)** — állomások, menetrendek és beállítások kezelése.

@@ -36,6 +36,11 @@
                 <key>name</key>
                 <type>localized.string</type>
                 <value type="string">DD-MB - Driver circulations to JSON</value>
+                <value type="string.cs">DD-MB - Oběhy strojvedoucích do JSON</value>
+                <value type="string.de">DD-MB - Fahrerumlaufpläne zu JSON</value>
+                <value type="string.hu">DD-MB - Vezények JSON-ba</value>
+                <value type="string.pl">DD-MB - Obiegi maszynistów do JSON</value>
+                <value type="string.sk">DD-MB - Obiehy rušňovodičov do JSON</value>
             </attribute>
             <attribute>
                 <key>key</key>
@@ -57,6 +62,11 @@
                 <key>description</key>
                 <type>localized.string</type>
                 <value type="string">Driver circulations with assigned train IDs for dd-mb (JSON)</value>
+                <value type="string.cs">Oběhy strojvedoucích s přiřazenými ID vlaků pro dd-mb (JSON)</value>
+                <value type="string.de">Fahrerumlaufpläne mit zugewiesenen Zug-IDs für dd-mb (JSON)</value>
+                <value type="string.hu">Vezények hozzárendelt vonat azonosítókkal a dd-mb számára (JSON)</value>
+                <value type="string.pl">Obiegi maszynistów z przypisanymi ID pociągów dla dd-mb (JSON)</value>
+                <value type="string.sk">Obiehy rušňovodičov s priradenými ID vlakov pre dd-mb (JSON)</value>
             </attribute>
         </attributes>
     </output_template>

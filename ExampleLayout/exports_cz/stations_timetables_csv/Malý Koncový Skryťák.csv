@@ -1,0 +1,22 @@
+﻿Malý Koncový Skryťák
+Vlak;Z;Příjezd;Kol.;Odjezd;Do;Konec;Poznámky
+Pn 6400;OdbSta;1:00;1; ; ; ;HV: HV_Pn2 na Pn 6401 (2:10), Souprava: PN2 na Pn 6401 (2:10)
+Pn 6401; ; ;1;2:10;OdbSta;PocSkr;HV: HV_Pn2, Souprava: PN2, <- PocSkr
+Mn 8400;OdbSta;2:50;1; ; ; ;HV: HV_Mn2 na Mn 8401 (7:30), Souprava: MN2 na Mn 8401 (7:30)
+Pn 6402;OdbSta;3:15;2; ; ; ;HV: HV_Pn2 na Pn 6403 (4:50), Souprava: PN2 na Pn 6403 (4:50)
+Pn 6403; ; ;2;4:50;OdbSta;PocSkr;HV: HV_Pn2, Souprava: PN2, <- PocSkr
+Os 4400;OdbSta;5:00;3; ; ; ;HV: HV_Os2 na Os 4401 (5:12), Souprava: OS2 na Os 4401 (5:12)
+Os 4401; ; ;3;5:12;OdbSta;Prv;HV: HV_Os2, Souprava: OS2
+Os 4402;OdbSta;6:57;3; ; ; ;HV: HV_Os2 na Os 4403 (7:10), Souprava: OS2 na Os 4403 (7:10)
+Pn 6404;OdbSta;7:05;2; ; ; ;HV: HV_Pn2 na Pn 6405 (8:30), Souprava: PN2 na Pn 6405 (8:30)
+Os 4403; ; ;3;7:10;OdbSta;Prv;HV: HV_Os2, Souprava: OS2
+Mn 8401; ; ;1;7:30;OdbSta;Prv;HV: HV_Mn2, Souprava: MN2, <- Prv, ZasNak, OdbSta
+Os 4404;OdbSta;8:12;1; ; ; ;HV: HV_Os2 na Os 4405 (8:50), Souprava: OS2 na Os 4405 (8:50)
+Pn 6405; ; ;2;8:30;OdbSta;PocSkr;HV: HV_Pn2, Souprava: PN2, <- PocSkr
+Os 4405; ; ;1;8:50;OdbSta;Prv;HV: HV_Os2, Souprava: OS2
+Os 4406;OdbSta;9:52;2; ; ; ;HV: HV_Os2 na Os 4407 (10:52), Souprava: OS2 na Os 4407 (10:52)
+Pn 6406;OdbSta;10:15;1; ; ; ;HV: HV_Pn2 na Pn 6407 (11:30), Souprava: PN2 na Pn 6407 (11:30)
+Os 4407; ; ;2;10:52;OdbSta;Prv;HV: HV_Os2, Souprava: OS2
+Pn 6407; ; ;1;11:30;OdbSta;PocSkr;HV: HV_Pn2, Souprava: PN2, <- PocSkr
+
+

@@ -31,7 +31,7 @@ process.env.STATE_FILE = TEST_STATE_FILE
 // Remove any leftover test state file before requiring the server
 if (fs.existsSync(TEST_STATE_FILE)) fs.unlinkSync(TEST_STATE_FILE)
 
-const { server, state, buildLayoutFromZip, checkAutoMidnightReset, performAutomaticMidnightReset, syncMidnightResetBaseline } = require('../server')
+const { server, state, resolveNeighborId, buildLayoutFromZip, checkAutoMidnightReset, performAutomaticMidnightReset, syncMidnightResetBaseline } = require('../server')
 
 // ─── Test layout ──────────────────────────────────────────────────────────────
 // Three stations: sta → stb → stc (linear, lowercase IDs to match resolveNeighborId normalization)
@@ -3812,5 +3812,56 @@ describe('37. client:join leaves stale station/role rooms on re-join', async () 
       await new Promise(r => setTimeout(r, 300))
       assert.equal(gotStaleOffer, false, 'socket must not still be in station:stb room after switching to sta')
     } finally { sharedSock.disconnect() }
+  })
+})
+
+// ─── 38. Grafikon abbreviation resolution ────────────────────────────────────
+describe('38. Neighbor abbreviations (first 3 letters of each word) resolve to stations', () => {
+  const stations = {
+    odbocnastanice: { name: 'Odbočná Stanice' },
+    pocatecniskrytak: { name: 'Počáteční Skryťák' },
+    malykoncovyskrytak: { name: 'Malý Koncový Skryťák' },
+    koncovastanice: { name: 'Koncová Stanice' },
+    prvnistanice: { name: 'První Stanice' },
+    velkykoncovyskrytak: { name: 'Velký Koncový Skryťák' },
+  }
+
+  test('multi-word abbreviations from Grafikon exports resolve (not only single-word prefixes)', () => {
+    assert.equal(resolveNeighborId('OdbSta', stations), 'odbocnastanice')
+    assert.equal(resolveNeighborId('PocSkr', stations), 'pocatecniskrytak')
+    assert.equal(resolveNeighborId('MalKonSkr', stations), 'malykoncovyskrytak')
+    assert.equal(resolveNeighborId('KonSta', stations), 'koncovastanice')
+  })
+
+  test('single-word prefix abbreviations still resolve', () => {
+    assert.equal(resolveNeighborId('Prv', stations), 'prvnistanice')
+    assert.equal(resolveNeighborId('Vel', stations), 'velkykoncovyskrytak')
+  })
+})
+
+describe('39. Station config import applies exported station abbreviation (_abbr)', () => {
+  async function adminLogin() {
+    const res = await fetch(`${BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'admin', password: process.env.ADMIN_PASSWORD }),
+    })
+    return (await res.json()).token
+  }
+
+  test('_abbr overrides the auto-resolver via shortcutMap', async () => {
+    const token = await adminLogin()
+    const id = Object.keys(state.layout.stations)[0]
+    const saved = { ...state.shortcutMap }
+    try {
+      const res = await fetch(`${BASE_URL}/api/admin/station-config`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ [id]: { _name: state.layout.stations[id].name, _abbr: 'Zzq', left: [], right: [] } }),
+      })
+      assert.equal(res.status, 200)
+      assert.equal(state.shortcutMap.Zzq, id)
+      assert.equal(resolveNeighborId('Zzq', state.layout.stations), id)
+    } finally { state.shortcutMap = saved }
   })
 })

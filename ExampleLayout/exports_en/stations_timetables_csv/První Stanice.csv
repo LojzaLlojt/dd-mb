@@ -1,0 +1,38 @@
+﻿První Stanice
+Train;From;Arr;Trk;Dep;To;End;Notes
+Mn 8200;PocSkr;0:09;4;1:09;Vel;Vel;<- Vel, Nak
+Pn 6200;PocSkr;0:36;1;0:36;Vel;Vel; 
+Pn 6400;PocSkr;0:51;1;0:51;OdbSta;MalKonSkr; 
+Mn 8400; ; ;3;1:16;OdbSta;MalKonSkr;Engine: HV_Mn2, Train unit: MN2, <- MalKonSkr, OdbSta, ZasNak
+Pn 6201;Nak;1:38;1;1:38;PocSkr;PocSkr; 
+Pn 6401;OdbSta;2:20;1;2:20;PocSkr;PocSkr; 
+Pn 6402;PocSkr;3:06;1;3:06;OdbSta;MalKonSkr; 
+Pn 6202;PocSkr;3:21;1;3:21;Vel;Vel; 
+Os 4200;PocSkr;4:25;1;4:30;Vel;Vel; 
+Os 4400; ; ;2;4:38;OdbSta;MalKonSkr;Engine: HV_Os2, Train unit: OS2
+Pn 6403;OdbSta;5:00;1;5:00;PocSkr;PocSkr; 
+Pn 6203;Nak;5:23;1;5:23;PocSkr;PocSkr; 
+Os 4401;OdbSta;5:34;2; ; ; ;Engine: HV_Os2 to Os 4402 (6:35), Train unit: OS2 to Os 4402 (6:35)
+Os 4201;Nak;5:40;1;5:45;PocSkr;PocSkr; 
+Os 4202;PocSkr;6:23;1;6:28;Vel;Vel; 
+Os 4402; ; ;2;6:35;OdbSta;MalKonSkr;Engine: HV_Os2, Train unit: OS2
+Pn 6404;PocSkr;6:56;1;6:56;OdbSta;MalKonSkr; 
+Pn 6204;PocSkr;7:16;2;7:16;Vel;Vel; 
+Os 4403;OdbSta;7:32;2; ; ; ;Engine: HV_Os2 to Os 4404 (7:50), Train unit: OS2 to Os 4404 (7:50)
+Os 4203;Nak;7:40;1;7:45;PocSkr;PocSkr; 
+Os 4404; ; ;2;7:50;OdbSta;MalKonSkr;Engine: HV_Os2, Train unit: OS2
+Pn 6405;OdbSta;8:40;1;8:40;PocSkr;PocSkr; 
+Pn 6205;Nak;8:53;2;8:53;PocSkr;PocSkr; 
+Mn 8401;OdbSta;9:04;3; ; ; ;Engine: HV_Mn2 ends, Train unit: MN2 ends
+Os 4405;OdbSta;9:12;2; ; ; ;Engine: HV_Os2 to Os 4406 (9:30), Train unit: OS2 to Os 4406 (9:30)
+Os 4204;PocSkr;9:15;1;9:20;Vel;Vel; 
+Os 4406; ; ;2;9:30;OdbSta;MalKonSkr;Engine: HV_Os2, Train unit: OS2
+Mn 8201;Nak;9:44;2;10:44;PocSkr;PocSkr;<- PocSkr
+Pn 6206;PocSkr;9:46;1;9:46;Vel;Vel; 
+Pn 6406;PocSkr;10:06;1;10:06;OdbSta;MalKonSkr; 
+Pn 6207;Nak;11:08;1;11:08;PocSkr;PocSkr; 
+Os 4407;OdbSta;11:14;2; ; ; ;Engine: HV_Os2 ends, Train unit: OS2 ends
+Os 4205;Nak;11:20;1;11:25;PocSkr;PocSkr; 
+Pn 6407;OdbSta;11:40;1;11:40;PocSkr;PocSkr; 
+
+

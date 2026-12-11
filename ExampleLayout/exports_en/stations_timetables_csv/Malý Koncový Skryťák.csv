@@ -1,0 +1,22 @@
+﻿Malý Koncový Skryťák
+Train;From;Arr;Trk;Dep;To;End;Notes
+Pn 6400;OdbSta;1:00;1; ; ; ;Engine: HV_Pn2 to Pn 6401 (2:10), Train unit: PN2 to Pn 6401 (2:10)
+Pn 6401; ; ;1;2:10;OdbSta;PocSkr;Engine: HV_Pn2, Train unit: PN2, <- PocSkr
+Mn 8400;OdbSta;2:50;1; ; ; ;Engine: HV_Mn2 to Mn 8401 (7:30), Train unit: MN2 to Mn 8401 (7:30)
+Pn 6402;OdbSta;3:15;2; ; ; ;Engine: HV_Pn2 to Pn 6403 (4:50), Train unit: PN2 to Pn 6403 (4:50)
+Pn 6403; ; ;2;4:50;OdbSta;PocSkr;Engine: HV_Pn2, Train unit: PN2, <- PocSkr
+Os 4400;OdbSta;5:00;3; ; ; ;Engine: HV_Os2 to Os 4401 (5:12), Train unit: OS2 to Os 4401 (5:12)
+Os 4401; ; ;3;5:12;OdbSta;Prv;Engine: HV_Os2, Train unit: OS2
+Os 4402;OdbSta;6:57;3; ; ; ;Engine: HV_Os2 to Os 4403 (7:10), Train unit: OS2 to Os 4403 (7:10)
+Pn 6404;OdbSta;7:05;2; ; ; ;Engine: HV_Pn2 to Pn 6405 (8:30), Train unit: PN2 to Pn 6405 (8:30)
+Os 4403; ; ;3;7:10;OdbSta;Prv;Engine: HV_Os2, Train unit: OS2
+Mn 8401; ; ;1;7:30;OdbSta;Prv;Engine: HV_Mn2, Train unit: MN2, <- Prv, ZasNak, OdbSta
+Os 4404;OdbSta;8:12;1; ; ; ;Engine: HV_Os2 to Os 4405 (8:50), Train unit: OS2 to Os 4405 (8:50)
+Pn 6405; ; ;2;8:30;OdbSta;PocSkr;Engine: HV_Pn2, Train unit: PN2, <- PocSkr
+Os 4405; ; ;1;8:50;OdbSta;Prv;Engine: HV_Os2, Train unit: OS2
+Os 4406;OdbSta;9:52;2; ; ; ;Engine: HV_Os2 to Os 4407 (10:52), Train unit: OS2 to Os 4407 (10:52)
+Pn 6406;OdbSta;10:15;1; ; ; ;Engine: HV_Pn2 to Pn 6407 (11:30), Train unit: PN2 to Pn 6407 (11:30)
+Os 4407; ; ;2;10:52;OdbSta;Prv;Engine: HV_Os2, Train unit: OS2
+Pn 6407; ; ;1;11:30;OdbSta;PocSkr;Engine: HV_Pn2, Train unit: PN2, <- PocSkr
+
+

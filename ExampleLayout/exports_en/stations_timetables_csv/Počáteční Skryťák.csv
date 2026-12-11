@@ -1,0 +1,28 @@
+﻿Počáteční Skryťák
+Train;From;Arr;Trk;Dep;To;End;Notes
+Mn 8200; ; ;1;0:00;Prv;Vel;Engine: HV_Mn1, Train unit: MN1, <- Vel, Nak, Prv
+Pn 6200; ; ;2;0:30;Prv;Vel;Engine: HV_Pn1, Train unit: PN1, <- Vel
+Pn 6400; ; ;3;0:45;Prv;MalKonSkr;Engine: HV_Pn2, Train unit: PN2, <- MalKonSkr
+Pn 6201;Prv;1:42;1; ; ; ;Engine: HV_Pn1 to Pn 6202 (3:15), Train unit: PN1 to Pn 6202 (3:15)
+Pn 6401;Prv;2:24;2; ; ; ;Engine: HV_Pn2 to Pn 6402 (3:00), Train unit: PN2 to Pn 6402 (3:00)
+Pn 6402; ; ;2;3:00;Prv;MalKonSkr;Engine: HV_Pn2, Train unit: PN2, <- MalKonSkr
+Pn 6202; ; ;1;3:15;Prv;Vel;Engine: HV_Pn1, Train unit: PN1, <- Vel
+Os 4200; ; ;4;4:15;Prv;Vel;Engine: HV_Os1, Train unit: OS1
+Pn 6403;Prv;5:04;2; ; ; ;Engine: HV_Pn2 to Pn 6404 (6:50), Train unit: PN2 to Pn 6404 (6:50)
+Pn 6203;Prv;5:27;1; ; ; ;Engine: HV_Pn1 to Pn 6204 (7:10), Train unit: PN1 to Pn 6204 (7:10)
+Os 4201;Prv;5:55;3; ; ; ;Engine: HV_Os1 to Os 4202 (6:13), Train unit: OS1 to Os 4202 (6:13)
+Os 4202; ; ;3;6:13;Prv;Vel;Engine: HV_Os1, Train unit: OS1
+Pn 6404; ; ;2;6:50;Prv;MalKonSkr;Engine: HV_Pn2, Train unit: PN2, <- MalKonSkr
+Pn 6204; ; ;1;7:10;Prv;Vel;Engine: HV_Pn1, Train unit: PN1, <- Vel
+Os 4203;Prv;7:55;1; ; ; ;Engine: HV_Os1 to Os 4204 (9:05), Train unit: OS1 to Os 4204 (9:05)
+Pn 6405;Prv;8:44;2; ; ; ;Engine: HV_Pn2 to Pn 6406 (10:00), Train unit: PN2 to Pn 6406 (10:00)
+Pn 6205;Prv;8:57;3; ; ; ;Engine: HV_Pn1 to Pn 6206 (9:40), Train unit: PN1 to Pn 6206 (9:40)
+Os 4204; ; ;1;9:05;Prv;Vel;Engine: HV_Os1, Train unit: OS1
+Pn 6206; ; ;3;9:40;Prv;Vel;Engine: HV_Pn1, Train unit: PN1, <- Vel
+Pn 6406; ; ;2;10:00;Prv;MalKonSkr;Engine: HV_Pn2, Train unit: PN2, <- MalKonSkr
+Mn 8201;Prv;10:53;1; ; ; ;Engine: HV_Mn1 ends, Train unit: MN1 ends
+Pn 6207;Prv;11:12;2; ; ; ;Engine: HV_Pn1 ends, Train unit: PN1 ends
+Os 4205;Prv;11:35;4; ; ; ;Engine: HV_Os1 ends, Train unit: OS1 ends
+Pn 6407;Prv;11:44;3; ; ; ;Engine: HV_Pn2 ends, Train unit: PN2 ends
+
+

@@ -1,0 +1,40 @@
+﻿Odbočná Stanice
+Vlak;Z;Příjezd;Kol.;Odjezd;Do;Konec;Poznámky
+Pn 6400;Prv;0:57;1;0:57;MalKonSkr;MalKonSkr; 
+Mn 8400;Prv;2:00;3;2:45;MalKonSkr;MalKonSkr;<- MalKonSkr
+Pn 6401;MalKonSkr;2:14;4;2:14;Prv;PocSkr; 
+Pv 9600 pp; ; ;4;2:50;KonSta;KonSta;HV: HV_Pv, Souprava: PV, <- KonSta
+Pn 6402;Prv;3:12;1;3:12;MalKonSkr;MalKonSkr; 
+Os 4400;Prv;4:51;1;4:56;MalKonSkr;MalKonSkr; 
+Pn 6403;MalKonSkr;4:54;4;4:54;Prv;PocSkr; 
+MOs 4600; ; ;2;4:57;KonSta;KonSta;Souprava: MOS
+MOs 4601;KonSta;5:14;1; ; ; ;Souprava: MOS na MOs 4602 (5:22)
+Os 4401;MalKonSkr;5:16;4;5:21;Prv;Prv; 
+MOs 4602; ; ;1;5:22;KonSta;KonSta;Souprava: MOS
+MOs 4603;KonSta;6:44;2; ; ; ;Souprava: MOS na MOs 4604 (6:54)
+Os 4402;Prv;6:48;1;6:53;MalKonSkr;MalKonSkr; 
+MOs 4604; ; ;2;6:54;KonSta;KonSta;Souprava: MOS
+Pn 6404;Prv;7:02;1;7:02;MalKonSkr;MalKonSkr; 
+MOs 4605;KonSta;7:14;1; ; ; ;Souprava: MOS na MOs 4606 (7:20)
+Os 4403;MalKonSkr;7:14;4;7:19;Prv;Prv; 
+MOs 4606; ; ;1;7:20;KonSta;KonSta;HV: Hv_Os3, Souprava: MOS
+Pv 9601 pp;KonSta;7:34;1; ; ; ;HV: HV_Pv končí, Souprava: PV končí
+Mn 8401;MalKonSkr;7:35;3;8:20;Prv;Prv;<- Prv, ZasNak
+MOs 4607;KonSta;7:59;4; ; ; ;HV: Hv_Os3 na MOs 4608 (8:13), Souprava: MOS na MOs 4608 (8:13)
+Os 4404;Prv;8:03;1;8:08;MalKonSkr;MalKonSkr; 
+MOs 4608; ; ;4;8:13;KonSta;KonSta;HV: Hv_Os3, Souprava: MOS
+Pn 6405;MalKonSkr;8:34;4;8:34;Prv;PocSkr; 
+MOs 4609;KonSta;8:51;1; ; ; ;HV: Hv_Os3 na MOs 4610 (9:00), Souprava: MOS na MOs 4610 (9:00)
+Os 4405;MalKonSkr;8:54;4;8:59;Prv;Prv; 
+MOs 4610; ; ;1;9:00;KonSta;KonSta;HV: Hv_Os3, Souprava: MOS
+MOs 4611;KonSta;9:39;2; ; ; ;HV: Hv_Os3 na MOs 4612 (9:50), Souprava: MOS na MOs 4612 (9:50)
+Os 4406;Prv;9:43;1;9:48;MalKonSkr;MalKonSkr; 
+MOs 4612; ; ;2;9:50;KonSta;KonSta;HV: Hv_Os3, Souprava: MOS
+Pn 6406;Prv;10:12;1;10:12;MalKonSkr;MalKonSkr; 
+MOs 4613;KonSta;10:54;1; ; ; ;HV: Hv_Os3 na MOs 4614 (11:05), Souprava: MOS na MOs 4614 (11:05)
+Os 4407;MalKonSkr;10:56;4;11:01;Prv;Prv; 
+MOs 4614; ; ;1;11:05;KonSta;KonSta;HV: Hv_Os3, Souprava: MOS
+MOs 4615;KonSta;11:34;2; ; ; ;HV: Hv_Os3 končí, Souprava: MOS končí
+Pn 6407;MalKonSkr;11:34;4;11:34;Prv;PocSkr; 
+
+

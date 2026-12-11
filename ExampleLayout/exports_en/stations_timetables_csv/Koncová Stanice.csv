@@ -1,0 +1,22 @@
+﻿Koncová Stanice
+Train;From;Arr;Trk;Dep;To;End;Notes
+Pv 9600 pp;OdbSta;2:54;3; ; ; ;Engine: HV_Pv to Pv 9601 pp (7:30), Train unit: PV to Pv 9601 pp (7:30)
+MOs 4600;OdbSta;5:01;1; ; ; ;Train unit: MOS to MOs 4601 (5:10)
+MOs 4601; ; ;1;5:10;OdbSta;OdbSta;Train unit: MOS
+MOs 4602;OdbSta;5:26;1; ; ; ;Train unit: MOS to MOs 4603 (6:40)
+MOs 4603; ; ;1;6:40;OdbSta;OdbSta;Train unit: MOS
+MOs 4604;OdbSta;6:58;1; ; ; ;Train unit: MOS to MOs 4605 (7:10)
+MOs 4605; ; ;1;7:10;OdbSta;OdbSta;Train unit: MOS
+MOs 4606;OdbSta;7:24;1; ; ; ;Engine: Hv_Os3 to MOs 4607 (7:55), Train unit: MOS to MOs 4607 (7:55)
+Pv 9601 pp; ; ;3;7:30;OdbSta;OdbSta;Engine: HV_Pv, Train unit: PV, <- OdbSta
+MOs 4607; ; ;1;7:55;OdbSta;OdbSta;Engine: Hv_Os3, Train unit: MOS
+MOs 4608;OdbSta;8:17;1; ; ; ;Engine: Hv_Os3 to MOs 4609 (8:47), Train unit: MOS to MOs 4609 (8:47)
+MOs 4609; ; ;1;8:47;OdbSta;OdbSta;Engine: Hv_Os3, Train unit: MOS
+MOs 4610;OdbSta;9:04;1; ; ; ;Engine: Hv_Os3 to MOs 4611 (9:35), Train unit: MOS to MOs 4611 (9:35)
+MOs 4611; ; ;1;9:35;OdbSta;OdbSta;Engine: Hv_Os3, Train unit: MOS
+MOs 4612;OdbSta;9:54;1; ; ; ;Engine: Hv_Os3 to MOs 4613 (10:50), Train unit: MOS to MOs 4613 (10:50)
+MOs 4613; ; ;1;10:50;OdbSta;OdbSta;Engine: Hv_Os3, Train unit: MOS
+MOs 4614;OdbSta;11:09;1; ; ; ;Engine: Hv_Os3 to MOs 4615 (11:30), Train unit: MOS to MOs 4615 (11:30)
+MOs 4615; ; ;1;11:30;OdbSta;OdbSta;Engine: Hv_Os3, Train unit: MOS
+
+

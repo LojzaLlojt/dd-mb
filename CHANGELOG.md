@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v26-12-11]
+
+### Added
+
+- Extras: added `apply_patch_gui.bat`/`apply_patch_gui.ps1` — a simple graphical alternative to `apply_patch.bat` for Windows users who aren't comfortable passing a command-line path argument. Double-click to open a dialog, browse to the Grafikon folder, and click "Apply Patch".
+- Documentation: added the Example Layout guide in all six languages, covering the supplied Grafikon GTM files, exported timetables and configuration, and DD-MB export setup; linked it from the main README.
+
+### Fixed
+
+- **Station config import** — fixed unresolved block neighbours by exporting each station's actual Grafikon abbreviation (`_abbr`) in the "DD-MB - Station configuration to JSON" template and importing it into the shortcut map, overriding existing mappings and automatic resolution. Older exports without `_abbr` also benefit from a fallback matching the first three letters of each word (e.g. `OdbSta`, `MalKonSkr`). Re-import the updated template from `extras/` into Grafikon and re-export the JSON to preserve custom abbreviations; the bundled example configs already include them.
+- Extras: all patch scripts now find `grafikon-templates-*.jar` recursively under the selected Grafikon folder, supporting Windows `runtime/lib` and Linux/macOS layouts and preferring the shallowest match. The shell script also resolves the installation path to an absolute path before patching, fixing relative paths such as `./apply_patch.sh ./`.
+
 ## [v26-12-06]
 
 ### Fixed

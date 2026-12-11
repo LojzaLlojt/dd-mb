@@ -172,7 +172,11 @@ for (station in stations) {
                 <key>name</key>
                 <type>localized.string</type>
                 <value type="string">DD-MB - Station timetables to CSV</value>
-                <value type="string.cs">Staniční seznamy (CSV)</value>
+                <value type="string.cs">DD-MB - Jízdní řády stanic do CSV</value>
+                <value type="string.de">DD-MB - Fahrpläne der Stationen zu CSV</value>
+                <value type="string.hu">DD-MB - Állomási menetrendek CSV-be</value>
+                <value type="string.pl">DD-MB - Rozkłady jazdy stacji do CSV</value>
+                <value type="string.sk">DD-MB - Cestovné poriadky staníc do CSV</value>
             </attribute>
             <attribute>
                 <key>key</key>
@@ -190,7 +194,11 @@ for (station in stations) {
                 <key>description</key>
                 <type>localized.string</type>
                 <value type="string">DD-MB - Station timetables to CSV</value>
-                <value type="string.cs">Staniční seznamy (CSV)</value>
+                <value type="string.cs">DD-MB - Jízdní řády stanic do CSV</value>
+                <value type="string.de">DD-MB - Fahrpläne der Stationen zu CSV</value>
+                <value type="string.hu">DD-MB - Állomási menetrendek CSV-be</value>
+                <value type="string.pl">DD-MB - Rozkłady jazdy stacji do CSV</value>
+                <value type="string.sk">DD-MB - Cestovné poriadky staníc do CSV</value>
             </attribute>
             <attribute>
                 <key>selection.type</key>
@@ -390,7 +398,12 @@ for (station in stations) {
                 <key>engine.left</key>
                 <type>localized.string</type>
                 <value type="string">Engine on the left side</value>
+                <value type="string.bg">Локомотив от лявата страна</value>
                 <value type="string.cs">Lokomotiva vlevo</value>
+                <value type="string.de">Lok auf der linken Seite</value>
+                <value type="string.hu">Mozdony a bal oldalon</value>
+                <value type="string.pl">Lokomotywa po lewej stronie</value>
+                <value type="string.sk">Lokomotíva na ľavej strane</value>
                 <category>localization</category>
             </attribute>
             <attribute>
