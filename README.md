@@ -38,7 +38,7 @@ src/backend/    Node.js/Express + Socket.IO server (dispatch logic, state, REST 
 src/frontend/   React + Vite + Tailwind CSS single-page application
 e2e/            Playwright end-to-end tests
 docs/           User and admin documentation (multi-language)
-timetables/     Sample/exported timetable data
+ExampleLayout/  Example layout (Grafikon GTM files and DD-MB exports)
 sounds/         Notification sound assets
 install.sh / install.bat   Platform install scripts
 start.sh / start.bat       Platform start scripts
@@ -114,7 +114,7 @@ src/backend/    Node.js/Express + Socket.IO server (logika výpravy, stav, REST 
 src/frontend/   Aplikace React + Vite + Tailwind CSS
 e2e/            End-to-end testy Playwright
 docs/           Uživatelská a administrátorská dokumentace (vícejazyčná)
-timetables/     Ukázková/exportovaná data jízdních řádů
+ExampleLayout/  Vzorové kolejiště (soubory GTM pro Grafikon a exporty pro DD-MB)
 sounds/         Zvukové soubory upozornění
 install.sh / install.bat   Instalační skripty pro jednotlivé platformy
 start.sh / start.bat       Spouštěcí skripty pro jednotlivé platformy
@@ -190,7 +190,7 @@ src/backend/    Node.js/Express + Socket.IO server (logika výpravy, stav, REST 
 src/frontend/   Aplikácia React + Vite + Tailwind CSS
 e2e/            End-to-end testy Playwright
 docs/           Používateľská a administrátorská dokumentácia (viacjazyčná)
-timetables/     Ukážkové/exportované dáta cestovných poriadkov
+ExampleLayout/  Vzorové koľajisko (súbory GTM pre Grafikon a exporty pre DD-MB)
 sounds/         Zvukové súbory upozornení
 install.sh / install.bat   Inštalačné skripty pre jednotlivé platformy
 start.sh / start.bat       Spúšťacie skripty pre jednotlivé platformy
@@ -266,7 +266,7 @@ src/backend/    Serwer Node.js/Express + Socket.IO (logika dyspozycji, stan, RES
 src/frontend/   Aplikacja React + Vite + Tailwind CSS
 e2e/            Testy end-to-end Playwright
 docs/           Dokumentacja użytkownika i administratora (wielojęzyczna)
-timetables/     Przykładowe/wyeksportowane dane rozkładów jazdy
+ExampleLayout/  Przykładowa makieta (pliki GTM dla Grafikonu i eksporty dla DD-MB)
 sounds/         Pliki dźwiękowe powiadomień
 install.sh / install.bat   Skrypty instalacyjne dla poszczególnych platform
 start.sh / start.bat       Skrypty uruchamiające dla poszczególnych platform
@@ -342,7 +342,7 @@ src/backend/    Node.js/Express + Socket.IO-Server (Fahrdienstlogik, Status, RES
 src/frontend/   React + Vite + Tailwind CSS Single-Page-Application
 e2e/            Playwright End-to-End-Tests
 docs/           Benutzer- und Administratordokumentation (mehrsprachig)
-timetables/     Beispiel-/exportierte Fahrplandaten
+ExampleLayout/  Beispielanlage (GTM-Dateien für Grafikon und DD-MB-Exporte)
 sounds/         Benachrichtigungston-Dateien
 install.sh / install.bat   Installationsskripte je Plattform
 start.sh / start.bat       Startskripte je Plattform
@@ -418,7 +418,7 @@ src/backend/    Node.js/Express + Socket.IO szerver (forgalomirányítási logik
 src/frontend/   React + Vite + Tailwind CSS egyoldalas alkalmazás
 e2e/            Playwright end-to-end tesztek
 docs/           Felhasználói és adminisztrátori dokumentáció (többnyelvű)
-timetables/     Minta/exportált menetrend adatok
+ExampleLayout/  Mintapálya (Grafikon GTM-fájlok és DD-MB exportok)
 sounds/         Értesítési hangfájlok
 install.sh / install.bat   Platformonkénti telepítőszkriptek
 start.sh / start.bat       Platformonkénti indítószkriptek
